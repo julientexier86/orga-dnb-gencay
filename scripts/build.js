@@ -5,7 +5,7 @@ const path = require('path');
 
 const root = path.join(__dirname, '..');
 const dist = path.join(root, 'dist');
-const A_PUBLIER = ['index.html', 'style.css', 'js'];
+const A_PUBLIER = ['index.html', 'style.css', 'logo-orga-exam.svg', 'js'];
 
 fs.rmSync(dist, { recursive: true, force: true });
 fs.mkdirSync(dist);

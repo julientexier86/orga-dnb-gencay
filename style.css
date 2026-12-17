@@ -1702,6 +1702,10 @@ h1, h2, h3, h4, .modal-header { font-family: var(--font); letter-spacing: -0.02e
 .sidebar-header { border-bottom: 2px solid var(--ink); padding: 22px 18px 18px; text-align: left; }
 .brand-ed { margin: 0 0 8px; display: flex; align-items: center; gap: 10px; font: 700 .68rem ui-monospace, SFMono-Regular, Menlo, monospace; text-transform: uppercase; letter-spacing: .12em; color: var(--ink); }
 .brand-ed::before { content: ""; width: 26px; height: 15px; flex: none; background: repeating-linear-gradient(110deg, currentColor 0 3px, transparent 3px 6px); }
+.brand { display: flex; align-items: center; gap: 12px; }
+.brand-logo { width: 56px; height: 56px; flex: none; display: block; }
+.brand .brand-ed { margin-bottom: 6px; }
+.brand .brand-ed::before { display: none; }
 .sidebar-header h2 { justify-content: flex-start; font-size: 1.7rem; font-weight: 800; letter-spacing: -.05em; line-height: 1; }
 .sidebar-header h2 .slash, .sidebar-header h2 .grad { background: linear-gradient(100deg, #c026d3, #5b3df5 45%, #0ea5e9); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; }
 .menu-item { color: var(--ink); font-weight: 700; border-radius: 999px; border: 2px solid transparent; padding: 10px 16px; margin: 4px 10px; width: calc(100% - 20px); }

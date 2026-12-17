@@ -11,7 +11,7 @@ echo "🚀 SAUVEGARDE DU CODE VERS GITHUB"
 echo "======================================"
 echo ""
 
-CODE=(index.html style.css js tests test_smoke.js package.json package-lock.json
+CODE=(index.html style.css logo-orga-exam.svg js tests test_smoke.js package.json package-lock.json
       README.md CALENDRIER_UTILISATION.md MODE_EMPLOI_TECHNIQUE.md AUDIT.md
       .gitignore .github sauvegarder.command scripts)
 
