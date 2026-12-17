@@ -1835,6 +1835,9 @@ body.dark-mode .card, body.dark-mode .toast { box-shadow: 4px 5px 0 #000; }
     .content [style*="display:flex"] > *, .content [style*="display: flex"] > * { min-width: 0 !important; max-width: 100%; }
     .content [style*="grid-template-columns"] { grid-template-columns: 1fr !important; }
     .content .row { display: flex; flex-wrap: wrap; }
+    .content .card-header-flex { flex-wrap: wrap; gap: 10px; }
+    .content .card-header-flex > * { min-width: 0; max-width: 100%; }
+    .content select { max-width: 100%; min-width: 0; }
     .content [style*="display: grid"], .content [style*="display:grid"] { grid-template-columns: 1fr !important; }
     .content [style*="display:flex"]:not([style*="column"]) > [style*="flex:1"], .content [style*="display:flex"]:not([style*="column"]) > [style*="flex: 1"], .content [style*="display: flex"]:not([style*="column"]) > [style*="flex:1"], .content [style*="display: flex"]:not([style*="column"]) > [style*="flex: 1"] { flex: 1 1 100% !important; }
     .content [style*="display: grid"] > *, .content [style*="display:grid"] > *, .content [style*="grid-template-columns"] > * { grid-column: auto !important; min-width: 0; }
