@@ -47,7 +47,7 @@ Audit de la version refondue : règles officielles (note de service du BO spéci
 | B | Répartition gardant des copies périmées des élèves | Corrigé | `relinkDistribution()` relie chaque place à la fiche de la liste principale à l'ouverture et avant chaque affichage ; un élève supprimé quitte aussi les salles. Testé (unitaire + navigateur : nom corrigé visible dans la répartition). |
 | C | Oral : pauses et langues non réaffichées | Corrigé | Rendus internes exposés à `refreshOralConfigUI()` ; test navigateur. |
 | D | `sauvegarder.command` bloqué sans `node_modules` | Corrigé | Installation automatique des outils de test au premier lancement ; sans réseau, envoi possible (GitHub teste). |
-| E | GitHub Pages publiait tout le dépôt | **À faire par le propriétaire** | Settings → Pages → Source → « GitHub Actions ». |
+| E | GitHub Pages publiait tout le dépôt | Corrigé | Source de publication passée sur « GitHub Actions » : seul `dist/` (application) est publié, et seulement si les tests passent. |
 | F | Barème des sciences | Corrigé | Réglage « Sur 10 par discipline (officiel) / Sur 20 » en Configuration ; somme des deux disciplines en barème officiel ; tests. **Réglage par défaut : sur 20** (comportement antérieur) — à basculer si les copies sont notées sur 10. |
 | G | Enseignements facultatifs | Corrigé | Colonnes d'import `facultatif`, `facultatif2` ; points au-dessus de 10 ajoutés au total du contrôle continu (nombre de disciplines réglable, 11 par défaut), plafond 20 ; tests. Simulation, relevés et statistiques utilisent le même calcul. |
 | H | EMC absente comptée 0 | Corrigé | Note manquante non comptée et signalée (« EMC manquante : non comptée ») ; tests. |
