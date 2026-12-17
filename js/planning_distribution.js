@@ -3000,10 +3000,10 @@ const LABELS_SECOURS = [
     { code: "DNBPRO", color: "#88f10f", name: "DNB Pro" },
     { code: "SEGPA", color: "#0f31f1", name: "SEGPA" },
     { code: "ULIS", color: "#e6f10f", name: "ULIS" },
-    { code: "ORDI", color: "#9a7a2e", name: "Ordinateur" },
+    { code: "ORDI", color: "#7d6224", name: "Ordinateur" },
     { code: "LECT", color: "#2f6f5e", name: "Assistant Lecteur" },
     { code: "AESH", color: "#9a4a2e", name: "Présence AESH" },
-    { code: "DICT", color: "#9a7a2e", name: "Dictée Aménagée" },
+    { code: "DICT", color: "#7d6224", name: "Dictée Aménagée" },
     { code: "SCRIPT", color: "#2f6f5e", name: "Scripteur" },
     { code: "SORT", color: "#9aa0a2", name: "Sortie 1ère Heure" },
     { code: "TPSDECOMP", color: "#161541", name: "Temps Décompté" }

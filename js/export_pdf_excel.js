@@ -347,31 +347,12 @@ window.generateAnonymityCodes = function () {
     const year = DB.config.year || "2026";
 
     // CORRECTION 2 : Le message d'alerte est maintenant dynamique (DNB${year})
-    showConfirm(`Générer les codes d'anonymat ?\n\nFormat : DNB${year}-[N°Classe]-[Aléatoire]\n(Ex: 3A=1, 3B=2...)\n\n- OK : Tout écraser et régénérer\n- Annuler : Ne rien faire`, () => {
+    showConfirm(`Générer les codes d'anonymat ?\n\nFormat : DNB${year}-[4 chiffres tirés au hasard]\nLe code ne révèle ni la classe ni l'ordre alphabétique.\n\n- Confirmer : tout écraser et régénérer\n- Annuler : ne rien faire`, () => {
 
-    let count = 0;
-
-    // A. Identifier les classes pour l'index (3A=1, 3B=2...)
-    const uniqueClasses = [...new Set(DB.students.map(s => s.classe).filter(c => c))].sort();
-    let classMap = {};
-    uniqueClasses.forEach((cls, index) => { classMap[cls] = index + 1; });
-
-    // B. Générer les codes dans la liste principale
-    const existingCodes = new Set();
-    DB.students.forEach(s => {
-        const classIndex = classMap[s.classe] || 0;
-        let newCode;
-
-        // Génération unique pour éviter les doublons
-        do {
-            const num = Math.floor(Math.random() * 100).toString().padStart(2, '0'); // 00 à 99
-            newCode = `DNB${year}-${classIndex}-${num}`;
-        } while (existingCodes.has(newCode));
-
-        s.anonymat = newCode;
-        existingCodes.add(newCode);
-        count++;
-    });
+    // Codes uniques tirés sans remise (js/anonymat.js) : arrêt garanti quel que soit l'effectif
+    const codes = genererCodesAnonymat(DB.students.length, year);
+    DB.students.forEach((s, i) => { s.anonymat = codes[i]; });
+    const count = codes.length;
 
     // C. SYNCHRONISATION CRITIQUE (Transférer les codes vers les salles)
     Object.keys(DB.distribution).forEach(roomName => {
@@ -550,7 +531,7 @@ function exportAnonymityList() {
     const btnClass = createOptionCard("📚", "Par Classe (PDF)", "Trié par classe (1 page/classe)", "#2f6f5e", actionClass);
 
     const btnGlobalXLSX = createOptionCard("🌍", "Alpha (Excel)", "Toute l'école de A à Z", "#6b4a72", actionGlobalXLSX);
-    const btnClassXLSX = createOptionCard("📚", "Par Classe (Excel)", "Trié par classe", "#9a7a2e", actionClassXLSX);
+    const btnClassXLSX = createOptionCard("📚", "Par Classe (Excel)", "Trié par classe", "#7d6224", actionClassXLSX);
 
     btnContainer1.appendChild(btnGlobal);
     btnContainer1.appendChild(btnClass);
@@ -1125,6 +1106,8 @@ function loadGlobalData() {
             if (typeof renderOralStudentsTable === 'function') renderOralStudentsTable();
             // --------------------------------------------------
 
+            if (typeof syncDnbRulesUI === 'function') syncDnbRulesUI();
+            if (typeof optimiserImagesExistantes === 'function') optimiserImagesExistantes();
             showToast("Données chargées et sécurisées !", 'success');
         } catch (err) {
             console.error(err);

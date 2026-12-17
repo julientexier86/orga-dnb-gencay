@@ -37,10 +37,25 @@ else
   echo ""
   read -p "Décrivez la modification (Entrée = message automatique) : " MSG
   [ -z "$MSG" ] && MSG="Mise à jour du $(date +'%d/%m/%Y à %H:%M')"
-  if npm test >/dev/null 2>&1 || ! command -v npm >/dev/null; then
+  TESTS_OK=1
+  if command -v npm >/dev/null; then
+    # Installe les outils de test la première fois (dossier node_modules absent)
+    if [ ! -d node_modules ]; then
+      echo "Installation des outils de test (une seule fois)…"
+      npm ci --no-audit --no-fund >/dev/null 2>&1 || npm install --no-audit --no-fund >/dev/null 2>&1
+    fi
+    if [ -d node_modules ]; then
+      npm test >/tmp/orga-exam-tests.log 2>&1 || TESTS_OK=0
+    else
+      echo "⚠️ Outils de test non installés (pas de réseau ?) : envoi sans tests, GitHub les lancera."
+    fi
+  fi
+  if [ "$TESTS_OK" = 1 ]; then
     git commit -q -m "$MSG" && git push && echo "" && echo "✅ Sauvegarde terminée avec succès !"
   else
     echo "⛔ Les tests échouent (npm test) : rien n'a été envoyé."
+    echo "   Détail : /tmp/orga-exam-tests.log"
+    tail -n 15 /tmp/orga-exam-tests.log
     git reset -q
   fi
 fi

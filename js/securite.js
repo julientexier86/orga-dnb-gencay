@@ -15,7 +15,7 @@
     // nettoyage juste avant ces fonctions : quel que soit le chemin d'entrée,
     // aucune valeur contenant < > " ` n'atteint innerHTML.
     function cleanDB() {
-        try { if (typeof DB !== 'undefined' && DB) sanitizeDB(DB); } catch (e) { console.warn('sanitizeDB', e); }
+        try { if (typeof DB !== 'undefined' && DB) { sanitizeDB(DB); relinkDistribution(DB); } } catch (e) { console.warn('sanitizeDB', e); }
     }
     window.cleanDB = cleanDB;
 
@@ -118,6 +118,8 @@
         return textOf(th);
     }
     function labelControl(el) {
+        if (el.__a11y) return;      // déjà traité (passe suivante : on ne refait rien)
+        el.__a11y = true;
         if (hasName(el)) return;
         const prev = el.previousElementSibling;
         if (prev && prev.tagName === 'LABEL' && !prev.htmlFor && !prev.querySelector('input,select,textarea')) {
@@ -134,7 +136,9 @@
             const head = box && box.querySelector('label, h3, h4, strong, b');
             name = textOf(head).slice(0, 60);
         }
-        if (name) el.setAttribute('aria-label', name.replace(/^[^\p{L}\p{N}]+/u, ''));
+        name = (name || '').replace(/^[^\p{L}\p{N}]+/u, '').trim();
+        if (!name) name = el.type === 'file' ? 'Choisir un fichier' : el.type === 'checkbox' ? 'Case à cocher' : 'Champ de saisie';
+        el.setAttribute('aria-label', name);
     }
     function labelAll(root) {
         (root || document).querySelectorAll('input:not([type=hidden]), select, textarea').forEach(labelControl);
@@ -147,11 +151,25 @@
             }
         });
         (root || document).querySelectorAll('img:not([alt])').forEach(img => img.setAttribute('alt', ''));
+        // Zones qui défilent (tableaux larges, listes) : atteignables au clavier
+        (root || document).querySelectorAll('[style*="overflow"], .amen-list, .check-list, .dd-room-body, .card > div, table').forEach(el => {
+            if (el.hasAttribute('tabindex') || el.scrollHeight <= el.clientHeight + 2 && el.scrollWidth <= el.clientWidth + 2) return;
+            const ov = getComputedStyle(el);
+            if (!/(auto|scroll)/.test(ov.overflowX + ov.overflowY)) return;
+            if (el.querySelector('a[href], button, input, select, textarea, [tabindex]')) return;
+            el.setAttribute('tabindex', '0');
+            if (!el.getAttribute('role')) el.setAttribute('role', 'region');
+            if (!el.getAttribute('aria-label')) {
+                const titre = el.closest('.card') && el.closest('.card').querySelector('h2, h3, h4');
+                el.setAttribute('aria-label', (titre ? textOf(titre) : 'Zone') + ' (défilement)');
+            }
+        });
     }
+    // Surveille tout le document : contenu, fenêtres et assistants créés à la volée
     let pending = null;
     const observer = new MutationObserver(() => {
         if (pending) return;
-        pending = requestAnimationFrame(() => { pending = null; labelAll(document.querySelector('.content')); });
+        pending = setTimeout(() => { pending = null; labelAll(document.body); }, 150);
     });
 
     // ------------------------------------------------------------------
@@ -212,8 +230,7 @@
         setupMobileMenu();
         setupOpenProject();
         labelAll(document);
-        const content = document.querySelector('.content');
-        if (content) observer.observe(content, { childList: true, subtree: true });
+        observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class'] });
         cleanDB();
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

@@ -5,6 +5,11 @@
     <meta http-equiv="content-type" content="text/html; charset=UTF-8">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- Politique de sécurité : aucune connexion vers l'extérieur, aucune image ou
+         police distante, pas de plug-in, pas de formulaire envoyé ailleurs.
+         'unsafe-inline' reste nécessaire tant que l'interface utilise des onclick
+         et des styles en ligne (migration progressive, voir AUDIT.md). -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self' file:; script-src 'self' file: 'unsafe-inline'; style-src 'self' file: 'unsafe-inline'; img-src 'self' file: data: blob:; font-src 'self' file: data:; connect-src 'self' file: data: blob:; worker-src 'self' blob:; frame-src 'self' blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'">
     <title>Orga Exam — Gençay</title>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%278%27 fill=%27%23161541%27/%3E%3Ctext x=%2716%27 y=%2722%27 font-size=%2716%27 text-anchor=%27middle%27 fill=%27%23e5e9ff%27 font-family=%27sans-serif%27 font-weight=%27700%27%3EE%3C/text%3E%3C/svg%3E">
 
@@ -280,7 +285,7 @@
                         <div class="col">
                             <label>Logo</label>
                             <div style="display:flex; gap:5px; align-items:center;">
-                                <input type="file" id="logoInput" accept="image/*" onchange="importLogo()">
+                                <input type="file" id="logoInput" accept="image/*" aria-label="Choisir le logo de l'établissement" onchange="importLogo()">
                                 <button class="btn btn-danger" onclick="deleteLogo()" style="padding:4px 8px;" title="Supprimer le logo">🗑️</button>
                             </div>
                         </div>
@@ -295,6 +300,16 @@
                                 <label><input type="checkbox" id="chkTech" onchange="updateScienceConfig()"
                                         checked="checked"> Techno</label>
                             </div>
+                        </div>
+                        <div class="col dnb-rules">
+                            <label for="cfgSciencesBareme">Barème des notes de sciences</label>
+                            <select id="cfgSciencesBareme" onchange="updateDnbRules()">
+                                <option value="sur10">Sur 10 par discipline (officiel)</option>
+                                <option value="sur20">Sur 20 par discipline</option>
+                            </select>
+                            <label for="cfgNbDisciplinesCC" style="margin-top:12px; display:block;">Nombre de disciplines du contrôle continu</label>
+                            <input type="number" id="cfgNbDisciplinesCC" min="1" max="20" step="1" onchange="updateDnbRules()">
+                            <small class="dnb-rules-help">Sciences « sur 10 » : deux disciplines notées sur 10, note sur 20 = leur somme (barème officiel). Contrôle continu : sert à ajouter les points des enseignements facultatifs (latin, grec, chant choral, LSF…) : les points au-dessus de 10 s'ajoutent au total du contrôle continu, divisé par ce nombre de disciplines, sans dépasser 20.</small>
                         </div>
                     </div>
                 </div>
@@ -356,7 +371,7 @@
                                 <label style="font-weight:bold; color:#161541;"><i class="fas fa-signature"></i>
                                     Signature (Image)</label>
                                 <div style="display:flex; gap:5px; align-items:center;">
-                                    <input type="file" id="sigInput" accept="image/*" onchange="importSignature()"
+                                    <input type="file" id="sigInput" accept="image/*" aria-label="Choisir l'image de la signature" onchange="importSignature()"
                                         style="font-size:0.8rem;">
                                     <button class="btn btn-danger" onclick="deleteSignature()" style="padding:4px 8px;" title="Supprimer la signature">🗑️</button>
                                 </div>
@@ -578,6 +593,7 @@
                                 <th style="width:100px; text-align:center;">Capacité</th>
                                 <th style="width:100px; text-align:center; color:var(--tt-color);">Tiers Temps</th>
                                 <th style="width:100px; text-align:center; color:var(--amen-color);">Aménagement</th>
+                                <th style="width:110px; text-align:center;" title="Un seul élève : lecteur, scripteur, dictée…">Salle individuelle</th>
                                 <th style="width:60px; text-align:center;">Action</th>
                             </tr>
                         </thead>
@@ -939,7 +955,7 @@ Aucune sortie anticipée n'est autorisée. Vous devez rester assis et silencieux
                                 <span style="font-size:0.9rem; color:#656d70;"><i class="fas fa-chart-bar"></i>
                                     Synthèse</span>
                                 <label class="switch-modern">
-                                    <input type="checkbox" id="toggleProfView" onchange="renderPlanningProfs()">
+                                    <input type="checkbox" id="toggleProfView" aria-label="Afficher le planning détaillé (sinon la synthèse)" onchange="renderPlanningProfs()">
                                     <span class="slider-modern"></span>
                                 </label>
                                 <span style="font-size:0.9rem; color:#161541;"><i class="far fa-calendar-alt"></i>
@@ -1503,7 +1519,7 @@ En cas de difficulté, prévenir immédiatement le secrétariat d'examen.</texta
                     <span style="color: #656d70; font-weight: bold;">à</span>
                     <input type="time" id="pause-end" style="padding: 8px; border: 1px solid #c3c8ec; border-radius: 4px;">
                     <input type="text" id="pause-label" placeholder="Libellé (ex: Repas du midi)" style="flex: 1; padding: 8px; border: 1px solid #c3c8ec; border-radius: 4px;">
-                    <button id="btn-add-pause" style="background: #9a7a2e; color: white; border: none; padding: 8px 15px; border-radius: 4px; cursor: pointer; font-weight: bold;">+ Ajouter</button>
+                    <button id="btn-add-pause" style="background: #7d6224; color: white; border: none; padding: 8px 15px; border-radius: 4px; cursor: pointer; font-weight: bold;">+ Ajouter</button>
                 </div>
                 <div id="pause-list" style="margin-top: 10px; display: flex; flex-direction: column; gap: 5px;"></div>
             </div>
@@ -1554,7 +1570,7 @@ En cas de difficulté, prévenir immédiatement le secrétariat d'examen.</texta
                 📊 Étape 3 : Importer les données élèves (Excel)
             </button>
 <input type="file" id="excel-import-oral" style="display: none;" accept=".xlsx, .xls, .csv" onchange="processOralExcelImport(event)">
-            <button onclick="exportOralStudentsData()" style="background: #9a7a2e; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; font-weight: bold; display: flex; align-items: center; gap: 8px;" aria-label="Exporter toutes les données des candidats au format Excel">
+            <button onclick="exportOralStudentsData()" style="background: #7d6224; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; font-weight: bold; display: flex; align-items: center; gap: 8px;" aria-label="Exporter toutes les données des candidats au format Excel">
         <span>💾</span> Étape 4 : Exporter les données (Excel)
     </button>
             <div style="flex: 1;"></div> 
@@ -1647,7 +1663,7 @@ En cas de difficulté, prévenir immédiatement le secrétariat d'examen.</texta
             <button onclick="openTeacherImportModal()" style="background: #6b4a72; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; font-weight: bold;">
                 ➕ Récupérer et sélectionner les professeurs
             </button>
-			        <button onclick="document.getElementById('modal-manual-teacher').style.display='flex'" style="background: #9a7a2e; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; font-weight: bold; box-shadow: 0 2px 4px rgba(243,156,18,0.3);">
+			        <button onclick="document.getElementById('modal-manual-teacher').style.display='flex'" style="background: #7d6224; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; font-weight: bold; box-shadow: 0 2px 4px rgba(243,156,18,0.3);">
                 ✍️ Ajout manuel
             </button>
 <button onclick="exportOralJurysPDF()" class="btn btn-dark" aria-label="Exporter la composition des jurys au format PDF" style="font-weight: bold; cursor: pointer;">
@@ -1676,7 +1692,7 @@ En cas de difficulté, prévenir immédiatement le secrétariat d'examen.</texta
 
 <div id="modal-manual-teacher" style="display: none; position: fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.6); z-index:9999; justify-content:center; align-items:center; backdrop-filter: blur(2px);">
             <div style="background: white; width: 400px; padding: 25px; border-radius: 10px; box-shadow: 0 15px 30px rgba(0,0,0,0.3); font-family: 'Segoe UI', sans-serif;">
-                <h3 style="margin-top: 0; color: #161541; border-bottom: 2px solid #9a7a2e; padding-bottom: 10px;">✍️ Ajouter un membre (Externe)</h3>
+                <h3 style="margin-top: 0; color: #161541; border-bottom: 2px solid #7d6224; padding-bottom: 10px;">✍️ Ajouter un membre (Externe)</h3>
                 <p style="font-size: 0.85em; color: #656d70; margin-bottom: 15px;">Cet ajout ne modifiera pas la base de données principale du collège.</p>
                 
                 <form id="form-manual-teacher" onsubmit="addManualTeacher(event)" style="display: flex; flex-direction: column; gap: 15px;">
@@ -1694,7 +1710,7 @@ En cas de difficulté, prévenir immédiatement le secrétariat d'examen.</texta
                     </div>
                     <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 15px;">
                         <button type="button" onclick="document.getElementById('modal-manual-teacher').style.display='none'" style="padding: 8px 15px; border-radius: 5px; border: 1px solid #c3c8ec; background: #f7f8ff; cursor: pointer;">Annuler</button>
-                        <button type="submit" style="padding: 8px 15px; background: #9a7a2e; color: white; border: none; border-radius: 5px; cursor: pointer; font-weight: bold;">Ajouter au jury</button>
+                        <button type="submit" style="padding: 8px 15px; background: #7d6224; color: white; border: none; border-radius: 5px; cursor: pointer; font-weight: bold;">Ajouter au jury</button>
                     </div>
                 </form>
             </div>
@@ -1890,8 +1906,8 @@ En cas de difficulté, prévenir immédiatement le secrétariat d'examen.</texta
         </fieldset>
 
         <!-- BLOC 3 : BONUS LANGUE -->
-        <fieldset style="border: 2px solid #9a7a2e; border-radius: 8px; padding: 20px; background: #f7f8ff;">
-            <legend style="background: #9a7a2e; color: white; padding: 5px 15px; border-radius: 20px; font-weight: bold;">
+        <fieldset style="border: 2px solid #7d6224; border-radius: 8px; padding: 20px; background: #f7f8ff;">
+            <legend style="background: #7d6224; color: white; padding: 5px 15px; border-radius: 20px; font-weight: bold;">
                 🌍 Bonus Langue Étrangère
             </legend>
             
@@ -2150,7 +2166,7 @@ En cas de difficulté, prévenir immédiatement le secrétariat d'examen.</texta
                     </div>
                     <div id="wrapper-simul" class="">
                         <div class="row" style="gap:20px;">
-                            <div class="import-box" style="border:2px dashed #9a7a2e; background:#fbf6ef;">
+                            <div class="import-box" style="border:2px dashed #7d6224; background:#fbf6ef;">
                                 <span class="import-title" style="color:#7a5f22;">🗣️ Import Notes Orales</span>
                                 <small>Col: Nom, Prénom, Note</small>
                                 <input type="file" id="fileOral" accept=".csv,.xlsx"
@@ -2383,7 +2399,7 @@ En cas de difficulté, prévenir immédiatement le secrétariat d'examen.</texta
                         <strong>Etape 3 :</strong> Créez un nouveau fichier Excel et <u>collez</u> les données issues
                         d'EDT. Enregistrez le fichier.
                     </li>
-                    <li style="margin-bottom:15px; background:#f7f8ff; padding:10px; border-left:4px solid #9a7a2e;">
+                    <li style="margin-bottom:15px; background:#f7f8ff; padding:10px; border-left:4px solid #7d6224;">
                         <strong>Etape 4 :</strong> Importez ce fichier dans le logiciel via le bouton <strong>"<i
                                 class="fas fa-folder-open"></i> 1.
                             Import EDT"</strong>.
@@ -2431,8 +2447,8 @@ En cas de difficulté, prévenir immédiatement le secrétariat d'examen.</texta
 
     <!-- Modal Résumé des Conflits d'Import -->
     <div id="conflictSummaryModal" class="modal-overlay" style="display:none; z-index: 10002; background: rgba(0,0,0,0.8);">
-        <div class="modal-content" style="max-width: 500px; text-align: center; border-top: 5px solid #9a7a2e;">
-            <h3 style="color: #9a7a2e; margin-top: 0;">⚠️ Modifications détectées</h3>
+        <div class="modal-content" style="max-width: 500px; text-align: center; border-top: 5px solid #7d6224;">
+            <h3 style="color: #7d6224; margin-top: 0;">⚠️ Modifications détectées</h3>
             <p style="font-size: 1.1rem; color: #4b5254; background: #fdf2e9; padding: 15px; border-radius: 8px; border: 1px solid #fae5d3;">
                 Le fichier importé contient <span id="conflictSummaryCount" style="font-weight: bold; font-size: 1.8rem; color: #9a4a2e;">0</span> notes qui sont différentes de celles déjà enregistrées dans le logiciel.
             </p>
@@ -2584,6 +2600,8 @@ En cas de difficulté, prévenir immédiatement le secrétariat d'examen.</texta
 
     <script src="js/globals.js"></script>
     <script src="js/calculs_dnb.js"></script>
+    <script src="js/anonymat.js"></script>
+    <script src="js/fenetres.js"></script>
     <script src="js/oraux_liens.js"></script>
     <script src="js/ui.js"></script>
     <script src="js/data_import.js"></script>

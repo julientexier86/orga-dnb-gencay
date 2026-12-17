@@ -30,8 +30,14 @@ jobs:
       - name: Installer les dépendances de test
         run: npm ci
 
-      - name: Lancer les tests (syntaxe, calculs, sécurité, hors ligne)
+      - name: Lancer les tests (syntaxe, ESLint, calculs, sécurité, hors ligne)
         run: npm test
+
+      - name: Installer Chromium pour les tests de bout en bout
+        run: npx playwright install --with-deps chromium
+
+      - name: Tests de bout en bout (34 écrans, injection, répartition, anonymat, exports, mobile, accessibilité)
+        run: npm run test:e2e
 
       - name: Construire le site (dist/)
         run: npm run build

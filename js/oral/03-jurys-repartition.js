@@ -106,56 +106,59 @@ function importTeachersToOral(mode) {
     }
 
     // Si on choisit "Remplacer", on met une sécurité supplémentaire
-    if (mode === 'overwrite') {
-        if (!confirm("⚠️ ATTENTION : Vous allez effacer tous les professeurs actuellement dans le tableau des jurys...")) {
-            return;
-        }
-        window.oralConfig.teachers = [];
-    }
+    const poursuivre = () => {
+        if (mode === 'overwrite') window.oralConfig.teachers = [];
 
-    // --- RÉCUPÉRATION DES HORAIRES PAR DÉFAUT ---
-    const defaultStart = (window.oralConfig.general && window.oralConfig.general.start) || "08:00";
-    const defaultEnd = (window.oralConfig.general && window.oralConfig.general.end) || "17:00";
+        // --- RÉCUPÉRATION DES HORAIRES PAR DÉFAUT ---
+        const defaultStart = (window.oralConfig.general && window.oralConfig.general.start) || "08:00";
+        const defaultEnd = (window.oralConfig.general && window.oralConfig.general.end) || "17:00";
 
-    // On parcourt les IDs sélectionnés pour les ajouter
-    selectedIds.forEach(id => {
-        const profDb = DB.teachers.find(p => String(p.id) === String(id));
+        // On parcourt les IDs sélectionnés pour les ajouter
+        selectedIds.forEach(id => {
+            const profDb = DB.teachers.find(p => String(p.id) === String(id));
 
-        if (profDb) {
-            const exists = window.oralConfig.teachers.find(ot => String(ot.id) === String(id));
+            if (profDb) {
+                const exists = window.oralConfig.teachers.find(ot => String(ot.id) === String(id));
 
-            if (!exists) {
-                window.oralConfig.teachers.push({
-                    id: profDb.id,
-                    civ: profDb.civ || "M.",
-                    nom: profDb.nom || "",
-                    prenom: profDb.prenom || "",
-                    matiere: profDb.matieres || profDb.matiere || "N/C", // Harmonisé
-                    startTime: defaultStart, // Heure de début par défaut
-                    endTime: defaultEnd,     // Heure de fin par défaut
-                    langue: "",
-                    jury: "",
-                    salle: ""
-                });
+                if (!exists) {
+                    window.oralConfig.teachers.push({
+                        id: profDb.id,
+                        civ: profDb.civ || "M.",
+                        nom: profDb.nom || "",
+                        prenom: profDb.prenom || "",
+                        matiere: profDb.matieres || profDb.matiere || "N/C", // Harmonisé
+                        startTime: defaultStart, // Heure de début par défaut
+                        endTime: defaultEnd,     // Heure de fin par défaut
+                        langue: "",
+                        jury: "",
+                        salle: ""
+                    });
+                }
+            } else {
+                console.warn("Professeur introuvable dans DB.teachers avec l'ID :", id);
             }
-        } else {
-            console.warn("Professeur introuvable dans DB.teachers avec l'ID :", id);
+        });
+
+        // Fermeture de la modal
+        document.getElementById('modal-import-teachers').style.display = 'none';
+
+        // Mise à jour visuelle et sauvegarde
+        if (typeof renderOralTeachersTable === 'function') {
+            renderOralTeachersTable();
         }
-    });
 
-    // Fermeture de la modal
-    document.getElementById('modal-import-teachers').style.display = 'none';
+        if (typeof autoSave === 'function') {
+            autoSave();
+        }
 
-    // Mise à jour visuelle et sauvegarde
-    if (typeof renderOralTeachersTable === 'function') {
-        renderOralTeachersTable();
+        alert(`${selectedIds.length} professeur(s) traité(s) avec les horaires : ${defaultStart} - ${defaultEnd}`);
+    };
+    // Si on choisit "Remplacer", on met une sécurité supplémentaire
+    if (mode === 'overwrite') {
+        showConfirm("Remplacer tous les professeurs des jurys ?\nLa liste actuelle du tableau des jurys sera effacée.", poursuivre);
+    } else {
+        poursuivre();
     }
-
-    if (typeof autoSave === 'function') {
-        autoSave();
-    }
-
-    alert(`${selectedIds.length} professeur(s) traité(s) avec les horaires : ${defaultStart} - ${defaultEnd}`);
 }
 
 /**
@@ -218,7 +221,7 @@ function renderOralTeachersTable() {
                     <input type="checkbox"
                            ${t.isReserve ? 'checked' : ''}
                            onchange="updateTeacherReserve('${t.id}', this.checked)"
-                           style="width: 18px; height: 18px; cursor: pointer; accent-color: #9a7a2e;"
+                           style="width: 18px; height: 18px; cursor: pointer; accent-color: #7d6224;"
                            title="Définir comme professeur de réserve">
                 </td>
 
@@ -299,9 +302,8 @@ window.deleteOralTeacher = function(teacherId) {
     }
 
     // 2. Sécurité : Demande de confirmation à l'utilisateur
-    const confirmation = confirm(`Voulez-vous vraiment retirer ${teacher.nom.toUpperCase()} ${teacher.prenom} de la liste des jurys ?\n\n(Cette action ne supprimera pas le professeur de la base générale du collège)`);
+    showConfirm(`Voulez-vous vraiment retirer ${teacher.nom.toUpperCase()} ${teacher.prenom} de la liste des jurys ?\n\n(Cette action ne supprimera pas le professeur de la base générale du collège)`, () => {
 
-    if (confirmation) {
         // 3. Filtrage de la liste pour exclure l'ID supprimé
         DB.oralConfig.teachers = DB.oralConfig.teachers.filter(t => String(t.id) !== String(teacherId));
 
@@ -317,7 +319,7 @@ window.deleteOralTeacher = function(teacherId) {
 
         // Optionnel : Notification console pour le débug
         console.log(`✅ Professeur ${teacherId} supprimé avec succès du module Oral.`);
-    }
+    });
 };
 
 /**
@@ -344,10 +346,10 @@ window.updateOralTeacher = function(id, field, value) {
 };
 
 window.removeOralTeacher = function(id) {
-    if(confirm("Retirer ce professeur de l'épreuve orale ?")) {
+    showConfirm("Retirer ce professeur de l'épreuve orale ?", () => {
         window.oralConfig.teachers = window.oralConfig.teachers.filter(t => t.id != id);
         renderOralTeachersTable();
-    }
+    });
 };
 
 /**
@@ -505,10 +507,10 @@ function openOralDistribWizard() {
  * @why Vide la répartition existante.
  */
 function clearOralDistribution() {
-    if(confirm("⚠️ Voulez-vous vraiment effacer la répartition actuelle ?")) {
+    showConfirm("⚠️ Voulez-vous vraiment effacer la répartition actuelle ?", () => {
         DB.oralDistribution = {};
         renderOralVisualDistribution();
-    }
+    });
 }
 
 /**
@@ -977,7 +979,7 @@ function renderOralVisualDistribution() {
                     </div>
                     ${juryLangs ? `
                         <div style="margin-top:5px;">
-                            <span style="font-size:0.7rem; background:#9a7a2e; color:white; padding:1px 6px; border-radius:4px; text-transform:uppercase; font-weight:bold;">
+                            <span style="font-size:0.7rem; background:#7d6224; color:white; padding:1px 6px; border-radius:4px; text-transform:uppercase; font-weight:bold;">
                                 🗣️ ${juryLangs}
                             </span>
                         </div>
@@ -1059,7 +1061,7 @@ function renderOralVisualDistribution() {
                 stDiv.draggable = true;
 
                 const langueBadge = student.langue ? `<span style="font-size:0.65rem; background:#9aa0a2; color:white; padding:1px 4px; border-radius:3px; margin-left:4px;">${escapeHTML(student.langue)}</span>` : "";
-                const priorityStar = student.isPriority ? `<span style="color: #9a7a2e; margin-right: 5px; font-size:1.1rem;" title="Élève Prioritaire">⭐</span>` : "";
+                const priorityStar = student.isPriority ? `<span style="color: #7d6224; margin-right: 5px; font-size:1.1rem;" title="Élève Prioritaire">⭐</span>` : "";
 
                 stDiv.innerHTML = `
                     <div style="display:flex; justify-content:space-between; align-items:center; width:100%;">

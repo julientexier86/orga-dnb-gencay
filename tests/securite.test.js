@@ -6,7 +6,7 @@ const path = require('path');
 const vm = require('vm');
 
 const root = path.join(__dirname, '..');
-const ctx = { console, localStorage: { setItem() {}, getItem() { return null; } }, document: { getElementById() { return null; } } };
+const ctx = { console, TextDecoder, Uint8Array, localStorage: { setItem() {}, getItem() { return null; } }, document: { getElementById() { return null; } } };
 vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(path.join(root, 'js/globals.js'), 'utf8') + '\n;this.DB = DB; this.DB_DEFAULTS = DB_DEFAULTS;', ctx);
 
@@ -68,4 +68,41 @@ test('aucune ressource chargée depuis Internet (fonctionnement 100 % hors ligne
     const files = ['index.html', 'style.css', ...fs.readdirSync(path.join(root, 'js')).filter(f => f.endsWith('.js')).map(f => 'js/' + f)];
     const interdit = /(fonts\.googleapis|fonts\.gstatic|cdnjs\.|unpkg\.com|cdn\.jsdelivr|googletagmanager)/;
     files.forEach(f => assert.ok(!interdit.test(fs.readFileSync(path.join(root, f), 'utf8')), `${f} charge une ressource en ligne`));
+});
+
+test('répartition reliée aux fiches élèves après réouverture (bug des copies périmées)', () => {
+    const db = ctx.normalizeDB(JSON.parse(JSON.stringify({
+        config: {}, students: [{ id: 'S1', nom: 'MARTIN' }, { id: 'S2', nom: 'DURAND' }],
+        rooms: [{ id: 'R1', nom: 'Salle 1' }],
+        distribution: { 'Salle 1': [{ id: 'S1', nom: 'MARTIN' }, { id: 'S2', nom: 'DURAND' }, { id: 'S9', nom: 'SUPPRIMÉ' }], 'Zone Tampon': ['S2'] }
+    })));
+    db.students[0].nom = 'MARTIN-CORRIGÉ';
+    assert.equal(db.distribution['Salle 1'][0].nom, 'MARTIN-CORRIGÉ');
+    assert.equal(db.distribution['Salle 1'].length, 2, 'élève supprimé retiré des salles');
+    assert.equal(db.distribution['Zone Tampon'][0], db.students[1], 'identifiant seul accepté');
+});
+
+test('import Cyclades : UTF-8 et Windows-1252 décodés correctement', () => {
+    const texte = 'Série;Nom candidat;Prénom candidat\nGénérale;HÉLÈNE;Zoé';
+    const utf8 = Buffer.from(texte, 'utf8');
+    const latin = Buffer.from(texte, 'latin1'); // é, è, É : mêmes octets en Windows-1252
+    assert.equal(ctx.decodeTexteImport(utf8).texte, texte);
+    assert.equal(ctx.decodeTexteImport(utf8).encodage, 'UTF-8');
+    assert.equal(ctx.decodeTexteImport(latin).texte, texte);
+    assert.equal(ctx.decodeTexteImport(latin).encodage, 'Windows-1252');
+});
+
+test('aménagements à voix haute : salle individuelle par défaut', () => {
+    assert.equal(ctx.labelExigeSalleIndividuelle('SCRIPT'), true);
+    assert.equal(ctx.labelExigeSalleIndividuelle('ORDI'), false);
+});
+
+test('index.html déclare une politique de sécurité de contenu stricte sur le réseau', () => {
+    const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+    const m = html.match(/http-equiv="Content-Security-Policy" content="([^"]+)"/);
+    assert.ok(m, 'balise CSP présente');
+    assert.match(m[1], /connect-src 'self' file: data: blob:/);
+    assert.match(m[1], /object-src 'none'/);
+    assert.match(m[1], /form-action 'none'/);
+    assert.ok(!/https?:/.test(m[1]), 'aucun domaine extérieur autorisé');
 });

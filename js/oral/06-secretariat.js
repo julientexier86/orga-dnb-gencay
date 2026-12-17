@@ -242,7 +242,7 @@ window.removeStudentFromSlot = function(juryName, slotIndex, studentIndex) {
     // 2. Sécurité : Demande de confirmation
     const msg = `⚠️ Voulez-vous vraiment retirer ${student.nom.toUpperCase()} ${student.prenom} de ce créneau de passage ?\n\nCette action libérera sa place. Pensez à sauvegarder votre projet ensuite.`;
 
-    if (confirm(msg)) {
+    showConfirm(msg, () => {
         // 3. Mutation : Retrait de l'élève du tableau
         slot.students.splice(studentIndex, 1);
 
@@ -257,7 +257,7 @@ window.removeStudentFromSlot = function(juryName, slotIndex, studentIndex) {
         }
 
         console.log(`🧹 Élève retiré avec succès du ${juryName}.`);
-    }
+    });
 };
 
 /**

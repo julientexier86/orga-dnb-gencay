@@ -193,11 +193,33 @@ function sortData(type, key) {
 
 // Fonction de validation
 function editStudent(id) {
-    // Basic prompt implementation, the full one requires modal
-    const s = DB.students.find(x => x.id === id);
-    if(s) {
-        const nom = prompt("Nouveau nom:", s.nom);
-        if(nom) s.nom = nom.toUpperCase();
-        if(typeof renderStudents === 'function') renderStudents();
-    }
+    const s = DB.students.find(x => String(x.id) === String(id));
+    if (!s) return;
+    const labels = (DB.config.labels || []).filter(l => l.code !== 'TTEMPS');
+    openFormModal({
+        titre: `Modifier l'élève ${s.nom} ${s.prenom || ''}`.trim(),
+        champs: [
+            { id: 'nom', label: 'Nom', value: s.nom, required: true },
+            { id: 'prenom', label: 'Prénom', value: s.prenom || '' },
+            { id: 'classe', label: 'Classe', value: s.classe || '' },
+            { id: 'sexe', label: 'Sexe', type: 'select', value: s.sexe || '', options: [{ value: 'F', label: 'Fille' }, { value: 'M', label: 'Garçon' }, { value: '', label: 'Non renseigné' }] },
+            { id: 'tt', label: 'Tiers-temps', type: 'checkbox', value: !!s.tt },
+            { id: 'labels', label: 'Aménagements', type: 'checkboxes', value: s.labels || [], options: labels.map(l => ({ value: l.code, label: `${l.code} — ${l.name || ''}` })) },
+            { id: 'individuel', label: 'Candidat individuel (épreuves seules, sans contrôle continu ni oral)', type: 'checkbox', value: !!s.individuel }
+        ],
+        valider: v => {
+            s.nom = v.nom.toUpperCase();
+            s.prenom = v.prenom;
+            s.classe = v.classe;
+            s.sexe = v.sexe;
+            const ttAvant = !!s.tt;
+            s.labels = v.labels;
+            s.individuel = v.individuel;
+            if (v.tt !== ttAvant && typeof toggleTT === 'function') toggleTT(s.id, v.tt); else s.tt = v.tt;
+            if (typeof renderStudents === 'function') renderStudents();
+            if (typeof renderVisualDistribution === 'function') renderVisualDistribution();
+            if (typeof autoSave === 'function') autoSave();
+            showToast('Élève modifié.', 'success');
+        }
+    });
 }

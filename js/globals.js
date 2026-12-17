@@ -22,14 +22,22 @@ const DEFAULT_LABELS = [
     { code: "DNBPRO", color: "#88f10f", name: "DNB Pro" },
     { code: "SEGPA", color: "#0f31f1", name: "SEGPA" },
     { code: "ULIS", color: "#e6f10f", name: "ULIS" },
-    { code: "ORDI", color: "#9a7a2e", name: "Ordinateur" },
-    { code: "LECT", color: "#2f6f5e", name: "Assistant Lecteur" },
+    { code: "ORDI", color: "#7d6224", name: "Ordinateur" },
+    { code: "LECT", color: "#2f6f5e", name: "Assistant Lecteur", isole: true },
     { code: "AESH", color: "#9a4a2e", name: "Présence AESH" },
-    { code: "DICT", color: "#9a7a2e", name: "Dictée Aménagée" },
-    { code: "SCRIPT", color: "#2f6f5e", name: "Scripteur" },
+    { code: "DICT", color: "#7d6224", name: "Dictée Aménagée", isole: true },
+    { code: "SCRIPT", color: "#2f6f5e", name: "Scripteur", isole: true },
     { code: "SORT", color: "#9aa0a2", name: "Sortie 1ère Heure" },
     { code: "TPSDECOMP", color: "#161541", name: "Temps Décompté" }
 ];
+
+// Aménagements qui exigent une salle individuelle (l'élève entend ou dicte à voix haute)
+const LABELS_ISOLES_PAR_DEFAUT = new Set(['LECT', 'SCRIPT', 'DICT']);
+function labelExigeSalleIndividuelle(code) {
+    const def = (typeof DB !== 'undefined' && DB && DB.config && DB.config.labels || []).find(l => l.code === code);
+    if (def && typeof def.isole === 'boolean') return def.isole;
+    return LABELS_ISOLES_PAR_DEFAUT.has(code);
+}
 
 var DB = {
     config: { schoolName: "", year: "2026", logo: "", nbSurv: 1, examType: "DNB Blanc", customExamName: "", director: { civ: "M. le Principal", name: "" }, signature: "", scienceSubjects: ['SVT', 'PC', 'TECH'], datavisSource: "blank", resultsWorkspace: "blank" }, students: [], rooms: [], teachers: [], distribution: {}, planning: {}, officialResults: [],
@@ -84,6 +92,47 @@ function sanitizeDB(node, key) {
     return node;
 }
 
+// --- RÉPARTITION : TOUJOURS LES MÊMES ÉLÈVES QUE LA LISTE PRINCIPALE ---------
+// DB.distribution contient des fiches d'élèves. À l'enregistrement (JSON), ces
+// fiches deviennent des copies : une correction faite ensuite dans « Données »
+// (nom, tiers-temps, aménagements…) n'apparaissait plus sur les émargements.
+// On relie chaque entrée à la fiche de DB.students ayant le même identifiant ;
+// un élève supprimé de la base disparaît aussi des salles.
+function relinkDistribution(db) {
+    if (!db || !db.distribution || typeof db.distribution !== 'object' || !Array.isArray(db.students)) return db;
+    const parId = new Map(db.students.map(s => [String(s.id), s]));
+    let changes = 0;
+    Object.keys(db.distribution).forEach(salle => {
+        const liste = db.distribution[salle];
+        if (!Array.isArray(liste)) { db.distribution[salle] = []; return; }
+        const vus = new Set();
+        const relie = [];
+        liste.forEach(entree => {
+            const id = String(entree && typeof entree === 'object' ? entree.id : entree);
+            const fiche = parId.get(id);
+            if (!fiche || vus.has(id)) { changes++; return; }
+            if (fiche !== entree) changes++;
+            vus.add(id);
+            relie.push(fiche);
+        });
+        db.distribution[salle] = relie;
+    });
+    return db;
+}
+
+// --- DÉCODAGE DES FICHIERS TEXTE IMPORTÉS (CSV Cyclades, exports Excel) ----
+// UTF-8 strict d'abord ; s'il échoue, Windows-1252 (encodage habituel des CSV
+// enregistrés par Excel en français). Évite « Prénom » lu « Pr�nom ».
+function decodeTexteImport(buffer) {
+    const octets = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer);
+    if (octets.length >= 2 && octets[0] === 0xFF && octets[1] === 0xFE) return { texte: new TextDecoder('utf-16le').decode(octets), encodage: 'UTF-16' };
+    try {
+        return { texte: new TextDecoder('utf-8', { fatal: true }).decode(octets), encodage: 'UTF-8' };
+    } catch (e) {
+        return { texte: new TextDecoder('windows-1252').decode(octets), encodage: 'Windows-1252' };
+    }
+}
+
 // --- VALIDATION D'UN FICHIER PROJET (.data) OU D'UNE SAUVEGARDE ----------
 // Complète les rubriques manquantes, refuse ce qui n'est pas un projet,
 // corrige les types incohérents (ex. "students" qui ne serait pas une liste).
@@ -110,7 +159,7 @@ function normalizeDB(raw) {
     ['students', 'rooms', 'teachers'].forEach(k => {
         out[k] = out[k].filter(item => item && typeof item === 'object');
     });
-    return sanitizeDB(out);
+    return relinkDistribution(sanitizeDB(out));
 }
 
 var charts = {}; // Pour Stocker les instances de Chart.js
@@ -252,7 +301,7 @@ function showConfirm(message, onConfirm, onCancel) {
 
 // --- MODALE D'ALERTE PERSONNALISÉE (remplace alert() pour messages longs/importants) ---
 function showAlertModal(message, type = 'info') {
-    const colors = { error:'#9a4a2e', success:'#2f6f5e', warning:'#9a7a2e', info:'#161541' };
+    const colors = { error:'#9a4a2e', success:'#2f6f5e', warning:'#7d6224', info:'#161541' };
     const color = colors[type] || colors.info;
     const overlay = document.createElement('div');
     overlay.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.55);z-index:99999;display:flex;align-items:center;justify-content:center;';

@@ -88,11 +88,14 @@ function saveNewStudent() {
 /**
  * @description Moteur d'importation des élèves via Excel.
  */
-function executeStudentImport(data, mapping, isStrictReplace) {
-    let count = 0;
-    if (isStrictReplace && confirm("Attention : Le mode Remplacement va effacer tous les élèves existants. Continuer ?")) {
-        DB.students = [];
+function executeStudentImport(data, mapping, isStrictReplace, dejaConfirme) {
+    // Mode Remplacement : confirmation dans une fenêtre ; Annuler n'importe rien
+    if (isStrictReplace && !dejaConfirme) {
+        return showConfirm("Remplacer tous les élèves ?\nLe mode Remplacement efface tous les élèves existants avant l'import.",
+            () => executeStudentImport(data, mapping, isStrictReplace, true));
     }
+    let count = 0;
+    if (isStrictReplace) DB.students = [];
 
     data.forEach(row => {
         const nom = mapping.nom ? row[mapping.nom] : null;
@@ -226,7 +229,7 @@ window.findStudentInOralDistrib = function(searchTerm) {
                         <div style="margin-bottom: 8px; padding-bottom: 8px; border-bottom: 1px dashed #d5d9f3;">
                             🎓 <strong>${escapeHTML(s.nom.toUpperCase())} ${escapeHTML(s.prenom)}</strong>
                             est assigné(e) au jury N° <strong style="color: #161541;">${escapeHTML(juryName)}</strong>
-                            <span style="color:#9a7a2e; font-weight:bold; margin-left: 10px;">
+                            <span style="color:#7d6224; font-weight:bold; margin-left: 10px;">
                                 ⏱️ Passage : ${passage.startTime} - ${passage.endTime}
                             </span>
                         </div>`;
@@ -253,7 +256,7 @@ window.findStudentInOralDistrib = function(searchTerm) {
     document.querySelectorAll('#oral-visual-distrib .dd-student').forEach(el => {
         // On vérifie le texte de l'élément visuel
         if (el.innerText.toLowerCase().includes(search)) {
-            el.style.boxShadow = '0 0 0 3px #9a7a2e'; // Épaisse bordure jaune
+            el.style.boxShadow = '0 0 0 3px #7d6224'; // Épaisse bordure jaune
             el.style.border = 'none';
             el.style.transform = 'scale(1.03)'; // Léger zoom
             el.style.transition = 'all 0.2s ease';

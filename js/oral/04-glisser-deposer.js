@@ -138,7 +138,7 @@ window.clearOralDistribution = function() {
     // 2. Fenêtre de confirmation (Sécurité anti-misclick)
     const messageConfirmation = "⚠️ Attention : Voulez-vous vraiment effacer toute la répartition de l'oral ?\n\nTous les créneaux générés seront supprimés. Cette action est irréversible en mémoire.";
 
-    if (confirm(messageConfirmation)) {
+    showConfirm(messageConfirmation, () => {
 
         // 3. Purge des données (On réinitialise le tiroir de l'oral à un objet vide)
         DB.oralConfig.distribution = {};
@@ -150,7 +150,7 @@ window.clearOralDistribution = function() {
 
         // Feedback utilisateur
         console.log("🧹 La répartition de l'oral a été réinitialisée avec succès.");
-    }
+    });
 };
 
 /**
@@ -271,10 +271,10 @@ window.addOralCriterion = function(typeId) {
 };
 
 window.removeOralCriterion = function(typeId, index) {
-    if(confirm("Supprimer ce critère ?")) {
+    showConfirm("Supprimer ce critère ?", () => {
         DB.oralConfig.grille[typeId].criteres.splice(index, 1);
         renderOralGrilleConfig();
-    }
+    });
 };
 
 window.updateOralCriterion = function(typeId, index, field, value) {

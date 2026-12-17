@@ -270,7 +270,7 @@ function renderDashboard() {
 
     const status = getDashboardStatus();
     const m = status.metrics;
-    const readinessColor = status.readyErrors > 0 ? '#9a4a2e' : status.readyWarnings > 0 ? '#9a7a2e' : '#2f6f5e';
+    const readinessColor = status.readyErrors > 0 ? '#9a4a2e' : status.readyWarnings > 0 ? '#7d6224' : '#2f6f5e';
     const readinessText = status.readyErrors > 0
         ? 'À corriger avant impression'
         : status.readyWarnings > 0
@@ -304,7 +304,7 @@ function renderDashboard() {
         workflow.innerHTML = `
             <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(230px, 1fr)); gap:12px;">
                 ${steps.map((step, idx) => {
-                    const color = step.done ? '#2f6f5e' : step.warning ? '#9a7a2e' : '#9aa0a2';
+                    const color = step.done ? '#2f6f5e' : step.warning ? '#7d6224' : '#9aa0a2';
                     const bg = step.done ? '#eef3f0' : step.warning ? '#fbf6ef' : '#f7f8ff';
                     const icon = step.done ? 'fa-check-circle' : step.warning ? 'fa-triangle-exclamation' : 'fa-circle';
                     return `
@@ -341,7 +341,7 @@ function renderDashboard() {
         issuesContainer.innerHTML = '<div style="padding:18px; text-align:center; color:#2f6f5e; font-weight:bold;">Tout est cohérent sur les contrôles principaux.</div>';
     } else {
         issuesContainer.innerHTML = status.issues.map(issue => {
-            const color = issue.severity === 'error' ? '#9a4a2e' : '#9a7a2e';
+            const color = issue.severity === 'error' ? '#9a4a2e' : '#7d6224';
             const icon = issue.severity === 'error' ? 'fa-circle-exclamation' : 'fa-triangle-exclamation';
             return `
                 <div style="display:grid; grid-template-columns:28px 1fr auto; gap:10px; align-items:start; padding:12px 0; border-bottom:1px solid #eceefe;">
@@ -883,7 +883,7 @@ function renderExamAttendance() {
     }
     container.innerHTML = attendance.map(entry => {
         const display = getAttendanceDisplay(entry);
-        const color = entry.status === 'Absent' ? '#9a4a2e' : entry.status === 'Retard' ? '#9a7a2e' : '#161541';
+        const color = entry.status === 'Absent' ? '#9a4a2e' : entry.status === 'Retard' ? '#7d6224' : '#161541';
         return `
             <div style="display:grid; grid-template-columns:1.2fr 1fr 100px 1fr auto; gap:10px; align-items:start; padding:10px 0; border-bottom:1px solid #eceefe;">
                 <div style="font-weight:bold; color:#161541;">${escapeHTML(display.examLabel)}</div>
@@ -1315,7 +1315,7 @@ function openExamFinalPack() {
         const action = isNav ? `onclick="runFinalPackExport('${fnName}')"` : `onclick="runFinalPackExport('${fnName}')"`;
         return `
             <div style="display:grid; grid-template-columns:34px 1fr auto; gap:12px; align-items:center; padding:10px 0; border-bottom:1px solid #eceefe;">
-                <i class="fas ${icon}" style="color:${enabled ? '#161541' : ready ? '#9aa0a2' : '#9a7a2e'};"></i>
+                <i class="fas ${icon}" style="color:${enabled ? '#161541' : ready ? '#9aa0a2' : '#7d6224'};"></i>
                 <div>
                     <div style="font-weight:bold; color:#161541;">${escapeHTML(label)}</div>
                     <div style="font-size:0.84rem; color:#656d70;">${escapeHTML(detail)}${!ready ? ` - ${escapeHTML(missingReason)}` : ''}</div>

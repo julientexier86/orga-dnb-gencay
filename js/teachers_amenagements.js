@@ -61,36 +61,31 @@ function addLabel() {
 function editLabel(oldCode) {
     const label = DB.config.labels.find(l => l.code === oldCode);
     if (!label) return;
-
-    // POPUP 1 : Code
-    let newCode = prompt("Modifier le CODE (court) :", label.code);
-    if (newCode === null) return;
-    newCode = newCode.toUpperCase().trim();
-
-    // POPUP 2 : Description
-    let newName = prompt("Modifier la DESCRIPTION :", label.name || "");
-    if (newName === null) return;
-
-    // POPUP 3 : Couleur
-    let newColor = prompt("Modifier la COULEUR (Hexa) :", label.color);
-    if (newColor === null) return;
-
-    // Mise à jour des élèves si le code change
-    if (newCode !== oldCode) {
-        DB.students.forEach(s => {
-            if (s.labels && s.labels.includes(oldCode)) {
-                const idx = s.labels.indexOf(oldCode);
-                s.labels[idx] = newCode;
+    openFormModal({
+        titre: `Modifier l'aménagement ${label.code}`,
+        champs: [
+            { id: 'code', label: 'Code (court)', value: label.code, required: true },
+            { id: 'name', label: 'Description', value: label.name || '' },
+            { id: 'color', label: 'Couleur', type: 'color', value: /^#[0-9a-f]{6}$/i.test(label.color || '') ? label.color : '#5b3df5' },
+            { id: 'isole', label: 'Exige une salle individuelle (lecteur, scripteur, dictée…)', type: 'checkbox', value: labelExigeSalleIndividuelle(label.code),
+              aide: "L'assistant de répartition place alors l'élève seul, dans une salle marquée « salle individuelle »." }
+        ],
+        valider: v => {
+            const newCode = v.code.toUpperCase();
+            if (newCode !== oldCode && DB.config.labels.some(l => l.code === newCode)) return `Le code ${newCode} existe déjà.`;
+            if (newCode !== oldCode) {
+                DB.students.forEach(s => {
+                    if (s.labels && s.labels.includes(oldCode)) s.labels[s.labels.indexOf(oldCode)] = newCode;
+                });
             }
-        });
-    }
-
-    label.code = newCode;
-    label.name = newName;
-    label.color = newColor;
-
-    saveDB();
-    renderLabels();
+            label.code = newCode;
+            label.name = v.name;
+            label.color = v.color;
+            label.isole = v.isole;
+            saveDB();
+            renderLabels();
+        }
+    });
 }
 
 function deleteLabel(code) {
@@ -123,6 +118,7 @@ function renderLabels() {
             <div style="flex:1">
                 <strong>${escapeHTML(l.code)}</strong>
                 <span style="font-size:0.8em; color:#656d70; margin-left:10px;">${escapeHTML(l.name || '')}</span>
+                ${labelExigeSalleIndividuelle(l.code) ? '<span class="badge-solo" title="Exige une salle individuelle">salle individuelle</span>' : ''}
             </div>
             <div>
                 <button class="btn btn-sm btn-warning" onclick="editLabel(${jsArg(l.code)})" style="font-size:0.7rem; padding:2px 6px;">✏️</button>
@@ -334,7 +330,7 @@ function openAmenagOptions() {
         "🏫",
         "Par Salle",
         hasDistrib ? "Groupé par salle d'examen" : "⚠️ Répartition requise !",
-        hasDistrib ? "#9a7a2e" : "#9aa0a2",
+        hasDistrib ? "#7d6224" : "#9aa0a2",
         () => {
             if (!hasDistrib) showToast("⚠️ Veuillez d'abord effectuer la répartition dans l'onglet Répartition.", 'warning');
             else exportAmenagPDF('room');

@@ -55,7 +55,10 @@ function finalizeGradesImport(data) {
         { key: 'svt', label: 'SVT', keywords: ['svt', 'vie'] },
         { key: 'pc', label: 'Physique-Chimie', keywords: ['phys', 'pc', 'chimie'] },
         { key: 'tech', label: 'Technologie', keywords: ['tech', 'techno'] },
-        { key: 'oral', label: 'Oral / Soutenance', keywords: ['oral', 'soutenance', 'stage'] }
+        { key: 'oral', label: 'Oral / Soutenance', keywords: ['oral', 'soutenance', 'stage'] },
+        { key: 'facultatif', label: 'Enseignement facultatif (note /20)', keywords: ['facultatif', 'latin', 'lca', 'grec', 'chant'] },
+        { key: 'facultatif2', label: '2e enseignement facultatif (note /20)', keywords: ['facultatif2', 'facultatif 2'] },
+        { key: 'lve', label: 'LVE écrite (candidats individuels)', keywords: ['lve', 'langue vivante'] }
     ];
     const row0 = data[0];
     const headers = Object.keys(row0);
@@ -175,16 +178,17 @@ function executeImport(data, mapping, isStrictReplace) {
         const student = findStudentSecure(rawNom, rawPrenom, rawClasse, rawAno);
         if (student) {
             const resolve = (key) => {
-                if (!mapping[key]) return student.grades?.[key] || null;
+                if (!mapping[key]) return student.grades?.[key] ?? null;
                 const valExcel = row[mapping[key]];
                 const valClean = cleanNumber(valExcel);
-                return valClean !== null ? valClean : (isStrictReplace ? null : (student.grades?.[key] || null));
+                return valClean !== null ? valClean : (isStrictReplace ? null : (student.grades?.[key] ?? null));
             };
             student.grades = {
                 ...student.grades,
                 fr: resolve('fr'), math: resolve('math'), hg: resolve('hg'),
                 emc: resolve('emc'), svt: resolve('svt'), pc: resolve('pc'), tech: resolve('tech'),
-                oral: resolve('oral')
+                oral: resolve('oral'),
+                facultatif: resolve('facultatif'), facultatif2: resolve('facultatif2'), lve: resolve('lve')
             };
             countSuccess++;
         } else {

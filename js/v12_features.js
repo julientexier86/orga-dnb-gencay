@@ -180,8 +180,7 @@ window.resetSelectedExamProfileToDefault = function() {
         if (typeof autoSave === 'function') autoSave();
         if (typeof showToast === 'function') showToast(`Modèle ${label} réinitialisé.`, 'success');
     };
-    if (typeof showConfirm === 'function') showConfirm(message, reset);
-    else if (confirm(message)) reset();
+    showConfirm(message, reset);
 };
 
 // Fonction appelee quand le menu deroulant change
@@ -532,19 +531,19 @@ window.exportExamsList = function() {
 // =========================================================
 
 window.deleteLogo = function() {
-    if(confirm("Voulez-vous vraiment supprimer le logo ?")) {
+    showConfirm("Voulez-vous vraiment supprimer le logo ?", () => {
         DB.config.logo = "";
         document.getElementById('logoInput').value = "";
         checkLogo();
-    }
+    });
 };
 
 window.deleteSignature = function() {
-    if(confirm("Voulez-vous vraiment supprimer la signature ?")) {
+    showConfirm("Voulez-vous vraiment supprimer la signature ?", () => {
         DB.config.signature = "";
         document.getElementById('sigInput').value = "";
         checkSignature();
-    }
+    });
 };
 
 // =========================================================
@@ -734,7 +733,7 @@ window.renderCorrectionsConfig = function() {
 
 window.resetCorrectionSubject = function() {
     const subj = document.getElementById('corrSubjectSelect').value;
-    if (confirm(`Voulez-vous vraiment RAZ complète de l'équipe pour cette matière ?`)) {
+    showConfirm(`Voulez-vous vraiment RAZ complète de l'équipe pour cette matière ?`, () => {
         if (typeof createActionBackup === 'function') createActionBackup(`Avant reset équipe correction ${subj.toUpperCase()}`);
 
         if (DB.corrections && DB.corrections.settings) {
@@ -752,7 +751,7 @@ window.resetCorrectionSubject = function() {
         if (typeof saveDB === 'function') saveDB();
         renderCorrectionsConfig();
         alert("Réinitialisation réussie. La liste est maintenant totalement vide.");
-    }
+    });
 };
 
 // =========================================================
@@ -888,7 +887,7 @@ window.renderManualClassTable = function(subj, config) {
     const classes = [...new Set(DB.students.map(s => s.classe).filter(c => c && c !== "Non Classé"))].sort();
 
     if (classes.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="3" style="text-align:center; padding:20px; color:#9a7a2e;">⚠️ Aucun élève avec une classe n\'a été trouvé.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="3" style="text-align:center; padding:20px; color:#7d6224;">⚠️ Aucun élève avec une classe n\'a été trouvé.</td></tr>';
         return;
     }
 
@@ -1354,7 +1353,7 @@ window.openCouponsConfigModal = function() {
         <div style="padding:20px 25px; overflow-y:auto; font-size: 0.95rem; flex: 1;">
 
             <h3 style="color:#161541; border-bottom: 2px solid #6b4a72; padding-bottom: 5px; margin-top:0;">1. Aménagements avec cases dédiées</h3>
-            <p style="color:#656d70; margin-top:5px; font-size: 0.9rem;">Cochez les aménagements à imprimer. <br><b style="color:#9a7a2e;">✨ NOUVEAU :</b> Le système est intelligent. La <b>Dictée</b> n'apparaîtra que sur le coupon de Français, la <b>Cartographie</b> sur celui d'Histoire, et l'<b>Algorithmique</b> sur les Mathématiques.</p>
+            <p style="color:#656d70; margin-top:5px; font-size: 0.9rem;">Cochez les aménagements à imprimer. <br><b style="color:#7d6224;">✨ NOUVEAU :</b> Le système est intelligent. La <b>Dictée</b> n'apparaîtra que sur le coupon de Français, la <b>Cartographie</b> sur celui d'Histoire, et l'<b>Algorithmique</b> sur les Mathématiques.</p>
 
             <table style="width:100%; border-collapse: collapse; margin-top: 15px; background: #f7f8ff; border-radius: 8px; box-shadow: 0 0 0 1px #d5d9f3;">
                 <tr style="background:#eef0ff; border-bottom: 2px solid #d5d9f3;">
@@ -1876,7 +1875,7 @@ function resetLots(subjectKey) {
 
     const confirmMessage = `Êtes-vous sûr de vouloir effacer la répartition des lots pour la matière "${subjectKey.toUpperCase()}" ? \n\nLes correcteurs seront conservés, mais les listes d'élèves seront vidées.`;
 
-    if (confirm(confirmMessage)) {
+    showConfirm(confirmMessage, () => {
         try {
             if (typeof createActionBackup === 'function') createActionBackup(`Avant reset lots ${subjectKey.toUpperCase()}`);
             DB.corrections.lots[subjectKey] = [];
@@ -1892,7 +1891,7 @@ function resetLots(subjectKey) {
             console.error("Erreur lors du reset des lots :", error);
             alert("Une erreur est survenue lors de la réinitialisation.");
         }
-    }
+    });
 }
 
 // ============================================================================
@@ -1974,7 +1973,7 @@ function renderAssistedReservoir() {
         item.draggable = true;
         item.style.cssText = "background: white; border: 1px solid #d5d9f3; border-left: 4px solid #161541; padding: 8px 10px; margin-bottom: 8px; border-radius: 4px; cursor: grab; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05); transition: 0.2s;";
 
-        let badges = (s.labels || []).map(lbl => `<span style="background:#9a7a2e; color:white; padding:2px 5px; border-radius:10px; font-size:0.65rem; margin-left:3px;">${lbl}</span>`).join('');
+        let badges = (s.labels || []).map(lbl => `<span style="background:#7d6224; color:white; padding:2px 5px; border-radius:10px; font-size:0.65rem; margin-left:3px;">${lbl}</span>`).join('');
 
         item.innerHTML = `
             <div style="font-size:0.9rem;">
@@ -3106,7 +3105,7 @@ window.finishImportBordereaux = function(errors = []) {
     let msg = `<span style="color: #2f6f5e;">✅ Import réussi : ${window.directImportsCount} notes ajoutées/mises à jour.</span>`;
 
     if (errors.length > 0) {
-        msg += `<br><span style="color: #9a7a2e;">⚠️ Erreur de lecture sur : ${errors.join(', ')}</span>`;
+        msg += `<br><span style="color: #7d6224;">⚠️ Erreur de lecture sur : ${errors.join(', ')}</span>`;
     }
 
     feedback.innerHTML = msg;

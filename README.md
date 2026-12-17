@@ -108,6 +108,8 @@ style.css                     Styles (thème « La fabrique » en fin de fichier
 js/globals.js                 Base de données locale, sécurité des données (sanitizeDB, normalizeDB)
 js/calculs_dnb.js             Calculs du DNB : moyennes, sciences, HG/EMC, 40/60, mentions (testés)
 js/oraux_liens.js             Lien entre l'oral V2 et les convocations écrit + oral / surveillances + oral
+js/anonymat.js                Codes d'anonymat uniques et aléatoires (testés)
+js/fenetres.js                Fenêtres accessibles : formulaires d'édition, choix multiples
 js/ui.js                      Navigation et rafraîchissements
 js/config.js                  Configuration établissement et examens
 js/data_import.js             Import de données
@@ -131,14 +133,15 @@ js/oral/01…11-*.js            Module Oral DNB V2, découpé par étape (socle,
 js/securite.js                Nettoyage avant affichage, effacement des données,
                               libellés accessibles, menu mobile (chargé en dernier)
 js/vendor/                    Librairies locales (jsPDF, SheetJS, Chart.js, PptxGenJS, ExcelJS, Font Awesome)
-tests/                        Tests automatiques (npm test)
+tests/                        Tests automatiques (npm test) et de bout en bout (tests/e2e, npm run test:e2e)
 scripts/build.js              Prépare dist/ : seuls index.html, style.css et js/ sont publiés
 ```
 
 Après une modification :
 
 ```bash
-npm test          # syntaxe, calculs du DNB, sécurité des données, fonctionnement hors ligne
+npm test          # syntaxe, ESLint, calculs du DNB, anonymat, sécurité des données, hors ligne
+npm run test:e2e  # parcours complet dans Chromium (CHROME_PATH=… si Chrome est déjà installé)
 npm run build     # prépare dist/ (ce que GitHub Pages publie)
 git diff --check
 ```

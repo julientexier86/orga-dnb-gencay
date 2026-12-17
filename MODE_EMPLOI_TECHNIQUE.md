@@ -50,6 +50,7 @@ Un export SIECLE (base élèves) fonctionne aussi : les intitulés `Nom de famil
 - Le nom est stocké en MAJUSCULES ; le doublon exact Nom + Prénom n'est pas réimporté.
 - Sexe : toute valeur contenant « f » → F (Féminin, F, Fille…), sinon M. Vérifier après import les cas particuliers dans l'écran Élèves.
 - Le code anonymat sert ensuite à sécuriser les imports de notes en cas d'homonymes.
+- Les codes générés par l'application ont la forme `DNB2027-4821` : 4 chiffres tirés au hasard, sans lien avec la classe ni l'ordre alphabétique (5 chiffres au-delà de 9 000 candidats).
 
 ---
 
@@ -167,11 +168,27 @@ Pour chaque enseignant, l'application calcule :
 | Physique-Chimie | phys, pc, chimie |
 | Technologie | tech, techno |
 | Oral / Soutenance | oral, soutenance, stage |
+| Enseignement facultatif (note /20) | facultatif, latin, lca, grec, chant |
+| 2e enseignement facultatif | facultatif2, facultatif 2 |
+| LVE écrite (candidats individuels) | lve, langue vivante |
 
 3. L'élève est identifié par **Nom** (obligatoire) + Prénom, et en cas d'homonymes par le **code anonymat** ou la **classe**. Un homonyme non départageable est ignoré et listé dans le rapport d'import.
 4. Le rapport final liste les élèves mis à jour et les non-trouvés : traiter systématiquement les non-trouvés (orthographe, élève absent de la base).
 
-La note de **Sciences** est calculée à partir des matières activées en Configuration (SVT/PC/Techno présentes dans le fichier).
+La note de **Sciences** est calculée à partir des matières activées en Configuration (SVT/PC/Techno présentes dans le fichier), selon le **barème choisi en Configuration** :
+
+- **Sur 10 par discipline (officiel)** : deux disciplines notées chacune sur 10, la note sur 20 est leur somme (7/10 + 8/10 = 15/20). Si trois disciplines sont notées, on ramène à 20 (moyenne × 2).
+- **Sur 20 par discipline** : moyenne des notes, chacune sur 20.
+
+Vérifiez ce réglage avant le premier import : une erreur de barème décale toute la simulation.
+
+**Enseignements facultatifs** : les points au-dessus de 10/20 s'ajoutent au total du contrôle continu (divisé par le « nombre de disciplines du contrôle continu » réglé en Configuration), sans dépasser 20.
+
+**Histoire-géographie / EMC séparées** : si l'une des deux notes manque, l'autre est retenue seule et le relevé l'indique (« EMC manquante : non comptée »), au lieu de compter 0.
+
+**Candidats individuels** (case dans la fiche de l'élève) : épreuves seules (100 %), sans contrôle continu ni oral, avec la LVE écrite (coefficient 2).
+
+Une note de 0 importée est bien conservée (elle n'est plus confondue avec « pas de note »).
 
 ### Oral et contrôle continu (imports séparés)
 
@@ -192,6 +209,8 @@ Depuis Pronote : Notes → relevés ou export des moyennes par classe, une colon
 
 Dans Cyclades (activité de consultation des résultats de l'établissement), exporter la **liste des candidats avec notes** au format CSV. Ne pas retravailler le fichier : l'application attend le format Cyclades d'origine (séparateur `;`, ligne d'en-tête commençant par `Série;` ou contenant `Nom candidat;Prénom candidat`).
 
+
+Le fichier peut être enregistré en UTF-8 ou en Windows-1252 (export Excel français) : l'encodage est détecté automatiquement.
 ### Colonnes exploitées
 
 - Obligatoires : **Nom candidat**, **Prénom candidat**, **Moyenne sur 20** — sinon l'import est refusé.

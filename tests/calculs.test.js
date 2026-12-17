@@ -37,7 +37,8 @@ test('moyenne de sciences : note « sci » directe prioritaire', () => {
 test('HG/EMC : mode simple et mode séparé', () => {
     assert.equal(C.noteHGEMC({ hg: 13 }, false), 13);
     proche(C.noteHGEMC({ hg: 12, emc: 16 }, true), (12 * 1.5 + 16 * 0.5) / 2); // 13
-    proche(C.noteHGEMC({ hg: 12 }, true), 9); // EMC absente comptée 0
+    proche(C.noteHGEMC({ hg: 12 }, true), 12); // EMC absente : non comptée (plus de 0 implicite)
+    assert.deepEqual(C.detailHGEMC({ hg: 12 }, true), { note: 12, incomplet: true, manque: 'EMC' });
     assert.equal(C.noteHGEMC({}, true), null);
 });
 
@@ -82,7 +83,45 @@ test('calculerDNB : une note à 0 compte (pas confondue avec « absent »)', () 
 });
 
 test('optionsDepuisConfig', () => {
-    assert.deepEqual(C.optionsDepuisConfig({ scienceSubjects: ['PC'], splitHGEMC: 1 }),
-        { sciences: ['PC'], hgemcSepare: true });
+    assert.deepEqual(C.optionsDepuisConfig({ scienceSubjects: ['PC'], splitHGEMC: 1, sciencesBareme: 'sur10', nbDisciplinesCC: 12 }),
+        { sciences: ['PC'], hgemcSepare: true, baremeSciences: 'sur10', nbDisciplinesCC: 12 });
     assert.deepEqual(C.optionsDepuisConfig({}).sciences, ['SVT', 'PC', 'TECH']);
+});
+
+test('sciences barème officiel : deux disciplines sur 10, note = somme', () => {
+    proche(C.moyenneSciences({ svt: 7, pc: 8 }, ['SVT', 'PC', 'TECH'], 'sur10'), 15);
+    proche(C.moyenneSciences({ svt: 7, pc: 8 }, ['SVT', 'PC', 'TECH'], 'sur20'), 7.5);
+    proche(C.moyenneSciences({ svt: 10, pc: 10, tech: 10 }, ['SVT', 'PC', 'TECH'], 'sur10'), 20);
+    proche(C.calculerDNB({ fr: 15, math: 15, hg: 15, svt: 7.5, pc: 7.5 }, { baremeSciences: 'sur10' }).moyEcrits, 15);
+});
+
+test('coefficients officiels : moyenne simple équivalente aux coefficients 2/2/1,5/0,5/2/2', () => {
+    const g = { fr: 11, math: 13, hg: 9, emc: 17, sci: 14, oral: 16 };
+    const officiel = (11 * 2 + 13 * 2 + 9 * 1.5 + 17 * 0.5 + 14 * 2 + 16 * 2) / 10;
+    proche(C.calculerDNB(g, { hgemcSepare: true }).moyEpreuves, officiel);
+});
+
+test('enseignements facultatifs : points au-dessus de 10 ajoutés au total, plafond 20', () => {
+    proche(C.controleContinu({ genAvg: 12 }, 11), 12);
+    proche(C.controleContinu({ genAvg: 12, facultatif: 16.5 }, 11), 12 + 6.5 / 11);
+    proche(C.controleContinu({ genAvg: 12, facultatif: 8 }, 11), 12);                 // sous 10 : rien
+    proche(C.controleContinu({ genAvg: 12, facultatif: 18, facultatif2: 14 }, 12), 12 + 12 / 12);
+    proche(C.controleContinu({ genAvg: 19.9, facultatif: 20, facultatif2: 20 }, 2), 20); // plafond
+    const r = C.calculerDNB({ fr: 10, math: 10, hg: 10, sci: 10, oral: 10, genAvg: 12, facultatif: 21 - 1 }, { nbDisciplinesCC: 10 });
+    proche(r.moyGen, 13);
+    proche(r.finale, 13 * 0.4 + 10 * 0.6);
+});
+
+test('candidat individuel : 100 % épreuves, sans oral ni contrôle continu, LVE coef 2', () => {
+    const g = { fr: 10, math: 12, hg: 14, sci: 8, lve: 16, oral: 20, genAvg: 20 };
+    const r = C.calculerDNB(g, { individuel: true });
+    proche(r.finale, (10 + 12 + 14 + 8 + 16) / 5);
+    assert.equal(r.individuel, true);
+    const fiche = { individuel: true, grades: g };
+    proche(C.pourEleve(fiche, {}).finale, 12);
+});
+
+test('HG/EMC incomplet signalé dans le calcul', () => {
+    assert.equal(C.calculerDNB({ fr: 10, hg: 12 }, { hgemcSepare: true }).incomplet, true);
+    assert.equal(C.calculerDNB({ fr: 10, hg: 12, emc: 10 }, { hgemcSepare: true }).incomplet, false);
 });

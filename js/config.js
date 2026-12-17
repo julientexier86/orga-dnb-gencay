@@ -44,7 +44,26 @@ window.onload = function () {
         if(document.getElementById('chkTech')) document.getElementById('chkTech').checked = true;
     }
     if(typeof renderAmenagements === 'function') renderAmenagements();
+    syncDnbRulesUI();
+    optimiserImagesExistantes();
 };
+
+// --- RÈGLES DE CALCUL DU DNB (barème des sciences, contrôle continu) ---
+function syncDnbRulesUI() {
+    const b = document.getElementById('cfgSciencesBareme');
+    const n = document.getElementById('cfgNbDisciplinesCC');
+    if (b) b.value = DB.config.sciencesBareme === 'sur10' ? 'sur10' : 'sur20';
+    if (n) n.value = Number(DB.config.nbDisciplinesCC) || 11;
+}
+function updateDnbRules() {
+    const b = document.getElementById('cfgSciencesBareme');
+    const n = document.getElementById('cfgNbDisciplinesCC');
+    if (b) DB.config.sciencesBareme = b.value === 'sur10' ? 'sur10' : 'sur20';
+    if (n) DB.config.nbDisciplinesCC = Math.max(1, Math.min(20, parseInt(n.value, 10) || 11));
+    if (typeof renderGrades === 'function') renderGrades();
+    if (typeof renderSimulation === 'function') renderSimulation();
+    if (typeof autoSave === 'function') autoSave();
+}
 
 function updateScienceConfig() {
     DB.config.scienceSubjects = [];
@@ -55,17 +74,66 @@ function updateScienceConfig() {
     if(typeof renderSimulation === 'function') renderSimulation();
 }
 
+// --- IMAGES : réduites à l'import (plus d'alerte de quota de stockage) ---
+// Plus grand côté ramené à maxPx, PNG conservé (transparence). Un logo de
+// plusieurs Mo devient quelques dizaines de Ko, toujours net à l'impression.
+function reduireImage(fichier, maxPx, quandPret) {
+    const lecteur = new FileReader();
+    lecteur.onload = e => {
+        const img = new Image();
+        img.onload = () => {
+            const ratio = Math.min(1, maxPx / Math.max(img.width, img.height));
+            const w = Math.max(1, Math.round(img.width * ratio)), h = Math.max(1, Math.round(img.height * ratio));
+            const canvas = document.createElement('canvas');
+            canvas.width = w; canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.imageSmoothingQuality = 'high';
+            ctx.drawImage(img, 0, 0, w, h);
+            let url = canvas.toDataURL('image/png');
+            // Image déjà légère et pas plus grande : on garde l'original
+            if (ratio === 1 && e.target.result.length < url.length && /^data:image\/(png|jpeg)/.test(e.target.result)) url = e.target.result;
+            quandPret(url, { avant: e.target.result.length, apres: url.length });
+        };
+        img.onerror = () => showToast("Image illisible.", 'error');
+        img.src = e.target.result;
+    };
+    lecteur.readAsDataURL(fichier);
+}
+
+// Projets existants : logo ou signature de plus de 300 Ko réduits au chargement
+function optimiserImagesExistantes() {
+    ['logo', 'signature'].forEach(cle => {
+        const src = DB.config && DB.config[cle];
+        if (!src || !src.startsWith('data:image') || src.length < 300 * 1024) return;
+        const img = new Image();
+        img.onload = () => {
+            const ratio = Math.min(1, 600 / Math.max(img.width, img.height));
+            if (ratio === 1) return;
+            const c = document.createElement('canvas');
+            c.width = Math.round(img.width * ratio); c.height = Math.round(img.height * ratio);
+            c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+            const url = c.toDataURL('image/png');
+            if (url.length < src.length) {
+                DB.config[cle] = url;
+                if (cle === 'logo') checkLogo(); else checkSignature();
+                if (typeof autoSave === 'function') autoSave();
+            }
+        };
+        img.src = src;
+    });
+}
+
 function importLogo() {
     const input = document.getElementById('logoInput');
     if(!input) return;
     const f = input.files[0];
     if (!f) return;
-    const r = new FileReader();
-    r.onload = e => {
-        DB.config.logo = e.target.result;
+    reduireImage(f, 600, (url, t) => {
+        DB.config.logo = url;
         checkLogo();
-    };
-    r.readAsDataURL(f);
+        if (typeof autoSave === 'function') autoSave();
+        if (t.apres < t.avant) showToast(`Logo optimisé : ${Math.round(t.avant / 1024)} Ko → ${Math.round(t.apres / 1024)} Ko.`, 'success');
+    });
 }
 
 function checkLogo() {
@@ -84,12 +152,12 @@ function importSignature() {
     if(!input) return;
     const f = input.files[0];
     if (!f) return;
-    const r = new FileReader();
-    r.onload = e => {
-        DB.config.signature = e.target.result;
+    reduireImage(f, 600, (url, t) => {
+        DB.config.signature = url;
         checkSignature();
-    };
-    r.readAsDataURL(f);
+        if (typeof autoSave === 'function') autoSave();
+        if (t.apres < t.avant) showToast(`Signature optimisée : ${Math.round(t.avant / 1024)} Ko → ${Math.round(t.apres / 1024)} Ko.`, 'success');
+    });
 }
 
 function checkSignature() {

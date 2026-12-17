@@ -101,7 +101,7 @@ function asNumberOrNull(value) {
 
 function getScienceScore(student) {
     if (!student || !student.grades) return null;
-    return CalculsDNB.moyenneSciences(student.grades, DB.config.scienceSubjects);
+    return CalculsDNB.moyenneSciences(student.grades, DB.config.scienceSubjects, DB.config.sciencesBareme);
 }
 
 function parseCsvLine(line) {
@@ -150,7 +150,7 @@ function getMentionDisplayData(mentions) {
         { label: 'Félicitations du jury', short: 'Félicitations', count: mentions['Félicitations du jury'] || 0, color: '#161541', pdfColor: [44, 62, 80] },
         { label: 'Très Bien', short: 'TB', count: mentions['Très Bien'] || 0, color: '#6b4a72', pdfColor: [142, 68, 173] },
         { label: 'Bien', short: 'B', count: mentions['Bien'] || 0, color: '#161541', pdfColor: [52, 152, 219] },
-        { label: 'Assez Bien', short: 'AB', count: mentions['Assez Bien'] || 0, color: '#9a7a2e', pdfColor: [243, 156, 18] },
+        { label: 'Assez Bien', short: 'AB', count: mentions['Assez Bien'] || 0, color: '#7d6224', pdfColor: [243, 156, 18] },
         { label: 'Admis', short: 'Admis', count: mentions['Admis'] || 0, color: '#2f6f5e', pdfColor: [39, 174, 96] },
         { label: 'Refusé', short: 'Refusé', count: mentions['Refusé'] || 0, color: '#9a4a2e', pdfColor: [231, 76, 60] }
     ];
@@ -244,7 +244,8 @@ function handleOfficialResultsFile(input) {
     const reader = new FileReader();
     reader.onload = event => {
         try {
-            const parsed = parseOfficialResultsCsv(event.target.result);
+            const decode = decodeTexteImport(event.target.result);
+            const parsed = parseOfficialResultsCsv(decode.texte);
             DB.officialResults = parsed.rows;
             if (!DB.config) DB.config = {};
             DB.config.datavisSource = 'official';
@@ -260,7 +261,7 @@ function handleOfficialResultsFile(input) {
             input.value = '';
         }
     };
-    reader.readAsText(file, 'utf-8');
+    reader.readAsArrayBuffer(file); // encodage détecté par decodeTexteImport (UTF-8 ou Windows-1252)
 }
 window.handleOfficialResultsFile = handleOfficialResultsFile;
 
@@ -426,7 +427,7 @@ function calculateMentions(students) {
             return;
         }
         // Calculs centralisés : js/calculs_dnb.js (testés par npm test)
-        const calc = CalculsDNB.calculerDNB(s.grades, CalculsDNB.optionsDepuisConfig(DB.config, { finaleOfficielle: true }));
+        const calc = CalculsDNB.pourEleve(s, DB.config, { finaleOfficielle: true });
         if (!calc.aDesNotes) return; // pas de notes du tout
         total++;
         mentions[calc.mention.label]++;
@@ -627,7 +628,7 @@ function renderDatavisStats() {
             <span style="color:#161541; font-weight:bold;">Félicitations ${pct(cMentions['Félicitations du jury'])}%</span> ·
             <span style="color:#6b4a72;">TB ${pct(cMentions['Très Bien'])}%</span> ·
             <span style="color:#161541;">B ${pct(cMentions['Bien'])}%</span> ·
-            <span style="color:#9a7a2e;">AB ${pct(cMentions['Assez Bien'])}%</span> ·
+            <span style="color:#7d6224;">AB ${pct(cMentions['Assez Bien'])}%</span> ·
             <span style="color:#2f6f5e;">Admis ${pct(cMentions['Admis'])}%</span> ·
             <span style="color:#9a4a2e; font-weight:bold;">Refusé ${cMentions['Refusé']} (${pct(cMentions['Refusé'])}%)</span>
         </div>`;
@@ -705,7 +706,7 @@ function renderDatavisStats() {
                             <th style="text-align:center; background:#161541; color:white;">Félicitations</th>
                             <th style="text-align:center; background:#6b4a72; color:white;">Très Bien</th>
                             <th style="text-align:center; background:#161541; color:white;">Bien</th>
-                            <th style="text-align:center; background:#9a7a2e; color:white;">Assez Bien</th>
+                            <th style="text-align:center; background:#7d6224; color:white;">Assez Bien</th>
                             <th style="text-align:center; background:#2f6f5e; color:white;">Admis</th>
                             <th style="text-align:center; background:#9a4a2e; color:white;">Refusé</th>
                         </tr>
@@ -1679,6 +1680,8 @@ window.addEventListener('load', function () {
                         if (DB.config.schoolName) document.getElementById('schoolName').value = DB.config.schoolName;
                         if (DB.config.year) document.getElementById('sessionYear').value = DB.config.year;
                         if (DB.config.city) document.getElementById('schoolCity').value = DB.config.city;
+            if (typeof syncDnbRulesUI === 'function') syncDnbRulesUI();
+            if (typeof optimiserImagesExistantes === 'function') optimiserImagesExistantes();
                         if (typeof syncExamTypeUI === 'function') syncExamTypeUI();
                         // --- CORRECTIF 1 : DIRECTION ---
                         if (DB.config.director) {

@@ -131,12 +131,13 @@ function getDetailSciences(student) {
 function getDetailHGEMC(student) {
     if (!student || !student.grades) return { average: null, detail: "" };
     const g = student.grades;
-    const average = CalculsDNB.noteHGEMC(g, !!DB.config.splitHGEMC);
+    const d = CalculsDNB.detailHGEMC(g, !!DB.config.splitHGEMC);
     if (DB.config.splitHGEMC) {
-        if (average === null) return { average: null, detail: "" };
-        return { average, detail: `HG: ${g.hg ?? '-'} | EMC: ${g.emc ?? '-'}` };
+        if (d.note === null) return { average: null, detail: "" };
+        const manque = d.incomplet ? ` (${d.manque} manquante : non comptée)` : '';
+        return { average: d.note, detail: `HG: ${g.hg ?? '-'} | EMC: ${g.emc ?? '-'}${manque}`, incomplet: d.incomplet };
     }
-    return { average, detail: "" };
+    return { average: d.note, detail: "" };
 }
 
 // --- EXPORT PDF STATISTIQUES SALLES ---

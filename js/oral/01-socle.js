@@ -214,10 +214,10 @@ Object.entries(generalFields).forEach(([id, key]) => {
                 delThemeBtn.setAttribute('aria-label', `Supprimer le parcours ${themeName}`);
                 delThemeBtn.style.cssText = 'background:none; border:none; cursor:pointer; font-size: 1em; opacity: 0.6;';
                 delThemeBtn.onclick = () => {
-                    if(confirm(`Êtes-vous sûr de vouloir supprimer l'intitulé "${themeName}" et tous ses sujets ?`)) {
+                    showConfirm(`Êtes-vous sûr de vouloir supprimer l'intitulé "${themeName}" et tous ses sujets ?`, () => {
                         delete window.oralConfig.themes[themeName];
                         renderThemesGrid();
-                    }
+                    });
                 };
                 colLeft.appendChild(delThemeBtn);
             }
@@ -285,6 +285,11 @@ Object.entries(generalFields).forEach(([id, key]) => {
     }
 
     // --- 6. INITIALISATION DE TOUS LES AFFICHAGES ---
+    // Rendus exposés pour refreshOralConfigUI() (réaffichage après ouverture d'un projet)
+    window.renderPauseList = renderPauses;
+    window.renderLanguageList = renderLanguages;
+    window.renderThemesGrid = renderThemesGrid;
+    window.renderOralGeneral = renderOralGeneral;
     renderOralGeneral();
     renderPauses();
     renderLanguages();

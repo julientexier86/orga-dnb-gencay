@@ -7,10 +7,16 @@
   },
   "scripts": {
     "check": "for f in js/*.js js/oral/*.js; do node --check \"$f\" || exit 1; done",
-    "test": "npm run check && node --test tests/*.test.js",
-    "build": "node scripts/build.js"
+    "test": "npm run check && npm run lint && node --test tests/*.test.js",
+    "build": "node scripts/build.js",
+    "lint": "eslint js",
+    "test:e2e": "node --test tests/e2e/*.e2e.js"
   },
   "devDependencies": {
-    "jsdom": "^28.1.0"
+    "axe-core": "^4.14.1",
+    "eslint": "^9.39.5",
+    "globals": "^17.15.0",
+    "jsdom": "^28.1.0",
+    "playwright": "^1.66.0"
   }
 }

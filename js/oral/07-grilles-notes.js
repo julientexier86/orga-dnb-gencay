@@ -354,29 +354,23 @@ window.renderOralResultsTable = function() {
 window.editOralNoteInline = function(studentId) {
     const student = DB.oralConfig.students.find(s => s.id == studentId);
     if (!student) return;
-
-    const newNote = prompt(`Saisir la note de ${student.nom} ${student.prenom} :`, student.noteOral || "");
-
-    if (newNote === null) return; // Annulation
-
-    const parsedNote = newNote === "" ? undefined : parseFloat(newNote.replace(',', '.'));
-
-    if (newNote !== "" && (isNaN(parsedNote) || parsedNote < 0 || parsedNote > 20)) {
-        alert("⚠️ Veuillez saisir une note valide entre 0 et 20.");
-        return;
-    }
-
-    // Mise à jour base Oral
-    student.noteOral = parsedNote;
-
-    // Mise à jour base globale pour la simulation
-    const sGlobal = DB.students.find(s => s.id == studentId);
-    if (sGlobal) {
-        if (!sGlobal.grades) sGlobal.grades = {};
-        sGlobal.grades.oral = parsedNote;
-    }
-
-    renderOralResultsTable(); // Rafraîchissement visuel
+    openFormModal({
+        titre: `Note d'oral de ${student.nom} ${student.prenom || ''}`.trim(),
+        champs: [{ id: 'note', label: 'Note sur 20 (vide = pas de note)', type: 'text', value: student.noteOral ?? '' }],
+        valider: v => {
+            const brut = v.note.replace(',', '.');
+            const parsedNote = brut === '' ? undefined : parseFloat(brut);
+            if (brut !== '' && (isNaN(parsedNote) || parsedNote < 0 || parsedNote > 20)) return 'Saisissez une note entre 0 et 20.';
+            student.noteOral = parsedNote;
+            const sGlobal = DB.students.find(s => s.id == studentId);
+            if (sGlobal) {
+                if (!sGlobal.grades) sGlobal.grades = {};
+                sGlobal.grades.oral = parsedNote;
+            }
+            renderOralResultsTable();
+            if (typeof autoSave === 'function') autoSave();
+        }
+    });
 };
 
 /**

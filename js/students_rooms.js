@@ -124,6 +124,7 @@ function renderRooms() {
         <td><input type="number" value="${r.capacite}" style="width:60px" ${l ? 'disabled' : ''} onchange="DB.rooms[${i}].capacite=parseInt(this.value)"></td>
         <td style="text-align:center"><input type="checkbox" ${r.isTT ? 'checked' : ''} ${l ? 'disabled' : ''} onchange="DB.rooms[${i}].isTT=this.checked; renderRooms()"></td>
         <td style="text-align:center"><input type="checkbox" ${r.isAmen ? 'checked' : ''} ${l ? 'disabled' : ''} onchange="DB.rooms[${i}].isAmen=this.checked; renderRooms()"></td>
+        <td style="text-align:center"><input type="checkbox" aria-label="Salle individuelle ${escapeHTML(r.nom)}" ${r.isSolo || r.isSpecial ? 'checked' : ''} ${l ? 'disabled' : ''} onchange="DB.rooms[${i}].isSolo=this.checked; if(!this.checked) DB.rooms[${i}].isSpecial=false; renderRooms()"></td>
         <td style="text-align:center">${!l ? `<button class="btn btn-danger btn-sm" onclick="DB.rooms.splice(${i},1);renderRooms()">X</button>` : ''}</td>
     </tr>`).join('');
 }
@@ -205,29 +206,25 @@ window.toggleNoHSE = function (index) {
 // Fonction pour éditer un prof (Incluant la Civilité)
 window.editTeacher = function (index) {
     const t = DB.teachers[index];
-
-    // On demande d'abord la civilité (M. ou Mme)
-    // On propose une petite astuce pour basculer rapidement
-    let newCiv = prompt("Civilité (M. ou Mme) :", t.civ || "M.");
-    if (newCiv === null) return;
-
-    const newNom = prompt("Nom :", t.nom);
-    if (newNom === null) return;
-
-    const newPrenom = prompt("Prénom :", t.prenom);
-    if (newPrenom === null) return;
-
-    const newMat = prompt("Matière :", t.matiere);
-    if (newMat === null) return;
-
-    // Mise à jour
-    DB.teachers[index].civ = newCiv;
-    DB.teachers[index].nom = newNom.toUpperCase();
-    DB.teachers[index].prenom = newPrenom;
-    DB.teachers[index].matiere = newMat;
-
-    renderTeachers();
-    autoSave();
+    if (!t) return;
+    openFormModal({
+        titre: `Modifier le professeur ${t.nom} ${t.prenom || ''}`.trim(),
+        champs: [
+            { id: 'civ', label: 'Civilité', type: 'select', value: t.civ || 'M.', options: [{ value: 'M.', label: 'M.' }, { value: 'Mme', label: 'Mme' }] },
+            { id: 'nom', label: 'Nom', value: t.nom, required: true },
+            { id: 'prenom', label: 'Prénom', value: t.prenom || '' },
+            { id: 'matiere', label: 'Matière', value: t.matiere || '' }
+        ],
+        valider: v => {
+            t.civ = v.civ;
+            t.nom = v.nom.toUpperCase();
+            t.prenom = v.prenom;
+            t.matiere = v.matiere;
+            renderTeachers();
+            autoSave();
+            showToast('Professeur modifié.', 'success');
+        }
+    });
 };
 
 // 3. Supprimer un prof (au cas où)
@@ -302,18 +299,22 @@ function renderVisualDistribution() {
 
 // Fonction helper pour créer les cartes (simplifie le code)
 // Fonction helper pour créer les cartes (simplifie le code)
+// Glisser-déposer : élève en cours de déplacement et salle d'origine
+let draggedStudent = null;
+let sourceRoomName = null;
+
 function createRoomCard(name, list, roomData, isBuffer) {
     let card = document.createElement('div');
     card.className = 'dd-room-card';
     card.setAttribute('data-room', name); // Ajout utile pour le debug
 
-    if (isBuffer) { card.style.border = "2px dashed #9a7a2e"; card.style.backgroundColor = "#fbf6ef"; }
+    if (isBuffer) { card.style.border = "2px dashed #7d6224"; card.style.backgroundColor = "#fbf6ef"; }
 
     let badges = "";
     if (roomData.isTT) badges += '<span class="badge badge-tt">TT</span>';
     if (roomData.isAmen) badges += '<span class="badge badge-amen">Amén.</span>';
 
-    const headerColor = isBuffer ? "background:#9a7a2e; color:white;" : "";
+    const headerColor = isBuffer ? "background:#7d6224; color:white;" : "";
     card.innerHTML = `<div class="dd-room-header" style="${headerColor}"><span>${escapeHTML(name)} ${badges}</span> <span>${list.length}/${isBuffer ? '∞' : roomData.capacite}</span></div>`;
 
     let body = document.createElement('div'); body.className = 'dd-room-body';
@@ -476,12 +477,26 @@ function executeDistribution() {
     // 3. Définition des Groupes (Pools)
     const isTT = (s) => wizData.selectedTTIds.includes(normalizeStudentId(s.id));
     const hasAmen = (s) => s.labels && s.labels.some(l => l !== 'TTEMPS');
+    const doitEtreSeul = (s) => (s.labels || []).some(l => labelExigeSalleIndividuelle(l));
+
+    // ETAPE 0 : élèves qui dictent ou entendent à voix haute (lecteur, scripteur…) → seuls
+    // dans une « salle individuelle » (TT d'abord vers une salle individuelle TT si possible).
+    const sallesSolo = DB.rooms.filter(r => r.isSolo || r.isSpecial).sort((a, b) => a.nom.localeCompare(b.nom));
+    const elevesSeuls = DB.students.filter(doitEtreSeul).sort((a, b) => (isTT(b) - isTT(a)) || a.nom.localeCompare(b.nom));
+    const restSeuls = [];
+    elevesSeuls.forEach(s => {
+        const libres = sallesSolo.filter(r => DB.distribution[r.nom].length === 0);
+        const salle = libres.find(r => !!r.isTT === isTT(s)) || libres.find(r => isTT(s) ? r.isTT : true) || null;
+        if (salle) DB.distribution[salle.nom].push(s); else restSeuls.push(s);
+    });
+    const dejaPlaces = new Set(elevesSeuls.map(s => s.id));
 
     // On prépare les 4 listes d'élèves
-    let pool_TTAmen = DB.students.filter(s => isTT(s) && hasAmen(s));    // TT + Aménagement
-    let pool_TTOnly = DB.students.filter(s => isTT(s) && !hasAmen(s));   // TT Seul
-    let pool_AmenOnly = DB.students.filter(s => !isTT(s) && hasAmen(s)); // Aménagement Seul (Non TT)
-    let pool_Standard = DB.students.filter(s => !isTT(s) && !hasAmen(s));// Standard
+    const aPlacer = DB.students.filter(s => !dejaPlaces.has(s.id));
+    let pool_TTAmen = aPlacer.filter(s => isTT(s) && hasAmen(s));    // TT + Aménagement
+    let pool_TTOnly = aPlacer.filter(s => isTT(s) && !hasAmen(s));   // TT Seul
+    let pool_AmenOnly = aPlacer.filter(s => !isTT(s) && hasAmen(s)); // Aménagement Seul (Non TT)
+    let pool_Standard = aPlacer.filter(s => !isTT(s) && !hasAmen(s));// Standard
 
     // 4. Tri des élèves avant placement (Alphabétique ou Par classe)
     const sortFn = (a, b) => {
@@ -497,10 +512,11 @@ function executeDistribution() {
     pool_Standard.sort(sortFn);
 
     // 5. Identification des Salles
-    const r_TTAmen = DB.rooms.filter(r => r.isTT && r.isAmen);    // Salles TT + Aménagement
-    const r_TTOnly = DB.rooms.filter(r => r.isTT && !r.isAmen);   // Salles TT "Pures"
-    const r_AmenOnly = DB.rooms.filter(r => !r.isTT && r.isAmen); // Salles Aménagement "Pures"
-    const r_Standard = DB.rooms.filter(r => !r.isTT && !r.isAmen);// Salles Standards
+    const collectives = DB.rooms.filter(r => !(r.isSolo || r.isSpecial)); // les salles individuelles sont réservées à l'étape 0
+    const r_TTAmen = collectives.filter(r => r.isTT && r.isAmen);    // Salles TT + Aménagement
+    const r_TTOnly = collectives.filter(r => r.isTT && !r.isAmen);   // Salles TT "Pures"
+    const r_AmenOnly = collectives.filter(r => !r.isTT && r.isAmen); // Salles Aménagement "Pures"
+    const r_Standard = collectives.filter(r => !r.isTT && !r.isAmen);// Salles Standards
 
     // =========================================================
     // === APPLICATION STRICTE DE VOTRE MÉTHODOLOGIE ===
@@ -544,7 +560,7 @@ function executeDistribution() {
     // On met tous ceux qui restent en Zone Tampon
     if (!DB.distribution["Zone Tampon"]) DB.distribution["Zone Tampon"] = [];
 
-    const allRest = [...rest_TTAmen, ...rest_TTOnly, ...rest_AmenOnly, ...rest_Standard];
+    const allRest = [...restSeuls, ...rest_TTAmen, ...rest_TTOnly, ...rest_AmenOnly, ...rest_Standard];
     allRest.forEach(s => DB.distribution["Zone Tampon"].push(s));
 
     renderVisualDistribution();
@@ -556,6 +572,7 @@ function executeDistribution() {
         msg += `⚠️ ${allRest.length} élèves en Zone Tampon (Salles pleines pour leur catégorie).`;
         const nbTT = allRest.filter(s => isTT(s)).length;
         if (nbTT > 0) msg += `\n- Dont ${nbTT} élèves Tiers-Temps non placés.`;
+        if (restSeuls.length > 0) msg += `\n- Dont ${restSeuls.length} élève(s) à isoler (lecteur, scripteur…) sans salle individuelle libre : ajoutez des salles individuelles.`;
     } else {
         msg += "✅ Tous les élèves ont trouvé une place correspondante.";
     }

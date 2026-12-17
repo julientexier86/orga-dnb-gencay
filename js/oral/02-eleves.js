@@ -6,10 +6,9 @@ function openIntegrationModal() {
     if (!DB.students || DB.students.length === 0) {
         return alert("Aucun élève trouvé dans la base principale (Menu Données).");
     }
-    const choice = confirm("Voulez-vous intégrer les élèves de la base ?\n\nOK : Compléter la liste actuelle\nANNULER : Écraser la liste actuelle et repartir à zéro");
-    if (choice === null) return;
-
-    integrateStudents(confirm("Cliquez sur OK pour COMPLÉTER ou ANNULER pour TOUT ÉCRASER") ? "append" : "overwrite");
+    showChoice("Intégrer les élèves de la base à l'oral ?\nCompléter : ajoute les élèves absents de la liste de l'oral.\nTout remplacer : vide la liste de l'oral puis repart de la base.",
+        [{ label: 'Compléter', value: 'append' }, { label: 'Tout remplacer', value: 'overwrite', style: 'danger' }],
+        mode => integrateStudents(mode));
 }
 
 function integrateStudents(mode) {

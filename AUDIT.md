@@ -34,3 +34,32 @@ Audit réalisé le 17 décembre 2026 (lecture du code, exécution dans Chrome, t
 - Pas de test avec de vrais fichiers Pronote, Cyclades ou EDT.
 - Les exports PDF, Excel et PowerPoint n'ont pas tous été régénérés un par un ; la convocation élève avec oral a été vérifiée.
 - Environ 900 styles inline et 360 `onclick` subsistent : ils empêchent encore une politique de sécurité de contenu (CSP) stricte.
+
+---
+
+# Audit n° 2 (17 décembre 2026) — suivi des corrections
+
+Audit de la version refondue : règles officielles (note de service du BO spécial n° 4 du 17 septembre 2026, session 2027), ESLint, tests Chrome avec 600 élèves, axe-core.
+
+| # | Action | État | Ce qui a été fait |
+|---|---|---|---|
+| A | Anonymat : blocage au-delà de 100 élèves par classe, classe lisible dans le code | Corrigé | `js/anonymat.js` : codes `DNB2027-XXXX` tirés sans remise (arrêt garanti), sans la classe ; 5 tests unitaires + test navigateur avec 700 élèves sans classe. |
+| B | Répartition gardant des copies périmées des élèves | Corrigé | `relinkDistribution()` relie chaque place à la fiche de la liste principale à l'ouverture et avant chaque affichage ; un élève supprimé quitte aussi les salles. Testé (unitaire + navigateur : nom corrigé visible dans la répartition). |
+| C | Oral : pauses et langues non réaffichées | Corrigé | Rendus internes exposés à `refreshOralConfigUI()` ; test navigateur. |
+| D | `sauvegarder.command` bloqué sans `node_modules` | Corrigé | Installation automatique des outils de test au premier lancement ; sans réseau, envoi possible (GitHub teste). |
+| E | GitHub Pages publiait tout le dépôt | **À faire par le propriétaire** | Settings → Pages → Source → « GitHub Actions ». |
+| F | Barème des sciences | Corrigé | Réglage « Sur 10 par discipline (officiel) / Sur 20 » en Configuration ; somme des deux disciplines en barème officiel ; tests. **Réglage par défaut : sur 20** (comportement antérieur) — à basculer si les copies sont notées sur 10. |
+| G | Enseignements facultatifs | Corrigé | Colonnes d'import `facultatif`, `facultatif2` ; points au-dessus de 10 ajoutés au total du contrôle continu (nombre de disciplines réglable, 11 par défaut), plafond 20 ; tests. Simulation, relevés et statistiques utilisent le même calcul. |
+| H | EMC absente comptée 0 | Corrigé | Note manquante non comptée et signalée (« EMC manquante : non comptée ») ; tests. |
+| I | Lecteur, scripteur, dictée dans des salles collectives | Corrigé | Aménagements « salle individuelle » (LECT, SCRIPT, DICT par défaut, réglable par aménagement) ; colonne « Salle individuelle » dans les salles ; l'assistant place ces élèves seuls et signale ceux sans salle. Test avec 600 élèves. |
+| J | Import Cyclades en UTF-8 seulement | Corrigé | Détection UTF-8 / Windows-1252 / UTF-16 ; test. *Reste à confirmer avec un vrai fichier Cyclades.* |
+| K | Logo et signature trop lourds (quota) | Corrigé | Réduction à 600 px à l'import, et au chargement pour les projets existants de plus de 300 Ko. |
+| L | Modifier un élève / un professeur / un aménagement par `prompt()` | Corrigé | Fenêtres de formulaire (`js/fenetres.js`) : élève (nom, prénom, classe, sexe, tiers-temps, aménagements, candidat individuel), professeur, aménagement, note d'oral. Plus aucun `prompt()`. |
+| M | `confirm()` natifs | Corrigé | Les 16 remplacés par `showConfirm` ou `showChoice` (Compléter / Tout remplacer). Annuler un import en mode Remplacement n'importe plus rien. Plus aucun `confirm()`. |
+| N | Accessibilité | Corrigé | Libellage étendu aux fenêtres, zones défilantes atteignables au clavier, contrastes (ocre assombri) ; axe-core : 0 violation critique ou sérieuse sur 8 écrans (test automatique). |
+| O | ESLint absent | Corrigé | `npm test` lance ESLint (règles de bugs bloquantes) ; variables globales implicites déclarées ; 11 avertissements non bloquants restants (variables inutilisées). |
+| P | Tests navigateur absents de la CI | Corrigé | 13 tests Playwright (`tests/e2e`) lancés par GitHub avant toute publication : écrans, injection, fichier invalide, répartition, anonymat, réouverture, oral, convocation, effacement, mobile, accessibilité, réseau bloqué, exports. |
+| Q | Pas de CSP | Fait en partie | Politique de sécurité de contenu : aucune connexion, image ou police extérieure, pas de plug-in ni d'envoi de formulaire ; testée (requête extérieure bloquée, exports PDF/Excel/PowerPoint fonctionnels, ouverture en fichier local). **Reste** `'unsafe-inline'` : environ 360 `onclick` et 930 styles en ligne à migrer pour l'interdire. |
+| R | Candidats individuels | Corrigé | Case dans la fiche élève ; 100 % épreuves, sans oral ni contrôle continu, LVE coefficient 2 ; tests. |
+
+Tests : 35 tests unitaires (`npm test`) et 13 tests de bout en bout (`npm run test:e2e`), tous au vert.

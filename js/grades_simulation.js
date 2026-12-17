@@ -22,7 +22,7 @@ function renderGrades() {
     let displayList = DB.students.map(s => {
         if (!s.grades) return null;
         if (searchTerm && !(s.nom || '').toLowerCase().includes(searchTerm) && !(s.prenom || '').toLowerCase().includes(searchTerm)) return null;
-        const calc = CalculsDNB.calculerDNB(s.grades, CalculsDNB.optionsDepuisConfig(DB.config, { sciences: activeSciences }));
+        const calc = CalculsDNB.pourEleve(s, DB.config, { sciences: activeSciences });
         return { ...s, moySciVal: calc.moySci, moyDNBVal: calc.moyEcrits };
     }).filter(s => s !== null);
     const k = gradeSortState.key; const o = gradeSortState.order === 'asc' ? 1 : -1;
@@ -44,7 +44,7 @@ function renderSimulation() {
         if (simulSearchTerm && !s.nom.toLowerCase().includes(simulSearchTerm) && !s.prenom.toLowerCase().includes(simulSearchTerm)) return null;
 
         // Calculs centralisés : js/calculs_dnb.js (testés par npm test)
-        const calc = CalculsDNB.calculerDNB(s.grades, CalculsDNB.optionsDepuisConfig(DB.config, { sciences: activeSciences }));
+        const calc = CalculsDNB.pourEleve(s, DB.config, { sciences: activeSciences });
         return { ...s, moyEcritsVal: calc.moyEcrits ?? 0, moyEpreuves: calc.moyEpreuves, moyGen: calc.moyGen, finalAvg: calc.finale, mention: calc.mention.court };
     }).filter(s => s !== null);
 
@@ -65,7 +65,7 @@ function renderSimulation() {
     list.forEach(s => {
         let color = "#9a4a2e";
         if (s.finalAvg >= 10) color = "#2f6f5e";
-        if (s.finalAvg >= 12) color = "#9a7a2e";
+        if (s.finalAvg >= 12) color = "#7d6224";
         if (s.finalAvg >= 14) color = "#161541";
         if (s.finalAvg >= 16) color = "#6b4a72";
         if (s.finalAvg >= 18) color = "#7a5f22";
@@ -275,7 +275,7 @@ window.exportRelevesNotes = function (sortMode, targetId) {
         if (activeSciences.includes('SVT')) { let v = parse(student.grades.svt); if (v !== null) { sSum += v; sCount++; detSci.push("SVT: " + v.toFixed(1)); } else { detSci.push("SVT: -"); } }
         if (activeSciences.includes('PC')) { let v = parse(student.grades.pc); if (v !== null) { sSum += v; sCount++; detSci.push("PC: " + v.toFixed(1)); } else { detSci.push("PC: -"); } }
         if (activeSciences.includes('TECH')) { let v = parse(student.grades.tech); if (v !== null) { sSum += v; sCount++; detSci.push("Tech: " + v.toFixed(1)); } else { detSci.push("Tech: -"); } }
-        const nSCI = CalculsDNB.moyenneSciences(student.grades, activeSciences); // même règle que la simulation et les stats
+        const nSCI = CalculsDNB.moyenneSciences(student.grades, activeSciences, DB.config.sciencesBareme); // même règle que la simulation et les stats
 
         // Oral
         const nOral = parse(student.grades.oral);
@@ -325,13 +325,15 @@ window.exportRelevesNotes = function (sortMode, targetId) {
         yPos += 10;
 
         // --- CONTRÔLE CONTINU (SIMULATION) ---
-        const moyGenAvg = parse(student.grades.genAvg);
+        // Contrôle continu avec points des enseignements facultatifs (js/calculs_dnb.js)
+        const calcReleve = CalculsDNB.pourEleve(student, DB.config, { sciences: activeSciences });
+        const moyGenAvg = parse(student.grades.genAvg) !== null ? calcReleve.moyGen : null;
 
         if (moyGenAvg !== null) {
             doc.autoTable({
                 startY: yPos,
                 head: [['Contrôle Continu (Simulation)', 'Note / 20']],
-                body: [["Moyenne générale annuelle", moyGenAvg.toFixed(1) + " / 20"]],
+                body: [["Moyenne générale annuelle" + (moyGenAvg > (parse(student.grades.genAvg) || 0) ? " (avec enseignements facultatifs)" : ""), moyGenAvg.toFixed(2) + " / 20"]],
                 theme: 'grid',
                 headStyles: { fillColor: [142, 68, 173], halign: 'center' },
                 styles: { fontSize: 10, cellPadding: 4 },
@@ -341,22 +343,9 @@ window.exportRelevesNotes = function (sortMode, targetId) {
             yPos = doc.lastAutoTable.finalY + 8;
 
             // --- NOTE FINALE SIMULÉE ---
-            let finalAvg = 0;
-            if (moyGenAvg > 0 && moyEpreuves !== null && moyEpreuves > 0) {
-                finalAvg = (moyGenAvg * 0.4) + (moyEpreuves * 0.6);
-            } else if (moyEpreuves !== null) {
-                finalAvg = moyEpreuves;
-            } else if (moyGenAvg > 0) {
-                finalAvg = moyGenAvg;
-            }
-
-            let mention = "";
-            if (finalAvg >= 18) mention = "Très Bien (Félicitations)";
-            else if (finalAvg >= 16) mention = "Très Bien";
-            else if (finalAvg >= 14) mention = "Bien";
-            else if (finalAvg >= 12) mention = "Assez Bien";
-            else if (finalAvg >= 10) mention = "Admis";
-            else mention = "Non admis";
+            // Même calcul que la simulation et les statistiques
+            const finalAvg = calcReleve.finale;
+            const mention = calcReleve.finale >= 10 ? calcReleve.mention.label.replace('Félicitations du jury', 'Très Bien (Félicitations du jury)') : 'Non admis';
 
             doc.setFillColor(240, 248, 255); doc.setDrawColor(41, 128, 185); doc.setLineWidth(0.5);
             doc.rect(30, yPos, 150, 18, 'FD');
