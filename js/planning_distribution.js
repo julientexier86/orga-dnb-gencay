@@ -119,7 +119,7 @@ window.renderExamTable = function () {
 
         b.innerHTML += `
         <tr>
-            <td>${e.name}<br>
+            <td>${escapeHTML(e.name)}<br>
                 <button class="btn btn-sm" style="${btnStyle}; font-size:0.75rem; padding:2px 6px; margin-top:3px;" onclick="openSlotConfig(${i})">${btnText}</button>
             </td>
             <td><input type="date" value="${e.date}" onchange="updateExam(${i},'date',this.value)"></td>
@@ -223,23 +223,7 @@ function getTeacherSurveillanceDuties(teacher) {
     });
 }
 
-function getTeacherOralDuties(teacher) {
-    if (!DB.stage || !DB.stage.juries || !DB.stage.config) return [];
-
-    return DB.stage.juries
-        .filter(j => j.members && j.members.some(memberId => String(memberId) === String(teacher.id)))
-        .map(jury => {
-            const room = DB.rooms.find(r => String(r.id) === String(jury.room) || r.nom === jury.room);
-            return {
-                date: DB.stage.config.date || '',
-                start: DB.stage.config.start || '',
-                end: DB.stage.config.end || '',
-                room: room ? room.nom : "Salle ?",
-                group: jury.name || "Jury oral"
-            };
-        })
-        .sort((a, b) => (a.date || '').localeCompare(b.date || '') || (a.start || '').localeCompare(b.start || ''));
-}
+// getTeacherOralDuties : voir js/oraux_liens.js (Oral DNB V2, secours ancien module)
 
 window.saveTeacherConvocInstructions = function () {
     const textarea = document.getElementById('txtConvocProfInstructions');
@@ -962,7 +946,7 @@ window.renderPlanning = function () {
     DB.exams.forEach((exam, examIdx) => {
         const wrapper = document.createElement('div');
         wrapper.style.marginBottom = "30px";
-        wrapper.innerHTML = `<h3 style="border-left:5px solid var(--secondary); padding-left:10px; margin:20px 0 10px 0;">${exam.name} <span style="font-size:0.8rem; color:#656d70">(${exam.date})</span></h3>`;
+        wrapper.innerHTML = `<h3 style="border-left:5px solid var(--secondary); padding-left:10px; margin:20px 0 10px 0;">${escapeHTML(exam.name)} <span style="font-size:0.8rem; color:#656d70">(${exam.date})</span></h3>`;
 
         // Calcul des créneaux
         const slotsStd = window.getComputedSlots(exam, 'std');
@@ -1016,7 +1000,7 @@ window.renderPlanning = function () {
             // --- NOUVEAU CONTROLEUR PLUS / MOINS ---
             const safeRoomName = room.nom.replace(/'/g, "\\'"); // Protection apostrophe
             const survControlHtml = `
-                <div style="margin-top:5px; display:flex; align-items:center; gap:3px; background:#f0f0f0; padding:2px 4px; border-radius:12px; border:1px solid #d8d4c8; width:fit-content; margin-left:auto; margin-right:auto;">
+                <div style="margin-top:5px; display:flex; align-items:center; gap:3px; background:#f0f0f0; padding:2px 4px; border-radius:12px; border:1px solid #c3c8ec; width:fit-content; margin-left:auto; margin-right:auto;">
                     <button onclick="changeRoomSurvCount('${safeRoomName}', -1)"
                             title="Moins de surveillants"
                             style="cursor:pointer; border:none; background:#9a4a2e; color:white; width:18px; height:18px; border-radius:50%; font-weight:bold; display:flex; align-items:center; justify-content:center; padding:0; font-size:12px;">-</button>
@@ -1032,7 +1016,7 @@ window.renderPlanning = function () {
             if (isRTt) badgesHtml += `<span class="badge-mini" style="background:var(--tt-color);">TT</span>`;
             if (isRAmen) badgesHtml += `<span class="badge-mini" style="background:var(--amen-color);">Amén.</span>`;
 
-            tdRoom.innerHTML = `<span class="room-name-text">${room.nom}</span><div class="room-badges-container">${badgesHtml}</div>${survControlHtml}`;
+            tdRoom.innerHTML = `<span class="room-name-text">${escapeHTML(room.nom)}</span><div class="room-badges-container">${badgesHtml}</div>${survControlHtml}`;
             tr.appendChild(tdRoom);
 
             const roomSlots = isRTt ? slotsTT : slotsStd;
@@ -1096,10 +1080,10 @@ window.renderPlanning = function () {
                                 if (fullName === currentVal) {
                                     opt.text = `⚠️ ${fullName}`; opt.selected = true; select.style.border = "2px solid #9a4a2e"; optsDue.unshift(opt);
                                 } else {
-                                    opt.text = `${fullName} (Surv. ${conflictRoom})`; opt.disabled = true; opt.style.color = "#d8d4c8"; optsBusy.push(opt);
+                                    opt.text = `${fullName} (Surv. ${conflictRoom})`; opt.disabled = true; opt.style.color = "#c3c8ec"; optsBusy.push(opt);
                                 }
                             } else if (edtStatus.code === 'BUSY_CLASS') {
-                                opt.text = `${fullName} ${edtStatus.label}`; opt.disabled = true; opt.style.color = "#d8d4c8"; optsBusy.push(opt);
+                                opt.text = `${fullName} ${edtStatus.label}`; opt.disabled = true; opt.style.color = "#c3c8ec"; optsBusy.push(opt);
                             } else {
                                 if (edtStatus.code === 'DUE') { opt.text = `🟢 ${fullName} (Dû)`; opt.style.color = "#145a32"; opt.style.fontWeight = "bold"; optsDue.push(opt); }
                                 else { opt.text = `${fullName} ${edtStatus.label}`; optsFree.push(opt); }
@@ -1116,8 +1100,8 @@ window.renderPlanning = function () {
                         tdSlot.appendChild(select);
                     }
                 } else {
-                    tdSlot.style.backgroundColor = "#faf9f6";
-                    tdSlot.innerHTML = `<div style="color:#ece9e0; font-size:1.5rem; text-align:center;">/</div>`;
+                    tdSlot.style.backgroundColor = "#f7f8ff";
+                    tdSlot.innerHTML = `<div style="color:#d5d9f3; font-size:1.5rem; text-align:center;">/</div>`;
                 }
                 tr.appendChild(tdSlot);
             });
@@ -1148,7 +1132,7 @@ function renderDictationSelectorsForExam(exam, examIdx, activeRooms) {
         if (DB.planning[key] && DB.planning[key] !== currentVal) DB.planning[key] = currentVal;
 
         const item = document.createElement('label');
-        item.style.cssText = 'display:grid; grid-template-columns:90px 1fr; align-items:center; gap:8px; font-weight:bold; color:#1f3a5c;';
+        item.style.cssText = 'display:grid; grid-template-columns:90px 1fr; align-items:center; gap:8px; font-weight:bold; color:#161541;';
         item.appendChild(document.createTextNode(`${room.nom} (${slot.start}-${slot.end})`));
 
         const select = document.createElement('select');
@@ -1197,8 +1181,8 @@ function renderReserveSelectorsForExam(exam, examIdx) {
     const reserves = ensurePlanningReserve();
     const slot = getExamReserveSlot(exam);
     const box = document.createElement('div');
-    box.style.cssText = 'margin:8px 0 0 0; padding:10px 12px; background:#f3f1ea; border:1px solid #dfe6e9; border-left:5px solid #6b4a72; border-radius:6px; display:grid; grid-template-columns:180px 1fr 1fr; gap:10px; align-items:center;';
-    box.innerHTML = `<div style="font-weight:bold; color:#1f3a5c;"><i class="fas fa-user-shield"></i> ${getReserveDisplayLabel()}<br><small style="font-weight:normal; color:#656d70;">${slot.start} - ${slot.end}</small></div>`;
+    box.style.cssText = 'margin:8px 0 0 0; padding:10px 12px; background:#eef0ff; border:1px solid #dfe6e9; border-left:5px solid #6b4a72; border-radius:6px; display:grid; grid-template-columns:180px 1fr 1fr; gap:10px; align-items:center;';
+    box.innerHTML = `<div style="font-weight:bold; color:#161541;"><i class="fas fa-user-shield"></i> ${getReserveDisplayLabel()}<br><small style="font-weight:normal; color:#656d70;">${slot.start} - ${slot.end}</small></div>`;
 
     for (let i = 0; i < 2; i++) {
         const key = getReserveKey(examIdx, i);
@@ -1406,7 +1390,7 @@ window.exportTeacherHoursXLSX = function () {
 // --- SOUS-FONCTION 1 : TABLEAU DE SYNTHÈSE ---
 function renderProfSynthesis(container, cleanFn) {
     let html = `
-    <div style="padding:15px; background:#eef2f0; border-bottom:1px solid #ded9cc; margin-bottom:15px;">
+    <div style="padding:15px; background:#eef0ff; border-bottom:1px solid #d5d9f3; margin-bottom:15px;">
         <small><strong>Note :</strong> Les "Heures Libérées" proviennent du fichier Excel (Zone Verte) importé. Les "Heures Surv." proviennent de votre planning actuel.</small>
     </div>
 
@@ -1448,8 +1432,8 @@ function renderProfSynthesis(container, cleanFn) {
 
     rows.forEach(r => {
         html += `<tr>
-            <td style="text-align:left; font-weight:bold;">${r.name}</td>
-            <td style="background:#eef2f0;">${r.dueStr}</td>
+            <td style="text-align:left; font-weight:bold;">${escapeHTML(r.name)}</td>
+            <td style="background:#eef0ff;">${r.dueStr}</td>
             <td style="background:#eef3f0;">${r.doneStr}</td>
 	            <td>${r.balHtml}</td>
 	            <td style="text-align:left; font-size:0.8rem;">${r.detailHtml}</td>
@@ -1509,7 +1493,7 @@ function renderProfPlanningMatrix(container) {
             if (!seen.has(colKey)) {
                 seen.add(colKey);
                 columns.push({
-                    label: `${ex.name}<br><small>${s.start}-${s.end}</small>`,
+                    label: `${escapeHTML(ex.name)}<br><small>${s.start}-${s.end}</small>`,
                     examIdx: exIdx,
                     date: ex.date,
                     start: s.start,
@@ -1538,8 +1522,8 @@ function renderProfPlanningMatrix(container) {
     <table class="table table-bordered table-sm text-center" style="font-size:0.85rem;">
         <thead class="table-dark">
             <tr>
-                <th style="min-width:150px; position:sticky; left:0; z-index:10; background:#1f3a5c;">Professeur</th>
-                ${columns.map(c => `<th>${c.label}</th>`).join('')}
+                <th style="min-width:150px; position:sticky; left:0; z-index:10; background:#161541;">Professeur</th>
+                ${columns.map(c => `<th>${escapeHTML(c.label)}</th>`).join('')}
             </tr>
         </thead>
         <tbody>`;
@@ -1548,7 +1532,7 @@ function renderProfPlanningMatrix(container) {
     DB.teachers.sort((a, b) => a.nom.localeCompare(b.nom)).forEach(t => {
         const tName = window.getTeacherPlanningName(t);
 
-        html += `<tr><td style="text-align:left; font-weight:bold; position:sticky; left:0; background:white; z-index:5; border-right:2px solid #ded9cc;">${tName}</td>`;
+        html += `<tr><td style="text-align:left; font-weight:bold; position:sticky; left:0; background:white; z-index:5; border-right:2px solid #d5d9f3;">${tName}</td>`;
 
         columns.forEach(col => {
             // A. SURVEILLANCE (Priorité 1 : Bleu)
@@ -1574,7 +1558,7 @@ function renderProfPlanningMatrix(container) {
             });
 
             if (surveillanceLabel) {
-                html += `<td style="background-color:#1f3a5c; color:white; border:1px solid white;">${surveillanceLabel}</td>`;
+                html += `<td style="background-color:#161541; color:white; border:1px solid white;">${surveillanceLabel}</td>`;
             } else if (reserveLabel) {
                 html += `<td style="background-color:#6b4a72; color:white; border:1px solid white;">${reserveLabel}</td>`;
             } else {
@@ -1612,7 +1596,7 @@ function renderProfPlanningMatrix(container) {
                         html += `<td style="background-color:#2f6f5e; color:white; cursor:pointer;" title="Cours annulé">Dispo</td>`;
                     } else {
                         // D. RIEN (Blanc)
-                        html += `<td style="background-color:#faf9f6; color:#ece9e0;">.</td>`;
+                        html += `<td style="background-color:#f7f8ff; color:#d5d9f3;">.</td>`;
                     }
                 }
             }
@@ -2752,15 +2736,15 @@ function showPlanningSimulationResult(simulation) {
     overlay.style.cssText = 'position:fixed; inset:0; background:rgba(0,0,0,0.55); z-index:99999; display:flex; align-items:center; justify-content:center; padding:20px;';
     overlay.innerHTML = `
         <div style="background:white; width:min(620px, 96vw); border-radius:10px; box-shadow:0 15px 40px rgba(0,0,0,0.25); padding:22px;">
-            <h3 style="margin:0 0 8px; color:#1f3a5c;">Simulation du planning automatique</h3>
+            <h3 style="margin:0 0 8px; color:#161541;">Simulation du planning automatique</h3>
             <p style="margin:0 0 14px; color:#656d70;">Le planning actuel n'a pas été modifié.</p>
             <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:10px; margin:14px 0;">
-                <div style="background:#faf9f6; border-radius:8px; padding:12px;"><b>${stats.assignments}</b><br><span style="font-size:0.85rem; color:#656d70;">affectations</span></div>
-                <div style="background:#faf9f6; border-radius:8px; padding:12px;"><b>${stats.teachers}</b><br><span style="font-size:0.85rem; color:#656d70;">enseignants mobilisés</span></div>
-                <div style="background:#faf9f6; border-radius:8px; padding:12px;"><b>${stats.reserveCount}</b><br><span style="font-size:0.85rem; color:#656d70;">réserves</span></div>
-                <div style="background:#faf9f6; border-radius:8px; padding:12px;"><b>${stats.dictCount}</b><br><span style="font-size:0.85rem; color:#656d70;">renforts dictée</span></div>
-                <div style="background:#faf9f6; border-radius:8px; padding:12px;"><b>${stats.minLoad} à ${stats.maxLoad}</b><br><span style="font-size:0.85rem; color:#656d70;">charges par enseignant</span></div>
-                <div style="background:#faf9f6; border-radius:8px; padding:12px;"><b>${stats.teacherDays}</b><br><span style="font-size:0.85rem; color:#656d70;">venues enseignant/jour</span></div>
+                <div style="background:#f7f8ff; border-radius:8px; padding:12px;"><b>${stats.assignments}</b><br><span style="font-size:0.85rem; color:#656d70;">affectations</span></div>
+                <div style="background:#f7f8ff; border-radius:8px; padding:12px;"><b>${stats.teachers}</b><br><span style="font-size:0.85rem; color:#656d70;">enseignants mobilisés</span></div>
+                <div style="background:#f7f8ff; border-radius:8px; padding:12px;"><b>${stats.reserveCount}</b><br><span style="font-size:0.85rem; color:#656d70;">réserves</span></div>
+                <div style="background:#f7f8ff; border-radius:8px; padding:12px;"><b>${stats.dictCount}</b><br><span style="font-size:0.85rem; color:#656d70;">renforts dictée</span></div>
+                <div style="background:#f7f8ff; border-radius:8px; padding:12px;"><b>${stats.minLoad} à ${stats.maxLoad}</b><br><span style="font-size:0.85rem; color:#656d70;">charges par enseignant</span></div>
+                <div style="background:#f7f8ff; border-radius:8px; padding:12px;"><b>${stats.teacherDays}</b><br><span style="font-size:0.85rem; color:#656d70;">venues enseignant/jour</span></div>
             </div>
             <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:18px; flex-wrap:wrap;">
                 <button class="btn btn-secondary" onclick="this.closest('.modal-overlay-custom').remove()">Ignorer</button>
@@ -3022,7 +3006,7 @@ const LABELS_SECOURS = [
     { code: "DICT", color: "#9a7a2e", name: "Dictée Aménagée" },
     { code: "SCRIPT", color: "#2f6f5e", name: "Scripteur" },
     { code: "SORT", color: "#9aa0a2", name: "Sortie 1ère Heure" },
-    { code: "TPSDECOMP", color: "#1f3a5c", name: "Temps Décompté" }
+    { code: "TPSDECOMP", color: "#161541", name: "Temps Décompté" }
 ];
 
 // 2. On ÉCRASE la fonction d'affichage par une version qui se répare toute seule
@@ -3058,10 +3042,10 @@ window.renderLabels = function () {
     let html = '';
     DB.config.labels.forEach(l => {
         html += `
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px; background:#faf9f6; padding:5px; border-radius:4px; border-left: 5px solid ${l.color}">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px; background:#f7f8ff; padding:5px; border-radius:4px; border-left: 5px solid ${l.color}">
             <div style="flex:1">
                 <strong>${l.code}</strong>
-                <span style="font-size:0.8em; color:#656d70; margin-left:10px;">${l.name || ''}</span>
+                <span style="font-size:0.8em; color:#656d70; margin-left:10px;">${escapeHTML(l.name || '')}</span>
             </div>
             <div>
                 <button class="btn btn-sm btn-warning" onclick="editLabel('${l.code}')" style="font-size:0.7rem; padding:2px 6px;">✏️</button>
@@ -3168,7 +3152,7 @@ window.renderAmenagements = function () {
             // Style Visuel (Actif / Inactif)
             const style = isActive
                 ? `background:${l.color}; color:white; border:1px solid ${l.color}; opacity:1; font-weight:bold;`
-                : `background:white; color:#d8d4c8; border:1px solid #ded9cc; opacity:0.5;`;
+                : `background:white; color:#c3c8ec; border:1px solid #d5d9f3; opacity:0.5;`;
 
             // --- LE CORRECTIF EST ICI ---
             // On a ajouté ", this" dans les parenthèses de toggleStudentLabel
@@ -3179,9 +3163,9 @@ window.renderAmenagements = function () {
 
         tbody.innerHTML += `
         <tr>
-            <td style="font-weight:600;">${s.nom} <span style="font-weight:normal; font-size:0.9em">${s.prenom}</span></td>
-            <td style="text-align:center; font-size:0.85rem;">${s.classe}</td>
-            <td style="text-align:center; font-size:0.8rem; color:#1f3a5c;">${s.mef || '-'}</td>
+            <td style="font-weight:600;">${escapeHTML(s.nom)} <span style="font-weight:normal; font-size:0.9em">${escapeHTML(s.prenom)}</span></td>
+            <td style="text-align:center; font-size:0.85rem;">${escapeHTML(s.classe)}</td>
+            <td style="text-align:center; font-size:0.8rem; color:#161541;">${s.mef || '-'}</td>
             <td>${badges}</td>
         </tr>`;
     });
@@ -3235,8 +3219,8 @@ window.toggleStudentLabel = function (studentId, code, btnElement) {
         } else {
             // Style INACTIF (Fond blanc, Texte gris)
             btnElement.style.background = "white";
-            btnElement.style.color = "#d8d4c8";
-            btnElement.style.border = "1px solid #ded9cc";
+            btnElement.style.color = "#c3c8ec";
+            btnElement.style.border = "1px solid #d5d9f3";
             btnElement.style.opacity = "0.5";
             btnElement.style.fontWeight = "normal";
         }
@@ -3322,8 +3306,8 @@ window.renderExamTable = function () {
         row.innerHTML = `
         <td>
             <div style="display:flex; gap:5px; margin-bottom:4px;">
-                <input type="text" value="${e.name}"
-                       style="font-weight:bold; width:100%; border:1px solid #d8d4c8; padding:4px;"
+                <input type="text" value="${escapeHTML(e.name)}"
+                       style="font-weight:bold; width:100%; border:1px solid #c3c8ec; padding:4px;"
                        onchange="updateExam(${i},'name',this.value)">
 
                 <button class="btn btn-danger btn-sm" onclick="removeExam(${i})"
@@ -3345,7 +3329,7 @@ window.renderExamTable = function () {
     // Ajout de la ligne "Ajouter une épreuve"
     const addRow = document.createElement('tr');
     addRow.innerHTML = `
-        <td colspan="6" style="text-align:center; background-color:#faf9f6; padding:10px;">
+        <td colspan="6" style="text-align:center; background-color:#f7f8ff; padding:10px;">
             <button class="btn btn-success" onclick="addExam()" style="border-style:dashed;">➕ Ajouter une épreuve</button>
         </td>
     `;

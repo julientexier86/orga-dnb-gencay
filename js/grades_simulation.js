@@ -3,7 +3,7 @@
 //            openReleveOptions, validateConvocOptions, exportRelevesNotes
 
 // Helper : retourne un nombre valide ou null
-function validNum(v) { if (v == null || v === "") return null; const n = parseFloat(v); return isNaN(n) ? null : n; }
+// validNum est désormais fourni par js/calculs_dnb.js (accepte aussi "12,5").
 
 // Les relevés de notes sont volontairement basés uniquement sur la base
 // pédagogique du DNB blanc. Les résultats Cyclades vivent dans DB.officialResults.
@@ -22,31 +22,14 @@ function renderGrades() {
     let displayList = DB.students.map(s => {
         if (!s.grades) return null;
         if (searchTerm && !(s.nom || '').toLowerCase().includes(searchTerm) && !(s.prenom || '').toLowerCase().includes(searchTerm)) return null;
-        let sumSci = 0, countSci = 0;
-        let v;
-        if (activeSciences.includes('SVT') && (v = validNum(s.grades.svt)) !== null) { sumSci += v; countSci++; }
-        if (activeSciences.includes('PC') && (v = validNum(s.grades.pc)) !== null) { sumSci += v; countSci++; }
-        if (activeSciences.includes('TECH') && (v = validNum(s.grades.tech)) !== null) { sumSci += v; countSci++; }
-        const moySci = countSci > 0 ? (sumSci / countSci) : null;
-        let sumGen = 0, countGen = 0;
-        if ((v = validNum(s.grades.fr)) !== null) { sumGen += v; countGen++; }
-        if ((v = validNum(s.grades.math)) !== null) { sumGen += v; countGen++; }
-        // HG/EMC : utilise getDetailHGEMC si disponible
-        if (typeof getDetailHGEMC === 'function') {
-            const resHG = getDetailHGEMC(s);
-            if (resHG.average !== null && !isNaN(resHG.average)) { sumGen += resHG.average; countGen++; }
-        } else {
-            if ((v = validNum(s.grades.hg)) !== null) { sumGen += v; countGen++; }
-        }
-        if (moySci !== null) { sumGen += moySci; countGen++; }
-        const moyDNB = countGen > 0 ? (sumGen / countGen) : null;
-        return { ...s, moySciVal: moySci, moyDNBVal: moyDNB };
+        const calc = CalculsDNB.calculerDNB(s.grades, CalculsDNB.optionsDepuisConfig(DB.config, { sciences: activeSciences }));
+        return { ...s, moySciVal: calc.moySci, moyDNBVal: calc.moyEcrits };
     }).filter(s => s !== null);
     const k = gradeSortState.key; const o = gradeSortState.order === 'asc' ? 1 : -1;
     displayList.sort((a, b) => { let valA, valB; if (k === 'nom') { valA = a.nom; valB = b.nom; } else if (k === 'moyDNB') { valA = a.moyDNBVal || -1; valB = b.moyDNBVal || -1; } else { valA = a.grades[k] || -1; valB = b.grades[k] || -1; } if (valA < valB) return -1 * o; if (valA > valB) return 1 * o; return 0; });
     const totalCount = displayList.length;
     if (!searchTerm && displayList.length > 30) { displayList = displayList.slice(0, 30); document.getElementById('gradeCountLabel').innerText = `Affichage: 30 / ${totalCount} élèves (Utilisez la recherche pour tout voir)`; } else { document.getElementById('gradeCountLabel').innerText = `${totalCount} élèves affichés`; }
-    displayList.forEach(s => { const ms = s.moySciVal !== null ? s.moySciVal.toFixed(2) : "-"; const md = s.moyDNBVal !== null ? s.moyDNBVal.toFixed(2) : "-"; tbody.innerHTML += `<tr><td>${s.nom} ${s.prenom}</td><td>${s.classe || ""}</td><td style="background:#eef3f0; font-weight:bold; color:#145a32;">${md}</td><td>${s.grades.fr || "-"}</td><td>${s.grades.math || "-"}</td><td>${s.grades.hg || "-"}</td><td>${s.grades.svt || "-"}</td><td>${s.grades.pc || "-"}</td><td>${s.grades.tech || "-"}</td><td style="background:#eef2f0; font-weight:bold;">${ms}</td></tr>`; });
+    displayList.forEach(s => { const ms = s.moySciVal !== null ? s.moySciVal.toFixed(2) : "-"; const md = s.moyDNBVal !== null ? s.moyDNBVal.toFixed(2) : "-"; tbody.innerHTML += `<tr><td>${escapeHTML(s.nom)} ${escapeHTML(s.prenom)}</td><td>${escapeHTML(s.classe || "")}</td><td style="background:#eef3f0; font-weight:bold; color:#145a32;">${md}</td><td>${s.grades.fr || "-"}</td><td>${s.grades.math || "-"}</td><td>${s.grades.hg || "-"}</td><td>${s.grades.svt || "-"}</td><td>${s.grades.pc || "-"}</td><td>${s.grades.tech || "-"}</td><td style="background:#eef0ff; font-weight:bold;">${ms}</td></tr>`; });
 }
 function sortGrades(key) { if (gradeSortState.key === key) { gradeSortState.order = gradeSortState.order === 'asc' ? 'desc' : 'asc'; } else { gradeSortState.key = key; gradeSortState.order = 'desc'; } renderGrades(); }
 
@@ -60,53 +43,9 @@ function renderSimulation() {
         if (!s.grades) return null;
         if (simulSearchTerm && !s.nom.toLowerCase().includes(simulSearchTerm) && !s.prenom.toLowerCase().includes(simulSearchTerm)) return null;
 
-        // 1. Calcul Moyenne Sciences
-        let sumSci = 0, countSci = 0, vv;
-        if (activeSciences.includes('SVT') && (vv = validNum(s.grades.svt)) !== null) { sumSci += vv; countSci++; }
-        if (activeSciences.includes('PC') && (vv = validNum(s.grades.pc)) !== null) { sumSci += vv; countSci++; }
-        if (activeSciences.includes('TECH') && (vv = validNum(s.grades.tech)) !== null) { sumSci += vv; countSci++; }
-        const moySci = countSci > 0 ? (sumSci / countSci) : null;
-
-        // 2. Calcul Somme Écrits (avec HG/EMC pondéré si séparé)
-        let sumEcrit = 0, countEcrit = 0;
-        if ((vv = validNum(s.grades.fr)) !== null) { sumEcrit += vv; countEcrit++; }
-        if ((vv = validNum(s.grades.math)) !== null) { sumEcrit += vv; countEcrit++; }
-        // HG/EMC : utilise getDetailHGEMC si disponible (gère le mode séparé HG+EMC)
-        if (typeof getDetailHGEMC === 'function') {
-            const resHG = getDetailHGEMC(s);
-            if (resHG.average !== null && !isNaN(resHG.average)) { sumEcrit += resHG.average; countEcrit++; }
-        } else {
-            if ((vv = validNum(s.grades.hg)) !== null) { sumEcrit += vv; countEcrit++; }
-        }
-        if (moySci !== null) { sumEcrit += moySci; countEcrit++; }
-
-        const moyEcritsVal = countEcrit > 0 ? (sumEcrit / countEcrit) : 0;
-
-        // 3. Calcul Moyenne Épreuves (Écrits + Oral)
-        let sumEpreuves = sumEcrit;
-        let countEpreuves = countEcrit;
-
-        if ((vv = validNum(s.grades.oral)) !== null) {
-            sumEpreuves += vv;
-            countEpreuves++;
-        }
-        const moyEpreuves = countEpreuves > 0 ? (sumEpreuves / countEpreuves) : 0;
-
-        // 4. Calcul Moyenne DNB (60% Épreuves / 40% Contrôle Continu)
-        const moyGen = validNum(s.grades.genAvg) || 0;
-        let finalAvg = 0;
-        if (moyGen > 0 && moyEpreuves > 0) finalAvg = (moyGen * 0.4) + (moyEpreuves * 0.6);
-        else if (moyEpreuves > 0) finalAvg = moyEpreuves;
-        else if (moyGen > 0) finalAvg = moyGen;
-
-        let mention = "Refusé";
-        if (finalAvg >= 10) mention = "Admis";
-        if (finalAvg >= 12) mention = "Assez Bien";
-        if (finalAvg >= 14) mention = "Bien";
-        if (finalAvg >= 16) mention = "Très Bien";
-        if (finalAvg >= 18) mention = "TB (Félicitations)";
-
-        return { ...s, moyEcritsVal, moyEpreuves, moyGen, finalAvg, mention };
+        // Calculs centralisés : js/calculs_dnb.js (testés par npm test)
+        const calc = CalculsDNB.calculerDNB(s.grades, CalculsDNB.optionsDepuisConfig(DB.config, { sciences: activeSciences }));
+        return { ...s, moyEcritsVal: calc.moyEcrits ?? 0, moyEpreuves: calc.moyEpreuves, moyGen: calc.moyGen, finalAvg: calc.finale, mention: calc.mention.court };
     }).filter(s => s !== null);
 
     // Tri et Affichage
@@ -127,18 +66,18 @@ function renderSimulation() {
         let color = "#9a4a2e";
         if (s.finalAvg >= 10) color = "#2f6f5e";
         if (s.finalAvg >= 12) color = "#9a7a2e";
-        if (s.finalAvg >= 14) color = "#1f3a5c";
+        if (s.finalAvg >= 14) color = "#161541";
         if (s.finalAvg >= 16) color = "#6b4a72";
         if (s.finalAvg >= 18) color = "#7a5f22";
 
         tbody.innerHTML += `<tr>
-                <td>${s.nom} ${s.prenom}</td>
-                <td>${s.classe || ""}</td>
+                <td>${escapeHTML(s.nom)} ${escapeHTML(s.prenom)}</td>
+                <td>${escapeHTML(s.classe || "")}</td>
                 <td style="text-align:center">${s.moyEcritsVal.toFixed(2)}</td>
                 <td style="text-align:center">${s.grades.oral !== undefined && s.grades.oral !== null ? s.grades.oral : "-"}</td>
                 <td style="text-align:center; font-weight:bold; color:#4b5254;">${s.moyEpreuves.toFixed(2)}</td>
                 <td style="text-align:center">${s.grades.genAvg !== undefined && s.grades.genAvg !== null ? s.grades.genAvg : "-"}</td>
-                <td style="background:#eef2f0; text-align:center; font-weight:bold; font-size:1.1em;">${s.finalAvg.toFixed(2)} / 20</td>
+                <td style="background:#eef0ff; text-align:center; font-weight:bold; font-size:1.1em;">${s.finalAvg.toFixed(2)} / 20</td>
                 <td style="text-align:center; font-weight:bold; color:${color}">${s.mention}</td>
             </tr>`;
     });
@@ -171,7 +110,7 @@ function openReleveOptions() {
     });
 
     // Titre
-    modal.innerHTML = `<h3 style="color:#1f3a5c; margin-top:0;">📊 Imprimer les Relevés de Notes</h3>`;
+    modal.innerHTML = `<h3 style="color:#161541; margin-top:0;">📊 Imprimer les Relevés de Notes</h3>`;
 
     // Conteneur des Boutons
     const btnContainer = document.createElement('div');
@@ -183,8 +122,8 @@ function openReleveOptions() {
     function createCard(emoji, title, desc, color, sortMode) {
         const card = document.createElement('div');
         Object.assign(card.style, {
-            flex: '1', padding: '20px', border: '2px solid #ece9e0', borderRadius: '10px',
-            cursor: 'pointer', transition: 'all 0.2s', backgroundColor: '#faf9f6'
+            flex: '1', padding: '20px', border: '2px solid #d5d9f3', borderRadius: '10px',
+            cursor: 'pointer', transition: 'all 0.2s', backgroundColor: '#f7f8ff'
         });
 
         card.innerHTML = `
@@ -201,8 +140,8 @@ function openReleveOptions() {
             card.style.boxShadow = '0 5px 15px rgba(0,0,0,0.1)';
         };
         card.onmouseleave = () => {
-            card.style.borderColor = '#ece9e0';
-            card.style.backgroundColor = '#faf9f6';
+            card.style.borderColor = '#d5d9f3';
+            card.style.backgroundColor = '#f7f8ff';
             card.style.transform = 'translateY(0)';
             card.style.boxShadow = 'none';
         };
@@ -232,7 +171,7 @@ function openReleveOptions() {
         "🌍",
         "Alphabétique",
         "Trié de A à Z (Tout le collège mélangé)",
-        "#1f3a5c",
+        "#161541",
         "alpha"
     );
 
@@ -316,7 +255,7 @@ window.exportRelevesNotes = function (sortMode, targetId) {
         doc.text(`Classe : ${student.classe || "N/C"}`, 155, 59);
 
         // --- CALCULS ---
-        const parse = (v) => { let n = parseFloat(v); return isNaN(n) ? null : n; };
+        const parse = CalculsDNB.validNum; // accepte aussi « 12,5 »
 
         const nFR = parse(student.grades.fr);
         const nMA = parse(student.grades.math);
@@ -336,7 +275,7 @@ window.exportRelevesNotes = function (sortMode, targetId) {
         if (activeSciences.includes('SVT')) { let v = parse(student.grades.svt); if (v !== null) { sSum += v; sCount++; detSci.push("SVT: " + v.toFixed(1)); } else { detSci.push("SVT: -"); } }
         if (activeSciences.includes('PC')) { let v = parse(student.grades.pc); if (v !== null) { sSum += v; sCount++; detSci.push("PC: " + v.toFixed(1)); } else { detSci.push("PC: -"); } }
         if (activeSciences.includes('TECH')) { let v = parse(student.grades.tech); if (v !== null) { sSum += v; sCount++; detSci.push("Tech: " + v.toFixed(1)); } else { detSci.push("Tech: -"); } }
-        const nSCI = sCount > 0 ? (sSum / sCount) : null;
+        const nSCI = CalculsDNB.moyenneSciences(student.grades, activeSciences); // même règle que la simulation et les stats
 
         // Oral
         const nOral = parse(student.grades.oral);

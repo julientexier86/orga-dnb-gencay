@@ -289,7 +289,7 @@ window.openTableLabelConfig = function() {
 
     overlay.innerHTML = `
         <div style="background:white; border-radius:12px; width:400px; font-family:'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; overflow:hidden; box-shadow:0 15px 40px rgba(0,0,0,0.3);">
-            <div style="background:#1f3a5c; padding:15px; text-align:center;">
+            <div style="background:#161541; padding:15px; text-align:center;">
                 <h3 style="margin:0; font-size:1.2rem; color: white !important;">${title}</h3>
             </div>
             <div style="padding:20px;">
@@ -298,11 +298,11 @@ window.openTableLabelConfig = function() {
                 <div style="display:flex; gap:20px; margin-bottom:20px;">
                     <div style="flex:1;">
                         <label style="display:block; font-size:0.8rem; font-weight:bold; color: #23282a;">Colonnes</label>
-                        <input type="number" id="tblColsTable" value="${defCols}" min="1" max="5" style="width:100%; padding:8px; border:1px solid #d8d4c8; border-radius:4px; margin-top:5px;">
+                        <input type="number" id="tblColsTable" value="${defCols}" min="1" max="5" style="width:100%; padding:8px; border:1px solid #c3c8ec; border-radius:4px; margin-top:5px;">
                     </div>
                     <div style="flex:1;">
                         <label style="display:block; font-size:0.8rem; font-weight:bold; color: #23282a;">Lignes</label>
-                        <input type="number" id="tblRowsTable" value="${defRows}" min="1" max="20" style="width:100%; padding:8px; border:1px solid #d8d4c8; border-radius:4px; margin-top:5px;">
+                        <input type="number" id="tblRowsTable" value="${defRows}" min="1" max="20" style="width:100%; padding:8px; border:1px solid #c3c8ec; border-radius:4px; margin-top:5px;">
                     </div>
                 </div>
 
@@ -581,7 +581,7 @@ window.openAddCorrectorModal = function() {
     });
 
     DB.teachers.sort((a,b) => a.nom.localeCompare(b.nom)).forEach(t => {
-        select.innerHTML += `<option value="${t.id}">${t.nom} ${t.prenom} (${t.matiere})</option>`;
+        select.innerHTML += `<option value="${t.id}">${escapeHTML(t.nom)} ${escapeHTML(t.prenom)} (${escapeHTML(t.matiere)})</option>`;
     });
 
     document.getElementById('addCorrectorModal').style.display = 'flex';
@@ -901,7 +901,7 @@ window.renderManualClassTable = function(subj, config) {
             const profDb = DB.teachers.find(t => String(t.id) === String(tc.id));
             if (profDb) {
                 const selected = String(tc.id) === String(currentProfId) ? 'selected' : '';
-                options += `<option value="${tc.id}" ${selected}>${profDb.nom} ${profDb.prenom}</option>`;
+                options += `<option value="${tc.id}" ${selected}>${escapeHTML(profDb.nom)} ${escapeHTML(profDb.prenom)}</option>`;
             }
         });
 
@@ -952,19 +952,19 @@ window.renderLotsResult = function(subj) {
 
         let listHtml = prof.copies.map(c => {
             const warning = c.forced ? `<span style="color:#9a4a2e; font-size:0.7rem;" title="Attribution forcée (Contrainte ignorée)">⚠️</span>` : '';
-            return `<div style="padding:4px; border-bottom:1px solid #ece9e0; display:flex; justify-content:space-between; font-family:monospace; font-size:1rem;">
+            return `<div style="padding:4px; border-bottom:1px solid #d5d9f3; display:flex; justify-content:space-between; font-family:monospace; font-size:1rem;">
                 <span>${c.anonymat}</span> ${warning}
             </div>`;
         }).join('');
 
         area.innerHTML += `
-            <div style="border:1px solid #ded9cc; border-radius:8px; overflow:hidden; box-shadow: 0 3px 6px rgba(0,0,0,0.1);">
+            <div style="border:1px solid #d5d9f3; border-radius:8px; overflow:hidden; box-shadow: 0 3px 6px rgba(0,0,0,0.1);">
                 <div style="background:#23282a; color:white; padding:10px 15px; display:flex; justify-content:space-between; align-items:center;">
-                    <strong>👨‍🏫 ${prof.name}</strong>
+                    <strong>👨‍🏫 ${escapeHTML(prof.name)}</strong>
                     <span class="badge" style="background:#2f6f5e; font-size:1rem; padding:5px 10px;">${prof.copies.length} copies</span>
                 </div>
                 <div style="max-height:250px; overflow-y:auto; padding:5px 10px;">
-                    ${listHtml || '<p style="text-align:center; color:#d8d4c8;">Aucune copie</p>'}
+                    ${listHtml || '<p style="text-align:center; color:#c3c8ec;">Aucune copie</p>'}
                 </div>
             </div>
         `;
@@ -1002,7 +1002,7 @@ window.renderAnalyseCorrections = function() {
         if (totalCount > 0) {
             const globalAvg = (totalSum / totalCount).toFixed(2);
 
-            let classAvgsHtml = `<div style="display:flex; flex-wrap:wrap; gap:10px; margin: 20px 0; background: #faf9f6; padding: 15px; border-radius: 8px;">`;
+            let classAvgsHtml = `<div style="display:flex; flex-wrap:wrap; gap:10px; margin: 20px 0; background: #f7f8ff; padding: 15px; border-radius: 8px;">`;
             classAvgsHtml += `<div style="flex:100%; font-weight:bold; margin-bottom:5px;">📍 Moyennes DNB par classe :</div>`;
             Object.keys(classData).sort().forEach(c => {
                 const avg = (classData[c].sum / classData[c].count).toFixed(2);
@@ -1012,7 +1012,7 @@ window.renderAnalyseCorrections = function() {
 
             let tableHtml = `<table class="table table-bordered" style="background:white; text-align:center;">
                 <thead style="background:#23282a; color:white;">
-                    <tr><th>👨‍🏫 Correcteur</th><th>Avancement</th><th style="background-color: #f3f1ea; color: #1f3a5c;">🎯 Moyenne du Lot</th><th>Écart /Niveau</th></tr>
+                    <tr><th>👨‍🏫 Correcteur</th><th>Avancement</th><th style="background-color: #eef0ff; color: #161541;">🎯 Moyenne du Lot</th><th>Écart /Niveau</th></tr>
                 </thead><tbody>`;
 
             lots.forEach(prof => {
@@ -1030,14 +1030,14 @@ window.renderAnalyseCorrections = function() {
                     const color = ecart > 0 ? '#2f6f5e' : (ecart < 0 ? '#9a4a2e' : '#656d70');
                     ecartHtml = `<span style="color:${color}; font-weight:bold;">${ecart > 0 ? '+' : ''}${ecart}</span>`;
                 }
-                tableHtml += `<tr><td>${prof.name}</td><td>${profCount}/${prof.copies.length}</td><td style="font-weight:bold; color:#1f3a5c;">${profAvg}</td><td>${ecartHtml}</td></tr>`;
+                tableHtml += `<tr><td>${escapeHTML(prof.name)}</td><td>${profCount}/${prof.copies.length}</td><td style="font-weight:bold; color:#161541;">${profAvg}</td><td>${ecartHtml}</td></tr>`;
             });
             tableHtml += `</tbody></table>`;
 
             area.innerHTML = `
-                <div style="display:flex; justify-content:space-between; align-items:center; background:#f0eee8; padding:20px; border-radius:8px; border-left:6px solid #1f3a5c;">
+                <div style="display:flex; justify-content:space-between; align-items:center; background:#eceefe; padding:20px; border-radius:8px; border-left:6px solid #161541;">
                     <h4>Moyenne Globale ${subj.toUpperCase()}</h4>
-                    <div style="font-size:2.5rem; font-weight:bold; color:#1f3a5c;">${globalAvg}</div>
+                    <div style="font-size:2.5rem; font-weight:bold; color:#161541;">${globalAvg}</div>
                 </div>
                 ${classAvgsHtml}
                 ${tableHtml}`;
@@ -1313,13 +1313,13 @@ window.openCouponsConfigModal = function() {
     let tableRows = '';
     defaultAmens.forEach(a => {
         tableRows += `
-            <tr style="border-bottom: 1px solid #ece9e0;">
+            <tr style="border-bottom: 1px solid #d5d9f3;">
                 <td style="padding:10px; text-align:center;">
                     <input type="checkbox" id="chk-${a.id}" checked style="transform: scale(1.3); cursor: pointer;">
                 </td>
-                <td style="padding:10px; font-size:0.9rem; color:#1f3a5c;">${a.text}</td>
+                <td style="padding:10px; font-size:0.9rem; color:#161541;">${a.text}</td>
                 <td style="padding:10px;">
-                    <input type="text" id="map-${a.id}" value="${a.code}" style="width:100%; padding:6px; border:1px solid #d8d4c8; border-radius:4px; font-family:monospace; font-size:1rem; text-align:center;">
+                    <input type="text" id="map-${a.id}" value="${a.code}" style="width:100%; padding:6px; border:1px solid #c3c8ec; border-radius:4px; font-family:monospace; font-size:1rem; text-align:center;">
                 </td>
             </tr>
         `;
@@ -1353,11 +1353,11 @@ window.openCouponsConfigModal = function() {
         </div>
         <div style="padding:20px 25px; overflow-y:auto; font-size: 0.95rem; flex: 1;">
 
-            <h3 style="color:#1f3a5c; border-bottom: 2px solid #6b4a72; padding-bottom: 5px; margin-top:0;">1. Aménagements avec cases dédiées</h3>
+            <h3 style="color:#161541; border-bottom: 2px solid #6b4a72; padding-bottom: 5px; margin-top:0;">1. Aménagements avec cases dédiées</h3>
             <p style="color:#656d70; margin-top:5px; font-size: 0.9rem;">Cochez les aménagements à imprimer. <br><b style="color:#9a7a2e;">✨ NOUVEAU :</b> Le système est intelligent. La <b>Dictée</b> n'apparaîtra que sur le coupon de Français, la <b>Cartographie</b> sur celui d'Histoire, et l'<b>Algorithmique</b> sur les Mathématiques.</p>
 
-            <table style="width:100%; border-collapse: collapse; margin-top: 15px; background: #faf9f6; border-radius: 8px; box-shadow: 0 0 0 1px #ece9e0;">
-                <tr style="background:#f3f1ea; border-bottom: 2px solid #ded9cc;">
+            <table style="width:100%; border-collapse: collapse; margin-top: 15px; background: #f7f8ff; border-radius: 8px; box-shadow: 0 0 0 1px #d5d9f3;">
+                <tr style="background:#eef0ff; border-bottom: 2px solid #d5d9f3;">
                     <th style="padding:10px; text-align:center; width: 10%;">Imprimer</th>
                     <th style="padding:10px; text-align:left; width: 65%;">Description imprimée sur le Coupon</th>
                     <th style="padding:10px; text-align:center; width: 25%;">Mot-clé à détecter</th>
@@ -1365,7 +1365,7 @@ window.openCouponsConfigModal = function() {
                 ${tableRows}
             </table>
 
-            <h3 style="color:#1f3a5c; border-bottom: 2px solid #6b4a72; padding-bottom: 5px; margin-top:30px;">2. Aménagements autorisés pour la ligne "Autre(s)"</h3>
+            <h3 style="color:#161541; border-bottom: 2px solid #6b4a72; padding-bottom: 5px; margin-top:30px;">2. Aménagements autorisés pour la ligne "Autre(s)"</h3>
             <p style="color:#656d70; margin-top:5px; font-size: 0.9rem;">Sélectionnez ci-dessous les labels qui ont le droit d'apparaître sur la ligne <b>Autre(s) : ...</b></p>
 
             <div style="background:#eef3f0; padding: 15px; border-radius: 8px; border: 1px solid #2f6f5e;">
@@ -1373,7 +1373,7 @@ window.openCouponsConfigModal = function() {
             </div>
 
         </div>
-        <div style="padding:15px; background:#f3f1ea; text-align:right; border-top:1px solid #ded9cc;">
+        <div style="padding:15px; background:#eef0ff; text-align:right; border-top:1px solid #d5d9f3;">
             <button onclick="document.body.removeChild(document.getElementById('coupons-modal-overlay'))" style="padding:10px 20px; border:none; border-radius:6px; background:#9aa0a2; color:white; font-weight:bold; cursor:pointer; margin-right: 10px;">Annuler</button>
             <button onclick="generateCouponsPDF()" style="padding:10px 20px; border:none; border-radius:6px; background:#6b4a72; color:white; font-weight:bold; cursor:pointer;">Lancer la génération PDF 🖨️</button>
         </div>
@@ -1639,20 +1639,20 @@ function getGlobalComparisonHtml() {
     const classes = Object.keys(DB.classStats).sort();
     const subjs = { fr: 'Français', math: 'Maths', hg: 'HG/EMC', svt: 'SVT', pc: 'PC', tech: 'Techno' };
 
-    let html = `<table id="tableComparatifNiveau" class='table table-bordered' style="border: 1px solid #ded9cc; background-color: #ffffff;">
+    let html = `<table id="tableComparatifNiveau" class='table table-bordered' style="border: 1px solid #d5d9f3; background-color: #ffffff;">
         <thead>
             <tr>
-                <th style="background-color: #f3f1ea; vertical-align: middle; border-bottom: 2px solid #ded9cc;">Classe</th>`;
+                <th style="background-color: #eef0ff; vertical-align: middle; border-bottom: 2px solid #d5d9f3;">Classe</th>`;
 
     for(const name of Object.values(subjs)) {
-        html += `<th colspan="2" style="text-align:center; border-left: 2px solid #ded9cc; border-bottom: 2px solid #ded9cc; background-color: #f3f1ea;">${name}</th>`;
+        html += `<th colspan="2" style="text-align:center; border-left: 2px solid #d5d9f3; border-bottom: 2px solid #d5d9f3; background-color: #eef0ff;">${escapeHTML(name)}</th>`;
     }
 
-    html += `</tr><tr style="font-size:0.75rem; background-color: #f3f1ea;">
-                <th style="border-bottom: 2px solid #ded9cc;"></th>`;
+    html += `</tr><tr style="font-size:0.75rem; background-color: #eef0ff;">
+                <th style="border-bottom: 2px solid #d5d9f3;"></th>`;
     for(let i=0; i<6; i++) {
-        html += `<th style="border-left: 2px solid #ded9cc; border-bottom: 2px solid #ded9cc;">${getExamTitle()}</th>
-                 <th style="border-bottom: 2px solid #ded9cc;">Année</th>`;
+        html += `<th style="border-left: 2px solid #d5d9f3; border-bottom: 2px solid #d5d9f3;">${getExamTitle()}</th>
+                 <th style="border-bottom: 2px solid #d5d9f3;">Année</th>`;
     }
     html += `</tr></thead><tbody>`;
 
@@ -1662,7 +1662,7 @@ function getGlobalComparisonHtml() {
     }
 
     classes.forEach(cls => {
-        html += `<tr><td style="border-right: 2px solid #ded9cc; vertical-align: middle;"><b>${cls}</b></td>`;
+        html += `<tr><td style="border-right: 2px solid #d5d9f3; vertical-align: middle;"><b>${cls}</b></td>`;
 
         for(const [subId, label] of Object.entries(subjs)) {
             const students = DB.students.filter(s => s.classe === cls && s.grades && s.grades[subId] != null);
@@ -1705,13 +1705,13 @@ function getGlobalComparisonHtml() {
                         if (teacher) {
                             const civ = teacher.civ || "";
                             const nom = teacher.nom || "";
-                            correctorHtml = `<br><span style="font-size: 0.65rem; color: #656d70; font-weight: normal;">${civ} ${nom}</span>`;
+                            correctorHtml = `<br><span style="font-size: 0.65rem; color: #656d70; font-weight: normal;">${escapeHTML(civ)} ${escapeHTML(nom)}</span>`;
                         }
                     }
                 }
             }
 
-            html += `<td style="border-left: 2px solid #ded9cc; text-align: center; vertical-align: middle; ${bgColor} ${textColor}">
+            html += `<td style="border-left: 2px solid #d5d9f3; text-align: center; vertical-align: middle; ${bgColor} ${textColor}">
                         ${avgDNB}
                         ${correctorHtml}
                      </td>
@@ -1723,9 +1723,9 @@ function getGlobalComparisonHtml() {
     });
 
     html += `</tbody>
-             <tfoot style="background-color: #faf9f6; border-top: 2px solid #ded9cc;">
+             <tfoot style="background-color: #f7f8ff; border-top: 2px solid #d5d9f3;">
                 <tr>
-                    <td style="font-weight: bold; font-size: 0.95rem; border-right: 2px solid #ded9cc; vertical-align: middle;">Cohorte</td>`;
+                    <td style="font-weight: bold; font-size: 0.95rem; border-right: 2px solid #d5d9f3; vertical-align: middle;">Cohorte</td>`;
 
     for(const subId of Object.keys(subjs)) {
         const stats = globalStats[subId];
@@ -1745,8 +1745,8 @@ function getGlobalComparisonHtml() {
             }
         }
 
-        html += `<td style="border-left: 2px solid #ded9cc; font-weight:bold; text-align: center; vertical-align: middle; ${bgColor} ${textColor}">${gDnb}</td>
-                 <td style="font-weight:bold; color:#1f3a5c; text-align: center; vertical-align: middle;">${gAnnuel}</td>`;
+        html += `<td style="border-left: 2px solid #d5d9f3; font-weight:bold; text-align: center; vertical-align: middle; ${bgColor} ${textColor}">${gDnb}</td>
+                 <td style="font-weight:bold; color:#161541; text-align: center; vertical-align: middle;">${gAnnuel}</td>`;
     }
 
     html += `</tr></tfoot></table>`;
@@ -1768,8 +1768,8 @@ function getComparisonTableHtml(subj) {
         const color = ecart > 2 ? 'text-danger' : (ecart < -2 ? 'text-primary' : 'text-success');
 
         html += `<tr>
-            <td>${s.nom} ${s.prenom}</td>
-            <td>${s.classe}</td>
+            <td>${escapeHTML(s.nom)} ${escapeHTML(s.prenom)}</td>
+            <td>${escapeHTML(s.classe)}</td>
             <td><b>${dnb}</b></td>
             <td>${annuel || '-'}</td>
             <td class="${color}"><b>${ecart}</b></td>
@@ -1799,7 +1799,7 @@ window.exportTableToExcel = function(tableId, filename = null) {
               xmlns="http://www.w3.org/TR/REC-html40">
         <head>
             <meta charset="UTF-8">
-            <style> table, td, th { border: 1px solid #ded9ccddd; } </style>
+            <style> table, td, th { border: 1px solid #d5d9f3ddd; } </style>
         </head>
         <body>${htmlCode}</body>
         </html>
@@ -1927,7 +1927,7 @@ function populateAssistFilters() {
     select.innerHTML = '<option value="">-- Tous les élèves non attribués --</option>';
     if (DB.config && DB.config.labels) {
         DB.config.labels.forEach(lbl => {
-            select.innerHTML += `<option value="${lbl.code}">${lbl.name} (${lbl.code})</option>`;
+            select.innerHTML += `<option value="${lbl.code}">${escapeHTML(lbl.name)} (${lbl.code})</option>`;
         });
     }
 }
@@ -1937,7 +1937,7 @@ function populateAssistGroupSelect(subjectKey) {
     select.innerHTML = '<option value="">-- Choisir un correcteur --</option>';
     const lots = DB.corrections.lots[subjectKey] || [];
     lots.forEach(lot => {
-        select.innerHTML += `<option value="${lot.id}">${lot.name}</option>`;
+        select.innerHTML += `<option value="${lot.id}">${escapeHTML(lot.name)}</option>`;
     });
 }
 
@@ -1972,14 +1972,14 @@ function renderAssistedReservoir() {
     unassigned.forEach(s => {
         const item = document.createElement('div');
         item.draggable = true;
-        item.style.cssText = "background: white; border: 1px solid #ded9cc; border-left: 4px solid #1f3a5c; padding: 8px 10px; margin-bottom: 8px; border-radius: 4px; cursor: grab; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05); transition: 0.2s;";
+        item.style.cssText = "background: white; border: 1px solid #d5d9f3; border-left: 4px solid #161541; padding: 8px 10px; margin-bottom: 8px; border-radius: 4px; cursor: grab; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05); transition: 0.2s;";
 
         let badges = (s.labels || []).map(lbl => `<span style="background:#9a7a2e; color:white; padding:2px 5px; border-radius:10px; font-size:0.65rem; margin-left:3px;">${lbl}</span>`).join('');
 
         item.innerHTML = `
             <div style="font-size:0.9rem;">
-                <strong>${s.nom}</strong> ${s.prenom}
-                <div style="font-size:0.75rem; color:#656d70;">Ano: ${s.anonymat} | Cl: ${s.classe}</div>
+                <strong>${escapeHTML(s.nom)}</strong> ${escapeHTML(s.prenom)}
+                <div style="font-size:0.75rem; color:#656d70;">Ano: ${s.anonymat} | Cl: ${escapeHTML(s.classe)}</div>
             </div>
             <div>${badges}</div>
         `;
@@ -2010,13 +2010,13 @@ function renderAssistedDropzones(subjectKey) {
 
         card.innerHTML = `
             <div style="background: #23282a; color: white; padding: 10px; border-radius: 6px 6px 0 0; display: flex; justify-content: space-between;">
-                <strong>👨‍🏫 ${lot.name}</strong>
+                <strong>👨‍🏫 ${escapeHTML(lot.name)}</strong>
                 <span class="badge" style="background:#2f6f5e;">${lot.copies.length}</span>
             </div>
-            <div class="dropzone-body" style="flex: 1; padding: 10px; overflow-y: auto; background: #faf9f6;">
+            <div class="dropzone-body" style="flex: 1; padding: 10px; overflow-y: auto; background: #f7f8ff;">
                 ${lot.copies.map(c => `
-                    <div style="background: #fff; border: 1px solid #ece9e0; padding: 5px 8px; margin-bottom: 5px; font-size: 0.8rem; display: flex; justify-content: space-between; border-left: 3px solid #2f6f5e; border-radius: 3px;">
-                        <span>${c.nom} ${c.prenom} (${c.anonymat})</span>
+                    <div style="background: #fff; border: 1px solid #d5d9f3; padding: 5px 8px; margin-bottom: 5px; font-size: 0.8rem; display: flex; justify-content: space-between; border-left: 3px solid #2f6f5e; border-radius: 3px;">
+                        <span>${escapeHTML(c.nom)} ${escapeHTML(c.prenom)} (${c.anonymat})</span>
                         <button onclick="removeCopyFromLot('${subjectKey}', ${index}, ${c.id})" style="background:none; border:none; color:#9a4a2e; cursor:pointer;" title="Retirer">✖</button>
                     </div>
                 `).join('')}
@@ -2962,7 +2962,7 @@ window.processImportBordereaux = async function(event) {
 
     const subj = document.getElementById('importBordereauSubject').value;
     const feedback = document.getElementById('importBordereauxFeedback');
-    feedback.innerHTML = '<span style="color: #1f3a5c;">⏳ Lecture et analyse des fichiers en cours...</span>';
+    feedback.innerHTML = '<span style="color: #161541;">⏳ Lecture et analyse des fichiers en cours...</span>';
 
     if (typeof XLSX === 'undefined') {
         feedback.innerHTML = '<span style="color: red;">❌ Erreur : SheetJS non chargé.</span>';
@@ -3857,7 +3857,7 @@ function renderAeshExamAssignments() {
                     ${escapeHTML(slot.start || "")} - ${escapeHTML(slot.end || "")}
                 </td>
                 <td>
-                    <select style="width:100%; padding:7px; border:1px solid #d8d4c8; border-radius:5px;"
+                    <select style="width:100%; padding:7px; border:1px solid #c3c8ec; border-radius:5px;"
                         onchange="updateAeshExamAssignment(${keyArgument}, 'roomName', this.value)">
                         <option value="">-- Choisir une salle TT --</option>
                         ${roomOptions}
@@ -3866,7 +3866,7 @@ function renderAeshExamAssignments() {
                 <td>
                     <input type="text" value="${escapeHTML(assignment.aeshNames || "")}"
                         placeholder="Nom de l'AESH"
-                        style="width:100%; padding:7px; border:1px solid #d8d4c8; border-radius:5px;"
+                        style="width:100%; padding:7px; border:1px solid #c3c8ec; border-radius:5px;"
                         onchange="updateAeshExamAssignment(${keyArgument}, 'aeshNames', this.value)">
                 </td>
             </tr>

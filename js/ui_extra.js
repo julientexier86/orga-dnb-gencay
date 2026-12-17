@@ -30,7 +30,7 @@ window.openSpecialRoomModal = function() {
     document.getElementById('customSpecialRoomContainer').style.display = 'none';
     document.getElementById('customSpecialRoomInput').value = "";
     document.querySelectorAll('#specialRoomModal .tile').forEach(t => {
-        t.style.borderColor = '#e9e7e1'; t.style.backgroundColor = '#faf9f6';
+        t.style.borderColor = '#d5d9f3'; t.style.backgroundColor = '#f7f8ff';
         t.setAttribute('aria-checked', 'false');
     });
     document.getElementById('specialRoomModal').style.display = 'flex';
@@ -40,11 +40,11 @@ window.selectSpecialRoom = function(name, element) {
     currentSpecialRoomSelection = name;
     document.getElementById('customSpecialRoomContainer').style.display = 'none';
     document.querySelectorAll('#specialRoomModal .tile').forEach(t => {
-        t.style.borderColor = '#e9e7e1'; t.style.backgroundColor = '#faf9f6';
+        t.style.borderColor = '#d5d9f3'; t.style.backgroundColor = '#f7f8ff';
         t.setAttribute('aria-checked', 'false');
     });
     if(element) {
-        element.style.borderColor = '#1f3a5c'; element.style.backgroundColor = '#eef2f0';
+        element.style.borderColor = '#161541'; element.style.backgroundColor = '#eef0ff';
         element.setAttribute('aria-checked', 'true');
     }
 };
@@ -53,12 +53,12 @@ window.toggleCustomSpecialRoom = function() {
     currentSpecialRoomSelection = "CUSTOM";
     document.getElementById('customSpecialRoomContainer').style.display = 'block';
     document.querySelectorAll('#specialRoomModal .tile').forEach(t => {
-        t.style.borderColor = '#e9e7e1'; t.style.backgroundColor = '#faf9f6';
+        t.style.borderColor = '#d5d9f3'; t.style.backgroundColor = '#f7f8ff';
         t.setAttribute('aria-checked', 'false');
     });
     const customTile = document.getElementById('tileCustomRoom');
     if(customTile) {
-        customTile.style.borderColor = '#1f3a5c'; customTile.style.backgroundColor = '#eef2f0';
+        customTile.style.borderColor = '#161541'; customTile.style.backgroundColor = '#eef0ff';
         customTile.setAttribute('aria-checked', 'true');
     }
     document.getElementById('customSpecialRoomInput').focus();

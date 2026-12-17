@@ -28,7 +28,7 @@ const DEFAULT_LABELS = [
     { code: "DICT", color: "#9a7a2e", name: "Dictée Aménagée" },
     { code: "SCRIPT", color: "#2f6f5e", name: "Scripteur" },
     { code: "SORT", color: "#9aa0a2", name: "Sortie 1ère Heure" },
-    { code: "TPSDECOMP", color: "#1f3a5c", name: "Temps Décompté" }
+    { code: "TPSDECOMP", color: "#161541", name: "Temps Décompté" }
 ];
 
 var DB = {
@@ -48,6 +48,71 @@ var DB = {
         { name: "Sciences", date: "2026-04-17", time: "13:30", timeTT: "13:30", durStd: 60, durTT: 80 }
     ]
 };
+// Structure de référence : sert à compléter et valider les fichiers chargés
+const DB_DEFAULTS = JSON.parse(JSON.stringify(DB));
+
+// --- SÉCURITÉ DES DONNÉES IMPORTÉES -------------------------------------
+// Les noms d'élèves, salles, jurys… sont souvent affichés via innerHTML.
+// On neutralise à la source les caractères qui permettent d'injecter du HTML
+// ou de sortir d'un attribut : < > " et l'accent grave. Les identifiants
+// perdent aussi l'apostrophe et l'antislash (ils servent dans des onclick).
+// Les textes libres (consignes, convocations) et les images (data:) sont
+// laissés intacts : ils doivent être échappés à l'affichage.
+const SANITIZE_SKIP_KEYS = new Set(['logo', 'signature', 'convocText', 'teacherConvocInstructions', 'instructions', 'instructionTemplates', 'html', 'svg']);
+function sanitizeText(value) { return String(value).replace(/[<>"`]/g, ''); }
+function sanitizeId(value) { return String(value).replace(/[<>"`'\\]/g, ''); }
+function sanitizeDB(node, key) {
+    if (node === null || node === undefined) return node;
+    if (typeof node === 'string') {
+        if (key && SANITIZE_SKIP_KEYS.has(key)) return node;
+        if (node.startsWith('data:')) return node;
+        if (key && /(^id$|Id$|_id$)/.test(key)) return sanitizeId(node);
+        return /[<>"`]/.test(node) ? sanitizeText(node) : node;
+    }
+    if (Array.isArray(node)) {
+        for (let i = 0; i < node.length; i++) node[i] = sanitizeDB(node[i], key && /ids$/i.test(key) ? 'id' : undefined);
+        return node;
+    }
+    if (typeof node === 'object' && Object.prototype.toString.call(node) === '[object Object]') {
+        for (const k of Object.keys(node)) {
+            if (SANITIZE_SKIP_KEYS.has(k)) continue;
+            const clean = sanitizeDB(node[k], k);
+            const safeKey = /[<>"`]/.test(k) ? sanitizeText(k) : k;
+            if (safeKey !== k) { delete node[k]; node[safeKey] = clean; } else node[k] = clean;
+        }
+    }
+    return node;
+}
+
+// --- VALIDATION D'UN FICHIER PROJET (.data) OU D'UNE SAUVEGARDE ----------
+// Complète les rubriques manquantes, refuse ce qui n'est pas un projet,
+// corrige les types incohérents (ex. "students" qui ne serait pas une liste).
+function normalizeDB(raw) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+        throw new Error("ce fichier n'est pas un projet Orga Exam.");
+    }
+    if (!raw.config && !Array.isArray(raw.students)) {
+        throw new Error("ce fichier ne contient ni configuration ni liste d'élèves : ce n'est pas un projet Orga Exam.");
+    }
+    const def = JSON.parse(JSON.stringify(DB_DEFAULTS));
+    const out = Object.assign({}, raw);
+    Object.keys(def).forEach(k => {
+        const d = def[k], v = out[k];
+        if (v === undefined || v === null) { if (d !== null) out[k] = d; return; }
+        if (Array.isArray(d) && !Array.isArray(v)) { out[k] = d; return; }
+        if (d && typeof d === 'object' && !Array.isArray(d) && (typeof v !== 'object' || Array.isArray(v))) { out[k] = d; }
+    });
+    out.config = Object.assign({}, def.config, out.config);
+    out.config.director = Object.assign({}, def.config.director, out.config.director || {});
+    if (!Array.isArray(out.config.scienceSubjects)) out.config.scienceSubjects = def.config.scienceSubjects.slice();
+    out.uiState = Object.assign({}, def.uiState, out.uiState);
+    out.uiState.locked = Object.assign({}, def.uiState.locked, out.uiState.locked || {});
+    ['students', 'rooms', 'teachers'].forEach(k => {
+        out[k] = out[k].filter(item => item && typeof item === 'object');
+    });
+    return sanitizeDB(out);
+}
+
 var charts = {}; // Pour Stocker les instances de Chart.js
 var wizData = { selectedTTIds: [] };
 var sortState = { type: null, key: null, order: 'asc' };
@@ -64,8 +129,8 @@ function setDirectorCiv(val) {
     DB.config.director.civ = val;
 
     // 2. Définition des styles (Actif / Inactif)
-    const sActive = "padding:12px; border:2px solid #1f3a5c; background:#eef2f0; border-radius:8px; cursor:pointer; text-align:center; transition:0.2s; font-weight:bold; color:#1f3a5c; transform:translateY(-2px); box-shadow:0 3px 5px rgba(0,0,0,0.1);";
-    const sInactive = "padding:12px; border:2px solid #ece9e0; background:#fff; border-radius:8px; cursor:pointer; text-align:center; transition:0.2s; color:#656d70;";
+    const sActive = "padding:12px; border:2px solid #161541; background:#eef0ff; border-radius:8px; cursor:pointer; text-align:center; transition:0.2s; font-weight:bold; color:#161541; transform:translateY(-2px); box-shadow:0 3px 5px rgba(0,0,0,0.1);";
+    const sInactive = "padding:12px; border:2px solid #d5d9f3; background:#fff; border-radius:8px; cursor:pointer; text-align:center; transition:0.2s; color:#656d70;";
 
     // 3. Mise à jour visuelle des blocs
     const choices = {
@@ -134,7 +199,7 @@ function showToast(message, type = 'info') {
     if (type === 'error') icon = 'fa-exclamation-circle';
     if (type === 'warning') icon = 'fa-exclamation-triangle';
 
-    toast.innerHTML = `<div style="display:flex; align-items:center;"><i class="fas ${icon}"></i> <span>${message}</span></div> <span style="cursor:pointer; font-weight:bold; opacity:0.5; font-size: 1.2rem;" onclick="this.parentElement.style.animation='fadeOut 0.3s forwards'; setTimeout(() => this.parentElement.remove(), 300)">×</span>`;
+    toast.innerHTML = `<div style="display:flex; align-items:center;"><i class="fas ${icon}"></i> <span>${escapeHTML(message)}</span></div> <span style="cursor:pointer; font-weight:bold; opacity:0.5; font-size: 1.2rem;" onclick="this.parentElement.style.animation='fadeOut 0.3s forwards'; setTimeout(() => this.parentElement.remove(), 300)">×</span>`;
 
     container.appendChild(toast);
 
@@ -167,14 +232,14 @@ function showConfirm(message, onConfirm, onCancel) {
     overlay.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.55);z-index:99999;display:flex;align-items:center;justify-content:center;';
     const box = document.createElement('div');
     box.style.cssText = 'background:white;border-radius:12px;padding:28px 30px;max-width:460px;width:90%;box-shadow:0 10px 30px rgba(0,0,0,0.25);font-family:inherit;';
-    const lines = message.split('\n').map(l => l.trim()).filter(l => l);
+    const lines = String(message).split('\n').map(l => escapeHTML(l.trim())).filter(l => l);
     const title = lines[0];
     const body = lines.slice(1).join('<br>');
     box.innerHTML = `
-        <div style="font-size:1.05rem;font-weight:bold;color:#1f3a5c;margin-bottom:${body ? '12px' : '22px'};">${title}</div>
+        <div style="font-size:1.05rem;font-weight:bold;color:#161541;margin-bottom:${body ? '12px' : '22px'};">${title}</div>
         ${body ? `<div style="font-size:0.88rem;color:#4b5254;line-height:1.6;margin-bottom:22px;">${body}</div>` : ''}
         <div style="display:flex;gap:10px;justify-content:flex-end;">
-            <button id="sc-cancel" style="padding:8px 20px;border:1px solid #ded9cc;border-radius:6px;background:#faf9f6;cursor:pointer;font-size:0.9rem;color:#4b5254;">Annuler</button>
+            <button id="sc-cancel" style="padding:8px 20px;border:1px solid #d5d9f3;border-radius:6px;background:#f7f8ff;cursor:pointer;font-size:0.9rem;color:#4b5254;">Annuler</button>
             <button id="sc-ok" style="padding:8px 22px;border:none;border-radius:6px;background:#9a4a2e;color:white;cursor:pointer;font-size:0.9rem;font-weight:bold;">Confirmer</button>
         </div>`;
     overlay.appendChild(box);
@@ -187,13 +252,13 @@ function showConfirm(message, onConfirm, onCancel) {
 
 // --- MODALE D'ALERTE PERSONNALISÉE (remplace alert() pour messages longs/importants) ---
 function showAlertModal(message, type = 'info') {
-    const colors = { error:'#9a4a2e', success:'#2f6f5e', warning:'#9a7a2e', info:'#1f3a5c' };
+    const colors = { error:'#9a4a2e', success:'#2f6f5e', warning:'#9a7a2e', info:'#161541' };
     const color = colors[type] || colors.info;
     const overlay = document.createElement('div');
     overlay.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.55);z-index:99999;display:flex;align-items:center;justify-content:center;';
     const box = document.createElement('div');
     box.style.cssText = 'background:white;border-radius:12px;padding:28px 30px;max-width:520px;width:90%;box-shadow:0 10px 30px rgba(0,0,0,0.25);font-family:inherit;';
-    const lines = message.split('\n').map(l => l.trim()).filter(l => l);
+    const lines = String(message).split('\n').map(l => escapeHTML(l.trim())).filter(l => l);
     const title = lines[0];
     const body = lines.slice(1).join('<br>');
     box.innerHTML = `

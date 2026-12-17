@@ -117,8 +117,8 @@ function renderInstructionTemplates() {
 
     container.innerHTML = labels.map(([key, label]) => `
         <div style="border:1px solid #e3dfd3; border-radius:8px; padding:12px; background:#fff;">
-            <label for="instr-${key}" style="display:block; font-weight:bold; color:#1f3a5c; margin-bottom:6px;">${escapeHTML(label)}</label>
-            <textarea id="instr-${key}" rows="5" style="width:100%; padding:8px; border:1px solid #d8d4c8; border-radius:6px; font-family:sans-serif; font-size:0.9rem; line-height:1.4;" oninput="setInstructionTemplate('${key}', this.value)">${escapeHTML(getInstructionTemplate(key))}</textarea>
+            <label for="instr-${key}" style="display:block; font-weight:bold; color:#161541; margin-bottom:6px;">${escapeHTML(label)}</label>
+            <textarea id="instr-${key}" rows="5" style="width:100%; padding:8px; border:1px solid #c3c8ec; border-radius:6px; font-family:sans-serif; font-size:0.9rem; line-height:1.4;" oninput="setInstructionTemplate('${key}', this.value)">${escapeHTML(getInstructionTemplate(key))}</textarea>
         </div>
     `).join('');
 }
@@ -192,9 +192,9 @@ function renderNamedBackups() {
         const date = new Date(backup.createdAt).toLocaleString('fr-FR');
         const summary = backup.summary || {};
         return `
-            <div style="display:grid; grid-template-columns:1fr auto; gap:10px; align-items:center; padding:10px 0; border-bottom:1px solid #f0eee8;">
+            <div style="display:grid; grid-template-columns:1fr auto; gap:10px; align-items:center; padding:10px 0; border-bottom:1px solid #eceefe;">
                 <div>
-                    <div style="font-weight:bold; color:#1f3a5c;">${escapeHTML(backup.label)}</div>
+                    <div style="font-weight:bold; color:#161541;">${escapeHTML(backup.label)}</div>
                     <div style="font-size:0.84rem; color:#656d70;">${escapeHTML(date)} - ${summary.students || 0} élève(s), ${summary.rooms || 0} salle(s), ${summary.teachers || 0} professeur(s)</div>
                 </div>
                 <div style="display:flex; gap:6px; flex-wrap:wrap;">

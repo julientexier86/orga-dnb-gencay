@@ -30,3 +30,24 @@ legacy/
 # Claude
 .claude/settings.local.json
 .claude/worktrees/
+
+# ── Données personnelles : ne JAMAIS publier (dépôt public) ──
+# Exports et imports d'élèves, notes, résultats, emplois du temps
+*.csv
+*.tsv
+*.xls
+*.xlsx
+*.xlsm
+*.ods
+*.pdf
+*.pptx
+*.docx
+*.zip
+*.json
+!package.json
+!package-lock.json
+!.claude/launch.json
+donnees/
+exports/
+imports/
+dist/

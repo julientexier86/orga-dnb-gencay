@@ -74,9 +74,9 @@ function renderOffscreenChart(config, width, height) {
 }
 
 function mentionColorForBucket(bucket) {
-    if (bucket >= 18) return '#1f3a5c';
+    if (bucket >= 18) return '#161541';
     if (bucket >= 16) return '#6b4a72';
-    if (bucket >= 14) return '#1f3a5c';
+    if (bucket >= 14) return '#161541';
     if (bucket >= 12) return '#9a7a2e';
     if (bucket >= 10) return '#2f6f5e';
     return '#9a4a2e';

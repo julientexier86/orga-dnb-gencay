@@ -1,9 +1,16 @@
 {
-  "scripts": {
-    "check": "for f in js/*.js; do node --check \"$f\" || exit 1; done",
-    "test": "npm run check && node test_smoke.js"
+  "name": "orga-dnb-gencay",
+  "private": true,
+  "description": "Poste de pilotage du DNB — application locale, hors ligne",
+  "engines": {
+    "node": ">=20"
   },
-  "dependencies": {
+  "scripts": {
+    "check": "for f in js/*.js js/oral/*.js; do node --check \"$f\" || exit 1; done",
+    "test": "npm run check && node --test tests/*.test.js",
+    "build": "node scripts/build.js"
+  },
+  "devDependencies": {
     "jsdom": "^28.1.0"
   }
 }

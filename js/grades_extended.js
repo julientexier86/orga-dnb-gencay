@@ -62,20 +62,20 @@ function openSimuGradeModal(studentId) {
     });
     overlay.innerHTML = `
         <div style="background:white; border-radius:8px; width:450px; max-width:95%; box-shadow:0 10px 30px rgba(0,0,0,0.3);">
-            <div style="background:#1f3a5c; color:white; padding:15px; border-radius:8px 8px 0 0; display:flex; justify-content:space-between; align-items:center;">
-                <h5 style="margin:0;">Édition : ${student.nom} ${student.prenom}</h5>
+            <div style="background:#161541; color:white; padding:15px; border-radius:8px 8px 0 0; display:flex; justify-content:space-between; align-items:center;">
+                <h5 style="margin:0;">Édition : ${escapeHTML(student.nom)} ${escapeHTML(student.prenom)}</h5>
                 <span style="cursor:pointer; font-size:1.5rem;" onclick="closeSimuGradeModal()">×</span>
             </div>
             <div style="padding:20px;">
                 <p style="background:#dbeafe; padding:10px; border-radius:5px; font-size:0.9rem;">Saisissez les notes. Laissez vide pour effacer.</p>
                 <div style="margin-bottom:15px;">
                     <label style="font-weight:bold; display:block; margin-bottom:5px;">Note d'Oral (sur 20)</label>
-                    <input type="number" id="modal-edit-oral" style="width:100%; padding:8px; border:1px solid #d8d4c8; border-radius:4px;"
+                    <input type="number" id="modal-edit-oral" style="width:100%; padding:8px; border:1px solid #c3c8ec; border-radius:4px;"
                            value="${g.oral !== undefined ? g.oral : ''}" min="0" max="20" step="0.01">
                 </div>
                 <div style="margin-bottom:20px;">
                     <label style="font-weight:bold; display:block; margin-bottom:5px;">Moyenne Générale (sur 20)</label>
-                    <input type="number" id="modal-edit-gen" style="width:100%; padding:8px; border:1px solid #d8d4c8; border-radius:4px;"
+                    <input type="number" id="modal-edit-gen" style="width:100%; padding:8px; border:1px solid #c3c8ec; border-radius:4px;"
                            value="${g.genAvg !== undefined ? g.genAvg : ''}" min="0" max="400" step="0.01">
                 </div>
                 <div style="text-align:right; display:flex; gap:10px; justify-content:flex-end;">
@@ -114,39 +114,29 @@ function saveSimuGradeModal(studentId) {
 
 // --- CALCUL HG/EMC PONDÉRÉ ---
 function getNoteHGEMC(student) {
-    if (!student.grades) return null;
-    const g = student.grades;
-    if (DB.config.splitHGEMC) {
-        const hg = (g.hg !== null && g.hg !== undefined) ? parseFloat(g.hg) : null;
-        const emc = (g.emc !== null && g.emc !== undefined) ? parseFloat(g.emc) : null;
-        if (hg === null && emc === null) return null;
-        return ((hg || 0) * 1.5 + (emc || 0) * 0.5) / 2;
-    }
-    return (g.hg !== null && g.hg !== undefined) ? parseFloat(g.hg) : null;
+    if (!student || !student.grades) return null;
+    return CalculsDNB.noteHGEMC(student.grades, !!DB.config.splitHGEMC);
 }
 
 function getDetailSciences(student) {
-    if (!student.grades) return { average: null, detail: "" };
+    if (!student || !student.grades) return { average: null, detail: "" };
     const g = student.grades;
-    let notes = [], total = 0;
-    if (g.svt !== null && g.svt !== undefined) { notes.push(`SVT: ${g.svt}`); total += g.svt; }
-    if (g.pc !== null && g.pc !== undefined)  { notes.push(`PC: ${g.pc}`); total += g.pc; }
-    if (g.tech !== null && g.tech !== undefined) { notes.push(`Tech: ${g.tech}`); total += g.tech; }
-    if (notes.length === 0) return { average: null, detail: "" };
-    return { average: total / notes.length, detail: notes.length > 1 ? notes.join(" | ") : "" };
+    const parts = [['SVT', g.svt], ['PC', g.pc], ['Tech', g.tech]].filter(([, v]) => CalculsDNB.validNum(v) !== null);
+    if (!parts.length) return { average: null, detail: "" };
+    // Corrige l'ancien calcul qui concaténait les notes saisies en texte ("12" + "14")
+    const average = CalculsDNB.moyenne(parts.map(([, v]) => CalculsDNB.validNum(v)));
+    return { average, detail: parts.length > 1 ? parts.map(([k, v]) => `${k}: ${v}`).join(" | ") : "" };
 }
 
 function getDetailHGEMC(student) {
-    if (!student.grades) return { average: null, detail: "" };
+    if (!student || !student.grades) return { average: null, detail: "" };
     const g = student.grades;
+    const average = CalculsDNB.noteHGEMC(g, !!DB.config.splitHGEMC);
     if (DB.config.splitHGEMC) {
-        const hg = g.hg !== null && g.hg !== undefined ? parseFloat(g.hg) : null;
-        const emc = g.emc !== null && g.emc !== undefined ? parseFloat(g.emc) : null;
-        if (hg === null && emc === null) return { average: null, detail: "" };
-        return { average: ((hg || 0) * 1.5 + (emc || 0) * 0.5) / 2, detail: `HG: ${hg ?? '-'} | EMC: ${emc ?? '-'}` };
-    } else {
-        return { average: g.hg !== null && g.hg !== undefined ? parseFloat(g.hg) : null, detail: "" };
+        if (average === null) return { average: null, detail: "" };
+        return { average, detail: `HG: ${g.hg ?? '-'} | EMC: ${g.emc ?? '-'}` };
     }
+    return { average, detail: "" };
 }
 
 // --- EXPORT PDF STATISTIQUES SALLES ---

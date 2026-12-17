@@ -1,33 +1,49 @@
 #!/bin/bash
+# Envoie vers GitHub UNIQUEMENT le code de l'application.
+# Les données d'élèves (exports, imports, sauvegardes .data) ne partent jamais :
+# seuls les fichiers listés ci-dessous sont ajoutés, et le .gitignore bloque
+# en plus csv, xlsx, pdf, json, zip, data…
 
-# Se déplacer dans le dossier du script (le dossier du projet)
-cd "$(dirname "$0")"
+cd "$(dirname "$0")" || exit 1
 
 echo "======================================"
-echo "🚀 SAUVEGARDE AUTOMATIQUE VERS GITHUB"
+echo "🚀 SAUVEGARDE DU CODE VERS GITHUB"
 echo "======================================"
 echo ""
 
-# Vérifier s'il y a des changements
-if [ -z "$(git status --porcelain)" ]; then 
-  echo "✅ Tout est déjà à jour ! Aucune modification détectée."
+CODE=(index.html style.css js tests test_smoke.js package.json package-lock.json
+      README.md CALENDRIER_UTILISATION.md MODE_EMPLOI_TECHNIQUE.md AUDIT.md
+      .gitignore .github sauvegarder.command scripts)
+
+EXISTANTS=()
+for f in "${CODE[@]}"; do [ -e "$f" ] && EXISTANTS+=("$f"); done
+git add -- "${EXISTANTS[@]}"
+
+# Garde-fou : refuser tout fichier de données qui serait déjà indexé
+SUSPECTS=$(git diff --cached --name-only | grep -Ei '\.(data|csv|tsv|xlsx?|xlsm|ods|pdf|zip|pptx|docx)$')
+if [ -n "$SUSPECTS" ]; then
+  echo "⛔ Fichiers de données détectés, envoi annulé :"
+  echo "$SUSPECTS"
+  git reset -q
+  read -p "Appuyez sur Entrée pour quitter..."
+  exit 1
+fi
+
+if git diff --cached --quiet; then
+  echo "✅ Tout est déjà à jour ! Aucune modification du code."
 else
-  # Ajouter tous les fichiers modifiés
-  git add .
-  
-  # Créer un message de commit avec la date et l'heure
-  DATE=$(date +'%d/%m/%Y à %H:%M:%S')
-  git commit -m "Sauvegarde automatique le $DATE"
-  
-  # Envoyer vers GitHub
-  echo "Envoi vers GitHub en cours..."
-  git push
-  
+  echo "Fichiers envoyés :"
+  git diff --cached --name-only | sed 's/^/  • /'
   echo ""
-  echo "✅ Sauvegarde terminée avec succès !"
+  read -p "Décrivez la modification (Entrée = message automatique) : " MSG
+  [ -z "$MSG" ] && MSG="Mise à jour du $(date +'%d/%m/%Y à %H:%M')"
+  if npm test >/dev/null 2>&1 || ! command -v npm >/dev/null; then
+    git commit -q -m "$MSG" && git push && echo "" && echo "✅ Sauvegarde terminée avec succès !"
+  else
+    echo "⛔ Les tests échouent (npm test) : rien n'a été envoyé."
+    git reset -q
+  fi
 fi
 
 echo ""
-echo "Vous pouvez fermer cette fenêtre."
-# Pause pour laisser le temps de lire (attend qu'on appuie sur Entrée)
 read -p "Appuyez sur Entrée pour quitter..."

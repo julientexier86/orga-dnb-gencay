@@ -47,7 +47,7 @@ Puis ouvrir <http://localhost:8765>.
 | ⚙️ **Configuration** | Établissement, session, logo, direction, profils d'épreuves séparés par type d'examen |
 | 👨‍🎓 **Données** | Import élèves, professeurs, salles ; aménagements (tiers-temps, AESH, salles dédiées) |
 | 🧩 **Répartition** | Assistant automatique + glisser-déposer, verrouillage, listes d'émargement |
-| 🎤 **Oraux DNB** | Candidats, jurys, répartition, grilles d'évaluation, procès-verbal, harmonisation, DataViz |
+| 🎤 **Oraux DNB** | Candidats, jurys, répartition, grilles d'évaluation, procès-verbal, harmonisation, DataViz (l'ancien module « Oraux (Ancien) » a été retiré ; ses données restent lues pour les anciens projets) |
 | 📅 **Planning** | Surveillances automatiques ou manuelles, import EDT (cours annulés/maintenus), statuts 🟢 Dû / 🔴 Maintenu / ⚪ HSE, **bilan des heures par enseignant** |
 | ✉️ **Convocations** | Élèves, professeurs (oral + surveillances ou surveillances seules), AESH individuelles |
 | 🗂️ **Secrétariat** | Pochettes (organisation, surveillants, matières, lots de copies), affichages, émargements, commissions d'anonymat |
@@ -59,7 +59,7 @@ Puis ouvrir <http://localhost:8765>.
 
 ## 🧭 Les grands principes
 
-- 🔌 **Zéro serveur, zéro cloud** : tout tourne dans le navigateur, les données restent sur l'ordinateur (`localStorage`). Rien ne sort de l'établissement.
+- 🔌 **Zéro serveur, zéro cloud** : tout tourne dans le navigateur, les données restent sur l'ordinateur (`localStorage`). Aucune police, librairie ou statistique n'est chargée depuis Internet (vérifié par `npm test`).
 - 🧪 **DNB blanc et DNB officiel sont étanches** : l'import des résultats Cyclades n'écrase jamais les notes du blanc ; les relevés de notes n'utilisent que le DNB blanc.
 - 🖨️ **Vérifier avant d'imprimer** : type d'examen, année, dates, logo — le tableau de bord fait la checklist, un PDF témoin fait le reste.
 - 💾 **Sauvegarder, encore et toujours** : voir ci-dessous.
@@ -78,7 +78,11 @@ Le réflexe qui sauve : **Sauvegarder Projet** → un fichier complet à conserv
 - avant l'impression finale ;
 - à la fin de la session (archive).
 
-Pour restaurer : charger le fichier depuis l'écran principal. Pour changer de poste ou de navigateur : c'est ce fichier qui voyage, pas le navigateur.
+Pour restaurer : **Ouvrir un projet (.data)** en bas du menu. Pour changer de poste ou de navigateur : c'est ce fichier qui voyage, pas le navigateur. Un fichier qui n'est pas un projet est refusé, un projet incomplet est complété, et les noms contenant des caractères dangereux (`< > "`) sont neutralisés à l'ouverture.
+
+**Fin de session, poste partagé** : le bouton **Effacer les données de ce navigateur** (bas du menu) supprime le projet en cours, les 3 sauvegardes automatiques et les sauvegardes nommées. Les fichiers `.data` enregistrés sur l'ordinateur ne sont pas touchés. Ces fichiers contiennent des données d'élèves mineurs (aménagements, notes) : rangez-les dans un dossier protégé et supprimez-les à la fin de la durée de conservation prévue par l'établissement.
+
+**Ne jamais déposer d'export (CSV, Excel, PDF, .data) dans le dossier du projet** : le dépôt GitHub est public. Le `.gitignore` et `sauvegarder.command` bloquent ces fichiers, mais la meilleure protection reste de les ranger ailleurs.
 
 ---
 
@@ -99,32 +103,43 @@ Pour restaurer : charger le fichier depuis l'écran principal. Pour changer de p
 Vanilla JavaScript, sans framework ni bundler. Librairies vendorisées en local (`js/vendor/`) : l'application fonctionne **entièrement hors ligne**.
 
 ```text
-index.html                  Interface et sections principales
-style.css                   Styles et mise en page
-js/globals.js               Base de données locale et état global
-js/ui.js                    Navigation et rafraîchissements
-js/config.js                Configuration établissement et examens
-js/data_import.js           Import de données
-js/import_extended.js       Mapping des imports Excel/CSV
-js/data_management.js       Gestion élèves, salles et professeurs
-js/students_rooms.js        Répartition et affichage des salles
-js/teachers_amenagements.js Aménagements et labels
-js/grades_simulation.js     Notes, simulation et relevés DNB blanc
-js/grades_extended.js       Calculs HG/EMC et Sciences
-js/planning_distribution.js Planning des surveillances et bilan HSE
-js/stage_orals.js           Oraux et jurys
-js/oral_dnb.js              Module Oral DNB V2 complet
-js/export_pdf_excel.js      Exports administratifs
-js/datavis.js               Statistiques, comparaison et exports
-js/datavis_reports.js       Rapports synthèse PDF et PowerPoint
-js/exam_foundations.js      Fondations des profils d'examen
-js/vendor/                  Librairies locales (jsPDF, SheetJS, Chart.js, PptxGenJS) et polices
+index.html                    Interface et sections principales
+style.css                     Styles (thème « La fabrique » en fin de fichier)
+js/globals.js                 Base de données locale, sécurité des données (sanitizeDB, normalizeDB)
+js/calculs_dnb.js             Calculs du DNB : moyennes, sciences, HG/EMC, 40/60, mentions (testés)
+js/oraux_liens.js             Lien entre l'oral V2 et les convocations écrit + oral / surveillances + oral
+js/ui.js                      Navigation et rafraîchissements
+js/config.js                  Configuration établissement et examens
+js/data_import.js             Import de données
+js/import_extended.js         Mapping des imports Excel/CSV
+js/data_management.js         Gestion élèves, salles et professeurs
+js/students_rooms.js          Répartition et affichage des salles
+js/teachers_amenagements.js   Aménagements et labels
+js/labels_engine.js           Étiquettes de table et de copies
+js/grades_simulation.js       Notes, simulation et relevés DNB blanc
+js/grades_extended.js         Saisie des notes, détails HG/EMC et Sciences
+js/planning_distribution.js   Planning des surveillances et bilan HSE
+js/export_pdf_excel.js        Exports administratifs, chargement des projets
+js/datavis.js                 Statistiques, comparaison, sauvegarde automatique
+js/datavis_reports.js         Rapports synthèse PDF et PowerPoint
+js/exam_foundations.js        Profils d'examen, sauvegardes nommées
+js/v12_features.js            Secrétariat, pochettes, lots de copies, correcteurs
+js/dashboard.js               Tableau de bord, contrôles, jour J
+js/ui_extra.js                Salles spéciales
+js/oral/01…11-*.js            Module Oral DNB V2, découpé par étape (socle, élèves, jurys,
+                              glisser-déposer, grilles, secrétariat, résultats, convocations…)
+js/securite.js                Nettoyage avant affichage, effacement des données,
+                              libellés accessibles, menu mobile (chargé en dernier)
+js/vendor/                    Librairies locales (jsPDF, SheetJS, Chart.js, PptxGenJS, ExcelJS, Font Awesome)
+tests/                        Tests automatiques (npm test)
+scripts/build.js              Prépare dist/ : seuls index.html, style.css et js/ sont publiés
 ```
 
 Après une modification :
 
 ```bash
-npm test          # syntaxe des modules + cohérence minimale de l'interface
+npm test          # syntaxe, calculs du DNB, sécurité des données, fonctionnement hors ligne
+npm run build     # prépare dist/ (ce que GitHub Pages publie)
 git diff --check
 ```
 

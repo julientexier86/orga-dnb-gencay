@@ -119,7 +119,7 @@ function renderLabels() {
     let html = '';
     DB.config.labels.forEach(l => {
         html += `
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px; background:#faf9f6; padding:5px; border-radius:4px; border-left: 5px solid ${escapeHTML(l.color)}">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px; background:#f7f8ff; padding:5px; border-radius:4px; border-left: 5px solid ${escapeHTML(l.color)}">
             <div style="flex:1">
                 <strong>${escapeHTML(l.code)}</strong>
                 <span style="font-size:0.8em; color:#656d70; margin-left:10px;">${escapeHTML(l.name || '')}</span>
@@ -158,7 +158,7 @@ function toggleStudentLabel(studentId, code, btnElement) {
     // On modifie directement le style de l'élément cliqué (btnElement)
     if (btnElement) {
         btnElement.style.opacity = isActive ? "1" : "0.2";
-        btnElement.style.border = isActive ? `2px solid ${labelConfig.color}` : "1px solid #d8d4c8";
+        btnElement.style.border = isActive ? `2px solid ${labelConfig.color}` : "1px solid #c3c8ec";
         btnElement.style.fontWeight = isActive ? "bold" : "normal";
 
         // Petit effet de "scale" pour sentir le clic
@@ -250,7 +250,7 @@ window.renderAmenagements = function () {
             const isActive = (s.labels || []).includes(l.code);
             const style = isActive
                 ? `background:${escapeHTML(l.color)}; color:white; border:1px solid ${escapeHTML(l.color)};`
-                : `background:white; color:#d8d4c8; border:1px solid #ded9cc;`;
+                : `background:white; color:#c3c8ec; border:1px solid #d5d9f3;`;
 
             badges += `<span onclick="toggleStudentLabel(${jsArg(normalizeStudentId(s.id))}, ${jsArg(l.code)}, this)"
 	                       style="cursor:pointer; padding:2px 6px; border-radius:10px; font-size:0.7rem; margin-right:4px; user-select:none; ${style}">
@@ -261,7 +261,7 @@ window.renderAmenagements = function () {
         <tr>
             <td style="font-weight:600;">${escapeHTML(s.nom)} <span style="font-weight:normal; font-size:0.9em">${escapeHTML(s.prenom)}</span></td>
             <td style="text-align:center; font-size:0.85rem;">${escapeHTML(s.classe)}</td>
-            <td style="text-align:center; font-size:0.8rem; color:#1f3a5c;">${escapeHTML(s.mef || '-')}</td>
+            <td style="text-align:center; font-size:0.8rem; color:#161541;">${escapeHTML(s.mef || '-')}</td>
             <td>${badges}</td>
         </tr>`;
     });
@@ -289,7 +289,7 @@ function openAmenagOptions() {
         maxWidth: '600px', width: '90%', fontFamily: 'Helvetica, sans-serif'
     });
 
-    modal.innerHTML = `<h3 style="color:#1f3a5c; margin-top:0;">♿ Liste des Aménagements</h3>`;
+    modal.innerHTML = `<h3 style="color:#161541; margin-top:0;">♿ Liste des Aménagements</h3>`;
 
     const btnContainer = document.createElement('div');
     Object.assign(btnContainer.style, {
@@ -300,8 +300,8 @@ function openAmenagOptions() {
     function createCard(emoji, title, desc, color, action) {
         const card = document.createElement('div');
         Object.assign(card.style, {
-            flex: '1', padding: '20px', border: '2px solid #ece9e0', borderRadius: '10px',
-            cursor: 'pointer', transition: 'all 0.2s', backgroundColor: '#faf9f6'
+            flex: '1', padding: '20px', border: '2px solid #d5d9f3', borderRadius: '10px',
+            cursor: 'pointer', transition: 'all 0.2s', backgroundColor: '#f7f8ff'
         });
 
         card.innerHTML = `
@@ -311,7 +311,7 @@ function openAmenagOptions() {
         `;
 
         card.onmouseenter = () => { card.style.borderColor = color; card.style.backgroundColor = 'white'; card.style.transform = 'translateY(-3px)'; };
-        card.onmouseleave = () => { card.style.borderColor = '#ece9e0'; card.style.backgroundColor = '#faf9f6'; card.style.transform = 'translateY(0)'; };
+        card.onmouseleave = () => { card.style.borderColor = '#d5d9f3'; card.style.backgroundColor = '#f7f8ff'; card.style.transform = 'translateY(0)'; };
 
         card.onclick = () => {
             document.body.removeChild(overlay);
@@ -325,7 +325,7 @@ function openAmenagOptions() {
         "🔤",
         "Alphabétique",
         "Liste complète triée de A à Z (Avec salle)",
-        "#1f3a5c",
+        "#161541",
         () => exportAmenagPDF('alpha')
     );
 

@@ -20,7 +20,7 @@ window.renderStudents = function () {
                 <th style="width:50px; text-align:center">TT</th> 
                 <th style="width:50px">Act.</th> 
             </tr>
-            <tr style="background:#ece9e0;">
+            <tr style="background:#d5d9f3;">
                 <th><input type="text" class="filter-input" placeholder="Filtrer..." onkeyup="filterStudentsTable(0)"></th>
                 <th><input type="text" class="filter-input" placeholder="Filtrer..." onkeyup="filterStudentsTable(1)"></th>
                 <th></th>
@@ -36,7 +36,7 @@ window.renderStudents = function () {
     let tbodyHtml = '<tbody>';
 
     DB.students.forEach((s, i) => {
-        const codeDisplay = s.anonymat ? `<span style="font-family:courier; font-weight:bold; color:#7a5f22">${escapeHTML(s.anonymat)}</span>` : '<span style="color:#d8d4c8; font-size:0.8rem">--</span>';
+        const codeDisplay = s.anonymat ? `<span style="font-family:courier; font-weight:bold; color:#7a5f22">${escapeHTML(s.anonymat)}</span>` : '<span style="color:#c3c8ec; font-size:0.8rem">--</span>';
 
         let labelsHtml = "";
         if (s.labels && s.labels.length > 0) {
@@ -53,7 +53,7 @@ window.renderStudents = function () {
             <td>${escapeHTML(s.prenom)}</td>
             <td>${escapeHTML(s.sexe)}</td>
             <td><span class="badge bg-secondary" style="background:#6c757d; color:white;">${escapeHTML(s.classe)}</span></td>
-            <td style="color:#1f3a5c; font-size:0.9rem;">${escapeHTML(s.mef || "-")}</td> <td>${codeDisplay}</td>
+            <td style="color:#161541; font-size:0.9rem;">${escapeHTML(s.mef || "-")}</td> <td>${codeDisplay}</td>
             <td>${labelsHtml}</td> 
             <td style="text-align:center">
                 <input type="checkbox" ${s.tt ? 'checked' : ''} ${l ? 'disabled' : ''} onchange="toggleStudentTT(${i}, this.checked)">
@@ -155,10 +155,10 @@ window.renderTeachers = function () {
         // Sécurisation des valeurs
         const noHSE = t.noHSE ? 'checked' : '';
         // Si refus HSE, on grise légèrement la ligne, sinon blanc
-        const rowStyle = t.noHSE ? 'background-color: #ece9e0; color: #9aa0a2;' : '';
+        const rowStyle = t.noHSE ? 'background-color: #d5d9f3; color: #9aa0a2;' : '';
 
         // Style de la matière : Fond Sombre + Texte Blanc pour le contraste
-        const matStyle = "background-color: #1f3a5c; color: white; padding: 5px 8px; border-radius: 4px; font-weight: normal;";
+        const matStyle = "background-color: #161541; color: white; padding: 5px 8px; border-radius: 4px; font-weight: normal;";
 
         html += `
         <tr style="${rowStyle}">
@@ -314,7 +314,7 @@ function createRoomCard(name, list, roomData, isBuffer) {
     if (roomData.isAmen) badges += '<span class="badge badge-amen">Amén.</span>';
 
     const headerColor = isBuffer ? "background:#9a7a2e; color:white;" : "";
-    card.innerHTML = `<div class="dd-room-header" style="${headerColor}"><span>${name} ${badges}</span> <span>${list.length}/${isBuffer ? '∞' : roomData.capacite}</span></div>`;
+    card.innerHTML = `<div class="dd-room-header" style="${headerColor}"><span>${escapeHTML(name)} ${badges}</span> <span>${list.length}/${isBuffer ? '∞' : roomData.capacite}</span></div>`;
 
     let body = document.createElement('div'); body.className = 'dd-room-body';
     body.addEventListener('dragover', (e) => handleDragOver(e, body, list.length, roomData.capacite));
@@ -342,7 +342,7 @@ function createRoomCard(name, list, roomData, isBuffer) {
             });
         }
 
-        st.innerHTML = `<div><strong>${student.nom}</strong> ${student.prenom}</div><div style="text-align:right;">${stBadges}</div>`;
+        st.innerHTML = `<div><strong>${escapeHTML(student.nom)}</strong> ${escapeHTML(student.prenom)}</div><div style="text-align:right;">${stBadges}</div>`;
         st.addEventListener('dragstart', (e) => { draggedStudent = student; sourceRoomName = name; e.dataTransfer.effectAllowed = 'move'; });
         body.appendChild(st);
     });

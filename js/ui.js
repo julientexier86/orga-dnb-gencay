@@ -42,11 +42,6 @@ function nav(id, btn) {
         if(typeof renderAmenagements === 'function') renderAmenagements();
         if(typeof renderLabels === 'function') renderLabels();
     }
-    if (id === 'stage-orals') {
-        if(typeof renderStageConfigUI === 'function') renderStageConfigUI();
-        if(typeof renderJuriesList === 'function') renderJuriesList();
-        if(typeof renderStagePlanning === 'function') renderStagePlanning();
-    }
 
     // --- MODULE ORAL DNB V2.7 (DB.oralConfig) ---
     if (id === 'sec-oral-config') if(typeof refreshOralConfigUI === 'function') refreshOralConfigUI();
@@ -59,41 +54,6 @@ function nav(id, btn) {
     if (id === 'sec-oral-harmonisation') if(typeof renderOralHarmonisation === 'function') renderOralHarmonisation();
     if (id === 'sec-oral-dataviz') if(typeof renderOralDataViz === 'function') renderOralDataViz();
     // ---------------------------------------------
-}
-
-function navStage(subId, btn) {
-    try {
-        console.log("NavStage called with:", subId);
-
-        // 1. Visuel Onglets
-        const tabs = document.querySelectorAll('.stage-tab');
-        if (tabs) tabs.forEach(el => el.classList.remove('active'));
-        if (btn) btn.classList.add('active');
-
-        // 2. Visuel Sections
-        const sections = document.querySelectorAll('.stage-sub-section');
-        if (sections) sections.forEach(el => el.classList.remove('active'));
-
-        const target = document.getElementById('stage-' + subId);
-        if (target) {
-            target.classList.add('active');
-        } else {
-            console.error("Stage section not found: stage-" + subId);
-            return;
-        }
-
-        // 3. Refresh Data
-        if (!DB || !DB.stage) {
-            console.warn("DB.stage not ready yet.");
-            return;
-        }
-
-        if (subId === 'config') if(typeof renderStageConfigUI === 'function') renderStageConfigUI();
-        if (subId === 'juries') if(typeof renderJuriesList === 'function') renderJuriesList();
-        if (subId === 'planning') if(typeof renderStagePlanning === 'function') renderStagePlanning();
-    } catch (e) {
-        console.error("Error in navStage:", e);
-    }
 }
 
 function toggleSubmenu(id, btn) {

@@ -101,23 +101,7 @@ function asNumberOrNull(value) {
 
 function getScienceScore(student) {
     if (!student || !student.grades) return null;
-    const directScience = asNumberOrNull(student.grades.sci);
-    if (directScience !== null) return directScience;
-
-    const activeSciences = DB.config.scienceSubjects || ['SVT', 'PC', 'TECH'];
-    let sum = 0;
-    let count = 0;
-    const add = (enabledKey, gradeKey) => {
-        const value = asNumberOrNull(student.grades[gradeKey]);
-        if (activeSciences.includes(enabledKey) && value !== null) {
-            sum += value;
-            count++;
-        }
-    };
-    add('SVT', 'svt');
-    add('PC', 'pc');
-    add('TECH', 'tech');
-    return count > 0 ? sum / count : null;
+    return CalculsDNB.moyenneSciences(student.grades, DB.config.scienceSubjects);
 }
 
 function parseCsvLine(line) {
@@ -163,9 +147,9 @@ function getEmptyMentionCounts() {
 
 function getMentionDisplayData(mentions) {
     return [
-        { label: 'Félicitations du jury', short: 'Félicitations', count: mentions['Félicitations du jury'] || 0, color: '#1f3a5c', pdfColor: [44, 62, 80] },
+        { label: 'Félicitations du jury', short: 'Félicitations', count: mentions['Félicitations du jury'] || 0, color: '#161541', pdfColor: [44, 62, 80] },
         { label: 'Très Bien', short: 'TB', count: mentions['Très Bien'] || 0, color: '#6b4a72', pdfColor: [142, 68, 173] },
-        { label: 'Bien', short: 'B', count: mentions['Bien'] || 0, color: '#1f3a5c', pdfColor: [52, 152, 219] },
+        { label: 'Bien', short: 'B', count: mentions['Bien'] || 0, color: '#161541', pdfColor: [52, 152, 219] },
         { label: 'Assez Bien', short: 'AB', count: mentions['Assez Bien'] || 0, color: '#9a7a2e', pdfColor: [243, 156, 18] },
         { label: 'Admis', short: 'Admis', count: mentions['Admis'] || 0, color: '#2f6f5e', pdfColor: [39, 174, 96] },
         { label: 'Refusé', short: 'Refusé', count: mentions['Refusé'] || 0, color: '#9a4a2e', pdfColor: [231, 76, 60] }
@@ -441,44 +425,11 @@ function calculateMentions(students) {
             total++;
             return;
         }
-        const vn = (v) => { if (v == null || v === "") return null; const n = parseFloat(v); return isNaN(n) ? null : n; };
-
-        const moySci = getScienceScore(s);
-
-        // Écrits
-        let sumEcrit = 0, cEcrit = 0;
-        if (vn(s.grades.fr) !== null) { sumEcrit += vn(s.grades.fr); cEcrit++; }
-        if (vn(s.grades.math) !== null) { sumEcrit += vn(s.grades.math); cEcrit++; }
-        if (typeof getDetailHGEMC === 'function') {
-            const resHG = getDetailHGEMC(s);
-            if (resHG.average !== null && !isNaN(resHG.average)) { sumEcrit += resHG.average; cEcrit++; }
-        } else {
-            if (vn(s.grades.hg) !== null) { sumEcrit += vn(s.grades.hg); cEcrit++; }
-        }
-        if (moySci !== null) { sumEcrit += moySci; cEcrit++; }
-
-        // Épreuves (écrits + oral)
-        let sumEpr = sumEcrit, cEpr = cEcrit;
-        if (vn(s.grades.oral) !== null) { sumEpr += vn(s.grades.oral); cEpr++; }
-        const moyEpr = cEpr > 0 ? (sumEpr / cEpr) : 0;
-
-        // Note finale
-        const moyGen = vn(s.grades.genAvg) || 0;
-        let finalAvg = vn(s.grades.finalAvg) || 0;
-        if (finalAvg > 0) {
-            // La moyenne officielle est prioritaire quand elle existe.
-        } else if (moyGen > 0 && moyEpr > 0) finalAvg = (moyGen * 0.4) + (moyEpr * 0.6);
-        else if (moyEpr > 0) finalAvg = moyEpr;
-        else if (moyGen > 0) finalAvg = moyGen;
-        else return; // pas de notes du tout
-
+        // Calculs centralisés : js/calculs_dnb.js (testés par npm test)
+        const calc = CalculsDNB.calculerDNB(s.grades, CalculsDNB.optionsDepuisConfig(DB.config, { finaleOfficielle: true }));
+        if (!calc.aDesNotes) return; // pas de notes du tout
         total++;
-        if (finalAvg >= 18) mentions['Félicitations du jury']++;
-        else if (finalAvg >= 16) mentions['Très Bien']++;
-        else if (finalAvg >= 14) mentions['Bien']++;
-        else if (finalAvg >= 12) mentions['Assez Bien']++;
-        else if (finalAvg >= 10) mentions['Admis']++;
-        else mentions['Refusé']++;
+        mentions[calc.mention.label]++;
     });
 
     return { mentions, total };
@@ -492,23 +443,23 @@ function buildMentionsHtml(students) {
     const pct = (n) => total > 0 ? (n / total * 100).toFixed(1) : '0';
     const data = getMentionDisplayData(mentions);
 
-    let html = `<div style="margin-bottom:25px; padding:20px; background:#faf9f6; border-radius:12px; border:1px solid #ece9e0;">
-        <h4 style="margin:0 0 15px 0; color:#1f3a5c;">🏅 Répartition des Mentions (${total} élèves)</h4>
+    let html = `<div style="margin-bottom:25px; padding:20px; background:#f7f8ff; border-radius:12px; border:1px solid #d5d9f3;">
+        <h4 style="margin:0 0 15px 0; color:#161541;">🏅 Répartition des Mentions (${total} élèves)</h4>
         <div style="display:flex; gap:12px; flex-wrap:wrap; justify-content:center;">`;
 
     data.forEach(d => {
         const isRefuse = d.label === 'Refusé';
-        const borderStyle = isRefuse ? 'border:2px solid #9a4a2e;' : 'border:1px solid #ece9e0;';
+        const borderStyle = isRefuse ? 'border:2px solid #9a4a2e;' : 'border:1px solid #d5d9f3;';
         const bgStyle = isRefuse ? 'background:#fbf3ef;' : 'background:white;';
         html += `<div style="flex:1; min-width:120px; padding:15px; border-radius:10px; text-align:center; ${borderStyle} ${bgStyle}">
             <div style="font-size:2rem; font-weight:bold; color:${d.color};">${pct(d.count)}%</div>
-            <div style="font-size:0.85rem; font-weight:bold; color:${d.color};">${d.label}</div>
+            <div style="font-size:0.85rem; font-weight:bold; color:${d.color};">${escapeHTML(d.label)}</div>
             <div style="font-size:0.8rem; color:${isRefuse ? '#9a4a2e' : '#9aa0a2'}; font-weight:${isRefuse ? 'bold' : 'normal'};">${d.count} élève${d.count > 1 ? 's' : ''}</div>
         </div>`;
     });
 
     // Barre de progression
-    html += `</div><div style="margin-top:15px; height:24px; border-radius:12px; overflow:hidden; display:flex; background:#ece9e0;">`;
+    html += `</div><div style="margin-top:15px; height:24px; border-radius:12px; overflow:hidden; display:flex; background:#d5d9f3;">`;
     data.forEach(d => {
         const w = total > 0 ? (d.count / total * 100) : 0;
         if (w > 0) html += `<div style="width:${w}%; background:${d.color}; display:flex; align-items:center; justify-content:center; color:white; font-size:0.7rem; font-weight:bold;">${w >= 5 ? pct(d.count) + '%' : ''}</div>`;
@@ -612,7 +563,7 @@ function renderDatavisStats() {
                     </div>
                 </div>
                 <div style="display:${workspace === 'annual' ? 'none' : 'flex'}; gap:8px; align-items:center; flex-wrap:wrap;">
-                    <select id="datavisSourceSelect" onchange="DB.config.datavisSource=this.value; if(typeof autoSave==='function') autoSave(); renderDatavisStats();" style="padding:8px; border:1px solid #d8d4c8; border-radius:6px; font-weight:bold;">
+                    <select id="datavisSourceSelect" onchange="DB.config.datavisSource=this.value; if(typeof autoSave==='function') autoSave(); renderDatavisStats();" style="padding:8px; border:1px solid #c3c8ec; border-radius:6px; font-weight:bold;">
                         <option value="blank" ${getDatavisSource() === 'blank' ? 'selected' : ''}>DNB blanc</option>
                         <option value="official" ${getDatavisSource() === 'official' ? 'selected' : ''}>DNB officiel</option>
                     </select>
@@ -625,7 +576,7 @@ function renderDatavisStats() {
                     <button class="btn btn-primary" onclick="exportOfficialComparisonXLSX()" style="${hasOfficial ? '' : 'display:none;'}">🔁 Excel comparaison</button>
                 </div>
             </div>
-            <div style="margin:-8px 0 18px; padding:10px 12px; background:#faf9f6; border:1px solid #e3dfd3; border-radius:8px; color:#23282a;">
+            <div style="margin:-8px 0 18px; padding:10px 12px; background:#f7f8ff; border:1px solid #e3dfd3; border-radius:8px; color:#23282a;">
                 Jeu de données affiché : <strong>${getDatavisSourceLabel()}</strong> · ${dataStudents.length} élève(s)
                 ${hasOfficial ? ` · Résultats officiels importés : ${(DB.officialResults || []).length}` : ''}
             </div>
@@ -671,11 +622,11 @@ function renderDatavisStats() {
         const { mentions: cMentions, total: cTotal } = calculateMentions(classStudents);
         if (cTotal === 0) return;
         const pct = (n) => cTotal > 0 ? (n / cTotal * 100).toFixed(1) : '0';
-        viewChartsHtml += `<div style="margin-bottom:15px; padding:12px 18px; background:#faf9f6; border-radius:10px; border:1px solid #ece9e0;">
+        viewChartsHtml += `<div style="margin-bottom:15px; padding:12px 18px; background:#f7f8ff; border-radius:10px; border:1px solid #d5d9f3;">
             <b>${cls}</b> — ${cTotal} élèves :
-            <span style="color:#1f3a5c; font-weight:bold;">Félicitations ${pct(cMentions['Félicitations du jury'])}%</span> ·
+            <span style="color:#161541; font-weight:bold;">Félicitations ${pct(cMentions['Félicitations du jury'])}%</span> ·
             <span style="color:#6b4a72;">TB ${pct(cMentions['Très Bien'])}%</span> ·
-            <span style="color:#1f3a5c;">B ${pct(cMentions['Bien'])}%</span> ·
+            <span style="color:#161541;">B ${pct(cMentions['Bien'])}%</span> ·
             <span style="color:#9a7a2e;">AB ${pct(cMentions['Assez Bien'])}%</span> ·
             <span style="color:#2f6f5e;">Admis ${pct(cMentions['Admis'])}%</span> ·
             <span style="color:#9a4a2e; font-weight:bold;">Refusé ${cMentions['Refusé']} (${pct(cMentions['Refusé'])}%)</span>
@@ -731,7 +682,7 @@ function renderDatavisStats() {
         const stats = calculateStats(groupStudents);
         viewTableHtml += `
             <tr>
-                <td class="row-header" style="font-weight:bold;">${g.name}</td>
+                <td class="row-header" style="font-weight:bold;">${escapeHTML(g.name)}</td>
                 <td>${stats.total.min}</td><td style="font-weight:bold">${stats.total.moy}</td><td>${stats.total.max}</td><td>${stats.total.med}</td><td style="color:#656d70">${stats.total.ecart}</td>
                 <td>${stats.fr.min}</td><td style="font-weight:bold">${stats.fr.moy}</td><td>${stats.fr.max}</td><td>${stats.fr.med}</td><td style="color:#656d70">${stats.fr.ecart}</td>
                 <td>${stats.math.min}</td><td style="font-weight:bold">${stats.math.moy}</td><td>${stats.math.max}</td><td>${stats.math.med}</td><td style="color:#656d70">${stats.math.ecart}</td>
@@ -745,15 +696,15 @@ function renderDatavisStats() {
     // --- Tableau des mentions par groupe ---
     viewTableHtml += `
         <div style="margin-top:30px;">
-            <h4 style="color:#1f3a5c; margin-bottom:15px;">🏅 Répartition des Mentions par Groupe</h4>
+            <h4 style="color:#161541; margin-bottom:15px;">🏅 Répartition des Mentions par Groupe</h4>
             <div style="overflow-x:auto;">
                 <table class="table-striped">
                     <thead>
                         <tr>
                             <th>Groupe</th>
-                            <th style="text-align:center; background:#1f3a5c; color:white;">Félicitations</th>
+                            <th style="text-align:center; background:#161541; color:white;">Félicitations</th>
                             <th style="text-align:center; background:#6b4a72; color:white;">Très Bien</th>
-                            <th style="text-align:center; background:#1f3a5c; color:white;">Bien</th>
+                            <th style="text-align:center; background:#161541; color:white;">Bien</th>
                             <th style="text-align:center; background:#9a7a2e; color:white;">Assez Bien</th>
                             <th style="text-align:center; background:#2f6f5e; color:white;">Admis</th>
                             <th style="text-align:center; background:#9a4a2e; color:white;">Refusé</th>
@@ -771,7 +722,7 @@ function renderDatavisStats() {
         };
         viewTableHtml += `
             <tr>
-                <td style="font-weight:bold;">${g.name}</td>
+                <td style="font-weight:bold;">${escapeHTML(g.name)}</td>
                 ${mentionCell(gMentions['Félicitations du jury'], false)}
                 ${mentionCell(gMentions['Très Bien'], false)}
                 ${mentionCell(gMentions['Bien'], false)}
@@ -1632,6 +1583,7 @@ const SAVE_SLOTS = ['DNB_Manager_Current', 'DNB_Manager_Backup_1', 'DNB_Manager_
 let lastRotationTime = Date.now();
 
 function autoSave() {
+    if (window.__dnbWiping) return; // effacement en cours : ne rien réécrire
     if (typeof DB === 'undefined' || !DB) return;
 
     // 1. Sauvegarde slot CURRENT (safeSetItem gère un éventuel quota dépassé)
@@ -1677,7 +1629,7 @@ window.addEventListener('load', function () {
             btn.onclick = function () {
                 showConfirm("Attention : Cela va écraser les données actuelles par la sauvegarde automatique. Continuer ?", () => {
                     try {
-                        DB = JSON.parse(backup);
+                        DB = normalizeDB(JSON.parse(backup));
 
                         // A. Initialisation des défauts (Migration)
                         if (!DB.config.labels) DB.config.labels = JSON.parse(JSON.stringify(DEFAULT_LABELS));

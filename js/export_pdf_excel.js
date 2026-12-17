@@ -66,10 +66,8 @@ window.exportConvocationStudents = function (targetId = null) {
             const place = studentPlacement[student.id];
 
             // Check for oral assignment
-            let stageAssignment = null;
-            if (DB.stage && DB.stage.planning) {
-                stageAssignment = DB.stage.planning.find(p => p.studentId == student.id);
-            }
+            // Oral DNB V2 en priorité (js/oraux_liens.js), ancien module en secours
+            const stageAssignment = getStudentOralAssignment(student);
 
             // Skip if no written place AND no oral assignment
             if (!place && !stageAssignment) return;
@@ -147,12 +145,12 @@ window.exportConvocationStudents = function (targetId = null) {
 
             if (stageAssignment) {
                 let finalY = (place && doc.lastAutoTable && doc.lastAutoTable.finalY) ? doc.lastAutoTable.finalY + 10 : 80;
-                let jury = DB.stage.juries.find(j => j.id == stageAssignment.juryId);
-                let dateStage = DB.stage.config.date || "Date à définir";
+                let jury = stageAssignment.juryName ? { name: stageAssignment.juryName, room: stageAssignment.room } : null;
+                let dateStage = stageAssignment.date || "Date à définir";
 
                 // Formatage Date
                 const dObj = new Date(dateStage);
-                const dStr = dObj.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+                const dStr = isNaN(dObj) ? dateStage : dObj.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
 
                 doc.setFillColor(230, 230, 250); // Lavande léger
                 doc.setDrawColor(142, 68, 173); // Violet
@@ -167,7 +165,7 @@ window.exportConvocationStudents = function (targetId = null) {
                 doc.setTextColor(0);
                 doc.setFontSize(10);
                 doc.text(`Date : ${dStr}`, 20, finalY + 18);
-                doc.text(`Heure : ${stageAssignment.time}`, 80, finalY + 18);
+                doc.text(`Heure : ${stageAssignment.time}${stageAssignment.end ? ' - ' + stageAssignment.end : ''}`, 80, finalY + 18);
 
                 if (jury) {
                     doc.text(`Jury : ${jury.name}`, 120, finalY + 18);
@@ -233,19 +231,19 @@ window.exportConvocationStudents = function (targetId = null) {
     Object.assign(overlay.style, { position: 'fixed', top: '0', left: '0', width: '100%', height: '100%', backgroundColor: 'rgba(0,0,0,0.6)', zIndex: '9999', display: 'flex', justifyContent: 'center', alignItems: 'center' });
     const modal = document.createElement('div');
     Object.assign(modal.style, { backgroundColor: 'white', padding: '30px', borderRadius: '12px', boxShadow: '0 10px 25px rgba(0,0,0,0.2)', textAlign: 'center', maxWidth: '600px', width: '90%', fontFamily: 'Helvetica, sans-serif' });
-    modal.innerHTML = `<h3 style="color:#1f3a5c; margin-top:0;">🖨️ Imprimer les Convocations</h3>`;
+    modal.innerHTML = `<h3 style="color:#161541; margin-top:0;">🖨️ Imprimer les Convocations</h3>`;
     const btnContainer = document.createElement('div');
     Object.assign(btnContainer.style, { display: 'flex', gap: '20px', marginTop: '25px', justifyContent: 'center' });
 
     function createCard(emoji, title, desc, color, action) {
         const card = document.createElement('div');
-        Object.assign(card.style, { flex: '1', padding: '20px', border: '2px solid #ece9e0', borderRadius: '10px', cursor: 'pointer', transition: 'all 0.2s', backgroundColor: '#faf9f6' });
+        Object.assign(card.style, { flex: '1', padding: '20px', border: '2px solid #d5d9f3', borderRadius: '10px', cursor: 'pointer', transition: 'all 0.2s', backgroundColor: '#f7f8ff' });
         card.innerHTML = `<div style="font-size:40px; margin-bottom:10px;">${emoji}</div><div style="font-weight:bold; color:${color}; font-size:16px;">${title}</div><div style="font-size:12px; color:#656d70; margin-top:5px;">${desc}</div>`;
         card.onclick = () => { document.body.removeChild(overlay); action(); };
         return card;
     }
     const btnClass = createCard("🏫", "Par Classe", "Trié par classe puis par nom", "#2f6f5e", () => generatePDF('class'));
-    const btnAlpha = createCard("🌍", "Alphabétique", "Trié de A à Z", "#1f3a5c", () => generatePDF('alpha'));
+    const btnAlpha = createCard("🌍", "Alphabétique", "Trié de A à Z", "#161541", () => generatePDF('alpha'));
     btnContainer.append(btnClass, btnAlpha); modal.appendChild(btnContainer);
 
     const btnCancel = document.createElement('div');
@@ -427,7 +425,7 @@ function exportAnonymityList() {
     // 3. Titre
     const title = document.createElement('h3');
     title.innerText = "📄 Choisir le format de la liste";
-    title.style.color = '#1f3a5c';
+    title.style.color = '#161541';
     title.style.marginTop = '0';
     modal.appendChild(title);
 
@@ -436,11 +434,11 @@ function exportAnonymityList() {
         const card = document.createElement('div');
         card.style.flex = '1';
         card.style.padding = '20px';
-        card.style.border = '2px solid #ece9e0';
+        card.style.border = '2px solid #d5d9f3';
         card.style.borderRadius = '10px';
         card.style.cursor = 'pointer';
         card.style.transition = 'all 0.2s';
-        card.style.backgroundColor = '#faf9f6';
+        card.style.backgroundColor = '#f7f8ff';
 
         card.innerHTML = `
                 <div style="font-size:40px; margin-bottom:10px;">${emoji}</div>
@@ -450,7 +448,7 @@ function exportAnonymityList() {
 
         // Effet Hover
         card.onmouseenter = () => { card.style.borderColor = color; card.style.backgroundColor = 'white'; card.style.transform = 'translateY(-3px)'; card.style.boxShadow = '0 5px 15px rgba(0,0,0,0.1)'; };
-        card.onmouseleave = () => { card.style.borderColor = '#ece9e0'; card.style.backgroundColor = '#faf9f6'; card.style.transform = 'translateY(0)'; card.style.boxShadow = 'none'; };
+        card.onmouseleave = () => { card.style.borderColor = '#d5d9f3'; card.style.backgroundColor = '#f7f8ff'; card.style.transform = 'translateY(0)'; card.style.boxShadow = 'none'; };
 
         card.onclick = () => {
             document.body.removeChild(overlay); // Fermer la pop-up
@@ -548,7 +546,7 @@ function exportAnonymityList() {
     btnContainer2.style.marginTop = '15px';
     btnContainer2.style.justifyContent = 'center';
 
-    const btnGlobal = createOptionCard("🌍", "Alpha (PDF)", "Toute l'école de A à Z", "#1f3a5c", actionGlobal);
+    const btnGlobal = createOptionCard("🌍", "Alpha (PDF)", "Toute l'école de A à Z", "#161541", actionGlobal);
     const btnClass = createOptionCard("📚", "Par Classe (PDF)", "Trié par classe (1 page/classe)", "#2f6f5e", actionClass);
 
     const btnGlobalXLSX = createOptionCard("🌍", "Alpha (Excel)", "Toute l'école de A à Z", "#6b4a72", actionGlobalXLSX);
@@ -609,9 +607,9 @@ function openLabelConfig(type) {
 
     // --- STYLES CSS POUR LES BRIQUES ---
     // Style inactif (gris)
-    const sBrick = "flex:1; padding:15px 10px; border:2px solid #e3dfd3; background:#faf9f6; border-radius:8px; cursor:pointer; text-align:center; transition:all 0.2s ease; color:#656d70;";
+    const sBrick = "flex:1; padding:15px 10px; border:2px solid #e3dfd3; background:#f7f8ff; border-radius:8px; cursor:pointer; text-align:center; transition:all 0.2s ease; color:#656d70;";
     // Style actif (bleu, en relief)
-    const sBrickActive = "flex:1; padding:15px 10px; border:2px solid #1f3a5c; background:#eef2f0; border-radius:8px; cursor:pointer; text-align:center; transition:all 0.2s ease; color:#1f3a5c; font-weight:bold; box-shadow:0 4px 8px rgba(52, 152, 219, 0.2); transform:translateY(-2px);";
+    const sBrickActive = "flex:1; padding:15px 10px; border:2px solid #161541; background:#eef0ff; border-radius:8px; cursor:pointer; text-align:center; transition:all 0.2s ease; color:#161541; font-weight:bold; box-shadow:0 4px 8px rgba(52, 152, 219, 0.2); transform:translateY(-2px);";
 
     // --- CONSTRUCTION DU HTML DE LA MODALE ---
     const overlay = document.createElement('div');
@@ -622,10 +620,10 @@ function openLabelConfig(type) {
     modal.style.cssText = "background:white; border-radius:12px; width:420px; font-family:'Segoe UI', sans-serif; box-shadow:0 15px 40px rgba(0,0,0,0.3); overflow:hidden; display:flex; flex-direction:column; max-height:95vh;";
 
     let contentHtml = `
-        <div style="background:#1f3a5c; color:white; padding:15px; text-align:center;">
+        <div style="background:#161541; color:white; padding:15px; text-align:center;">
             <h3 style="margin:0; font-size:1.2rem;">${title}</h3>
         </div>
-        <div style="padding:20px; overflow-y:auto; background:#f3f1ea;">
+        <div style="padding:20px; overflow-y:auto; background:#eef0ff;">
     `;
 
     if (!isTable) {
@@ -645,8 +643,8 @@ function openLabelConfig(type) {
                 </div>
             </div>
 
-            <div id="section-group" style="margin-bottom:20px; display:none; padding-left:15px; border-left:3px solid #1f3a5c; animation:fadeIn 0.3s;">
-                <label style="font-weight:bold; color:#1f3a5c; display:block; margin-bottom:10px;">↳ Option de Regroupement :</label>
+            <div id="section-group" style="margin-bottom:20px; display:none; padding-left:15px; border-left:3px solid #161541; animation:fadeIn 0.3s;">
+                <label style="font-weight:bold; color:#161541; display:block; margin-bottom:10px;">↳ Option de Regroupement :</label>
                 <div style="display:flex; gap:10px;">
                     <div id="brick-group-student" style="${sBrickActive}">
                         <div style="font-size:1.2rem;">👨‍🎓</div>
@@ -683,11 +681,11 @@ function openLabelConfig(type) {
         <div style="background:white; padding:15px; border-radius:8px; border:1px solid #e3dfd3; display:flex; justify-content:space-between; align-items:center;">
             <div><span style="font-weight:bold; color:#4b5254;">📏 Grille (A4)</span></div>
             <div style="display:flex; gap:10px;">
-                <div style="text-align:center;"><small>Colonnes</small><br><input type="number" id="lblCols" value="${defCols}" min="1" max="5" style="width:45px; text-align:center; padding:5px; border:1px solid #d8d4c8; border-radius:4px;"></div>
-                <div style="text-align:center;"><small>Lignes</small><br><input type="number" id="lblRows" value="${defRows}" min="1" max="20" style="width:45px; text-align:center; padding:5px; border:1px solid #d8d4c8; border-radius:4px;"></div>
+                <div style="text-align:center;"><small>Colonnes</small><br><input type="number" id="lblCols" value="${defCols}" min="1" max="5" style="width:45px; text-align:center; padding:5px; border:1px solid #c3c8ec; border-radius:4px;"></div>
+                <div style="text-align:center;"><small>Lignes</small><br><input type="number" id="lblRows" value="${defRows}" min="1" max="20" style="width:45px; text-align:center; padding:5px; border:1px solid #c3c8ec; border-radius:4px;"></div>
             </div>
         </div>
-        </div> <div style="padding:15px; background:white; border-top:1px solid #ece9e0; display:flex; gap:10px;">
+        </div> <div style="padding:15px; background:white; border-top:1px solid #d5d9f3; display:flex; gap:10px;">
             <button id="btnCan" class="btn btn-secondary" style="flex:1; padding:10px;">Annuler</button>
             <button id="btnGen" class="btn btn-success" style="flex:2; padding:10px; font-size:1.1rem; font-weight:bold;">🖨️ Générer PDF</button>
         </div>
@@ -954,7 +952,7 @@ function loadGlobalData() {
     const r = new FileReader();
     r.onload = e => {
         try {
-            DB = JSON.parse(e.target.result);
+            DB = normalizeDB(JSON.parse(e.target.result));
 
             // --- DATA REPAIR (Legacy Support) ---
             // Assign IDs to Teachers & Rooms if missing (Legacy files usually rely on index/name)
@@ -1079,7 +1077,6 @@ function loadGlobalData() {
             if (!DB.config.schoolName) DB.config.schoolName = "";
 
             // REFRESH FULL UI
-            renderStageConfigUI(); // Force refresh of Stage Config specifically
 
             // 1. ON FORCE LE VERROUILLAGE
             DB.uiState = DB.uiState || {};
@@ -1142,10 +1139,15 @@ function loadGlobalData() {
 async function exportAnonymousGradeSheet() {
     if (!DB.students || DB.students.length === 0) return showToast("❌ Aucun élève dans la base.", 'error');
     if (typeof ExcelJS === 'undefined') {
+        // ExcelJS est vendorisé (js/vendor/) : chargé à la demande, sans réseau.
         const script = document.createElement('script');
-        script.src = 'https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.3.0/exceljs.min.js';
-        document.head.appendChild(script);
-        await new Promise(resolve => script.onload = resolve);
+        script.src = 'js/vendor/exceljs.min.js';
+        const loaded = await new Promise(resolve => {
+            script.onload = () => resolve(true);
+            script.onerror = () => resolve(false);
+            document.head.appendChild(script);
+        });
+        if (!loaded || typeof ExcelJS === 'undefined') return showToast("❌ Impossible de charger le module Excel (js/vendor/exceljs.min.js).", 'error');
     }
     const workbook = new ExcelJS.Workbook();
     let subjects = ["Français", "Mathématiques", "HG", "EMC"];

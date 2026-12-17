@@ -10,17 +10,17 @@ window.openLabelConfig = function() {
         style.innerHTML = `
             .lbl-modal-overlay { position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.6); z-index:9999; display:flex; justify-content:center; align-items:center; backdrop-filter:blur(3px); }
             .lbl-modal { background:white; border-radius:12px; width:900px; max-height:95vh; display:flex; flex-direction:column; font-family:'Segoe UI', sans-serif; box-shadow:0 20px 50px rgba(0,0,0,0.3); overflow:hidden; }
-            .lbl-header { background:#1f3a5c; color:white; padding:15px; text-align:center; }
+            .lbl-header { background:#161541; color:white; padding:15px; text-align:center; }
             .lbl-body { display:flex; flex:1; overflow:hidden; }
-            .lbl-sidebar { width:280px; background:#faf9f6; border-right:1px solid #ded9cc; padding:15px; display:flex; flex-direction:column; gap:10px; overflow-y:auto; }
+            .lbl-sidebar { width:280px; background:#f7f8ff; border-right:1px solid #d5d9f3; padding:15px; display:flex; flex-direction:column; gap:10px; overflow-y:auto; }
             .lbl-content { flex:1; padding:20px; overflow-y:auto; background:white; }
-            .mode-tile { padding:10px; border:2px solid #ded9cc; border-radius:8px; cursor:pointer; text-align:center; transition:all 0.2s; background:white; margin-bottom:5px; }
-            .mode-tile:hover { border-color:#c9c4b6; background:#faf9f6; }
-            .mode-tile.active { border-color:#1f3a5c; background:#eef2f0; box-shadow:0 0 0 2px rgba(52,152,219,0.2); }
-            .mode-tile h4 { margin:0 0 2px 0; color:#1f3a5c; font-size:0.95rem; }
+            .mode-tile { padding:10px; border:2px solid #d5d9f3; border-radius:8px; cursor:pointer; text-align:center; transition:all 0.2s; background:white; margin-bottom:5px; }
+            .mode-tile:hover { border-color:#c9c4b6; background:#f7f8ff; }
+            .mode-tile.active { border-color:#161541; background:#eef0ff; box-shadow:0 0 0 2px rgba(52,152,219,0.2); }
+            .mode-tile h4 { margin:0 0 2px 0; color:#161541; font-size:0.95rem; }
             .mode-tile p { margin:0; font-size:0.75rem; color:#656d70; }
-            .sort-opt { display:flex; align-items:center; gap:10px; padding:8px; border:1px solid #ece9e0; border-radius:6px; cursor:pointer; margin-bottom:5px; font-size:0.9rem; }
-            .sort-opt:hover { background:#faf9f6; }
+            .sort-opt { display:flex; align-items:center; gap:10px; padding:8px; border:1px solid #d5d9f3; border-radius:6px; cursor:pointer; margin-bottom:5px; font-size:0.9rem; }
+            .sort-opt:hover { background:#f7f8ff; }
             .sort-opt.selected { background:#eef3f0; border-color:#2f6f5e; color:#2f6f5e; font-weight:bold; }
             .zone-config { border:1px dashed #bbb; padding:15px; border-radius:8px; margin-bottom:15px; position:relative; }
             .zone-title { position:absolute; top:-10px; left:15px; background:white; padding:0 5px; font-weight:bold; color:#656d70; font-size:0.8rem; }
@@ -54,12 +54,12 @@ window.openLabelConfig = function() {
                 <div class="mode-tile" id="tile-custom" onclick="uiSetMode('CUSTOM')">
                     <div style="font-size:1.2rem">🎨</div><h4>Personnalisé</h4><p>Mise en page libre</p>
                 </div>
-                <hr style="width:100%; border:0; border-top:1px solid #ded9cc; margin:10px 0;">
+                <hr style="width:100%; border:0; border-top:1px solid #d5d9f3; margin:10px 0;">
                 <label style="font-weight:bold; color:#23282a; font-size:0.9rem;">2. Ordre de tri</label>
                 <div class="sort-opt selected" id="sort-room" onclick="uiSetSort('room')"><span>🏫</span> Par Salle</div>
                 <div class="sort-opt" id="sort-class" onclick="uiSetSort('class')"><span>🎓</span> Par Classe</div>
                 <div class="sort-opt" id="sort-alpha" onclick="uiSetSort('alpha')"><span>🔤</span> Alphabétique</div>
-                <hr style="width:100%; border:0; border-top:1px solid #ded9cc; margin:10px 0;">
+                <hr style="width:100%; border:0; border-top:1px solid #d5d9f3; margin:10px 0;">
                 <label style="font-weight:bold; color:#23282a; font-size:0.9rem;">3. Regroupement</label>
                 <div class="mode-tile active" id="grp-student" onclick="uiSetGroup('student')">
                     <h4>👤 Par Élève</h4><p>Toutes les matières de l'élève à la suite.</p>
@@ -70,7 +70,7 @@ window.openLabelConfig = function() {
             </div>
             <div class="lbl-content" id="config-panel"></div>
         </div>
-        <div style="padding:15px; background:#f3f1ea; text-align:right; border-top:1px solid #ded9cc; display:flex; justify-content:flex-end; gap:10px;">
+        <div style="padding:15px; background:#eef0ff; text-align:right; border-top:1px solid #d5d9f3; display:flex; justify-content:flex-end; gap:10px;">
             <button class="btn-action btn-cancel" id="btn-close">Annuler</button>
             <button class="btn-action btn-print" id="btn-generate">Lancer l'impression PDF 🖨️</button>
         </div>`;
@@ -105,7 +105,7 @@ window.openLabelConfig = function() {
         let html = `<div class="field-grid">`;
         fields.forEach(f => {
             const isChecked = state.custom[zone].includes(f.id) ? 'checked' : '';
-            html += `<label class="field-check"><input type="checkbox" ${isChecked} onchange="uiToggleField('${zone}', '${f.id}')"> ${f.label}</label>`;
+            html += `<label class="field-check"><input type="checkbox" ${isChecked} onchange="uiToggleField('${zone}', '${f.id}')"> ${escapeHTML(f.label)}</label>`;
         });
         html += `</div>`;
         return html;
@@ -116,7 +116,7 @@ window.openLabelConfig = function() {
         if (state.mode === 'DNB') {
             p.innerHTML = `<div style="text-align:center; color:#656d70; margin-top:50px;">
                 <h3>Configuration DNB</h3><p>Standardisé : Anonymat + Salle (Gauche) / Identité (Droite)</p>
-                <div style="margin-top:20px; font-size:0.9rem; background:#ece9e0; padding:10px; border-radius:5px; display:inline-block;">Trait de coupe vertical inclus</div>
+                <div style="margin-top:20px; font-size:0.9rem; background:#d5d9f3; padding:10px; border-radius:5px; display:inline-block;">Trait de coupe vertical inclus</div>
             </div>`;
         } else {
             p.innerHTML = `<h3 style="margin-top:0;">⚙️ Personnalisation</h3>
@@ -311,8 +311,8 @@ window.renderExamTable = function() {
         row.innerHTML = `
         <td>
             <div style="display:flex; gap:5px; margin-bottom:4px;">
-                <input type="text" value="${e.name}"
-                       style="font-weight:bold; width:100%; border:1px solid #d8d4c8; padding:4px;"
+                <input type="text" value="${escapeHTML(e.name)}"
+                       style="font-weight:bold; width:100%; border:1px solid #c3c8ec; padding:4px;"
                        onchange="updateExam(${i},'name',this.value)">
                 <button class="btn btn-danger btn-sm" onclick="removeExam(${i})"
                         style="padding:2px 8px; font-size:1rem;" title="Supprimer">🗑️</button>
@@ -329,7 +329,7 @@ window.renderExamTable = function() {
     });
 
     const addRow = document.createElement('tr');
-    addRow.innerHTML = `<td colspan="6" style="text-align:center; background-color:#faf9f6; padding:10px;">
+    addRow.innerHTML = `<td colspan="6" style="text-align:center; background-color:#f7f8ff; padding:10px;">
         <button class="btn btn-success" onclick="addExam()" style="border-style:dashed;">➕ Ajouter une épreuve</button>
     </td>`;
     tbody.appendChild(addRow);
