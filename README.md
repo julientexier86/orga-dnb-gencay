@@ -47,6 +47,7 @@ Puis ouvrir <http://localhost:8765>.
 | ⚙️ **Configuration** | Établissement, session, logo, direction, profils d'épreuves séparés par type d'examen |
 | 👨‍🎓 **Données** | Import élèves, professeurs, salles ; aménagements (tiers-temps, AESH, salles dédiées) |
 | 🧩 **Répartition** | Assistant automatique + glisser-déposer, verrouillage, listes d'émargement |
+| 👥 **Équipe** | Rétroplanning calculé depuis la date des épreuves (tâches, responsables, retards, encart « cette semaine » au tableau de bord, export agenda .ics avec rappel la veille, PDF à afficher) ; équité des surveillances (cible au prorata de la quotité, exemptions, indice, propositions de rééquilibrage sans conflit, export PDF/Excel) |
 | 🎤 **Oraux DNB** | Candidats, jurys, répartition, grilles d'évaluation, procès-verbal, harmonisation, DataViz (l'ancien module « Oraux (Ancien) » a été retiré ; ses données restent lues pour les anciens projets) |
 | 📅 **Planning** | Surveillances automatiques ou manuelles, import EDT (cours annulés/maintenus), statuts 🟢 Dû / 🔴 Maintenu / ⚪ HSE, **bilan des heures par enseignant** |
 | ✉️ **Convocations** | Élèves, professeurs (oral + surveillances ou surveillances seules), AESH individuelles |
@@ -109,6 +110,8 @@ js/globals.js                 Base de données locale, sécurité des données (
 js/calculs_dnb.js             Calculs du DNB : moyennes, sciences, HG/EMC, 40/60, mentions (testés)
 js/oraux_liens.js             Lien entre l'oral V2 et les convocations écrit + oral / surveillances + oral
 js/anonymat.js                Codes d'anonymat uniques et aléatoires (testés)
+js/organisation_core.js       Rétroplanning, équité des surveillances, agenda .ics (testés)
+js/organisation.js            Écran « Équipe » et encart du tableau de bord
 js/fenetres.js                Fenêtres accessibles : formulaires d'édition, choix multiples
 js/ui.js                      Navigation et rafraîchissements
 js/config.js                  Configuration établissement et examens

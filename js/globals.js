@@ -47,6 +47,7 @@ var DB = {
         planning: [] // { juryId, time, studentId }
     },
     oralConfig: null, // MODULE ORAL V2.7 — initialisé par setupOralDatabase() au chargement de oral_dnb.js
+    organisation: { taches: {}, personnalisees: [] }, // Équipe : suivi du rétroplanning (js/organisation.js)
     uiState: { locked: { students: false, rooms: false, teachers: false, distrib: false, grades: false, simul: false } },
     exams: [
         { name: "Français (Grammaire)", date: "2026-04-16", time: "09:00", timeTT: "09:00", durStd: 90, durTT: 120 },

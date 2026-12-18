@@ -221,3 +221,54 @@ test('exports Excel, PDF, Excel anonyme et PowerPoint fonctionnent', async () =>
     assert.deepEqual(erreurs, []);
     await ctx.close();
 });
+
+test('équipe : rétroplanning, agenda .ics, rééquilibrage sans conflit, encart du tableau de bord', async () => {
+    const { ctx, page, erreurs } = await ouvrir();
+    await page.evaluate(() => {
+        DB.exams.forEach((e, i) => { e.date = i < 3 ? '2027-01-12' : '2027-01-13'; });
+        for (let i = 0; i < 120; i++) DB.students.push({ id: 'S' + i, nom: 'N' + i, prenom: 'P', classe: '3A', sexe: 'F' });
+        for (let i = 0; i < 5; i++) DB.rooms.push({ id: 'R' + i, nom: 'Salle ' + (10 + i), capacite: 24 });
+        DB.distribution = {}; DB.rooms.forEach((r, i) => { DB.distribution[r.nom] = DB.students.slice(i * 24, (i + 1) * 24); });
+        ['MARTIN', 'DURAND', 'PETIT', 'MOREAU', 'LEROY', 'ROUX', 'FAURE', 'BLANC'].forEach((n, i) => DB.teachers.push({ id: 'T' + i, civ: 'M.', nom: n, prenom: 'A' }));
+        DB.teachers[7].noHSE = true;
+        DB.planning = {};
+        DB.exams.forEach((e, ei) => DB.rooms.forEach((r, ri) => { const k = `${ei}_${r.nom}_std_0_0`; if (getPlanningDuty(k)) DB.planning[k] = window.getTeacherPlanningName(DB.teachers[ri]); }));
+    });
+    await page.click('#btnEquipe');
+    assert.ok(await page.locator('.org-tache').count() >= 15);
+    // cocher une tâche : mémorisé dans le projet
+    const id = await page.locator('.org-tache input[type=checkbox]:not([disabled])').first().getAttribute('data-id');
+    await page.locator(`#org-t-${id}`).check();
+    assert.equal(await page.evaluate(i => DB.organisation.taches[i].fait, id), true);
+    // agenda
+    const dl = page.waitForEvent('download');
+    await page.click('[data-org=ics]');
+    const chemin = await (await dl).path();
+    const ics = fs.readFileSync(chemin, 'utf8');
+    assert.match(ics, /BEGIN:VCALENDAR/);
+    assert.ok((ics.match(/BEGIN:VEVENT/g) || []).length >= 10);
+    // équité
+    await page.click('[data-org=onglet][data-o=equite]');
+    const avant = Number(await page.locator('.org-compteur strong').first().textContent());
+    await page.click('[data-org=proposer]');
+    assert.ok(await page.locator('.org-suggestions li').count() > 0);
+    await page.click('[data-org=tout-appliquer]');
+    const apres = Number(await page.locator('.org-compteur strong').first().textContent());
+    assert.ok(apres > avant, `${avant} → ${apres}`);
+    const r = await page.evaluate(() => {
+        const occ = {}; let conflits = 0;
+        Object.entries(DB.planning).forEach(([k, n]) => {
+            const d = getPlanningDuty(k); if (!d) return;
+            (occ[n] = occ[n] || []).forEach(x => { if (x.date === d.exam.date && toMin(x.s) < toMin(d.slot.end) && toMin(d.slot.start) < toMin(x.e)) conflits++; });
+            occ[n].push({ date: d.exam.date, s: d.slot.start, e: d.slot.end });
+        });
+        return { conflits, blanc: Object.values(DB.planning).filter(n => /BLANC/.test(n)).length };
+    });
+    assert.equal(r.conflits, 0, 'aucun professeur sur deux salles en même temps');
+    assert.equal(r.blanc, 0, 'refus d\'HSE respecté');
+    // encart du tableau de bord
+    await page.click('#btnDashboard');
+    assert.equal(await page.locator('#org-widget').count(), 1);
+    assert.deepEqual(erreurs, []);
+    await ctx.close();
+});

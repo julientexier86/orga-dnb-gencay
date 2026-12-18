@@ -3,6 +3,8 @@
 Calendrier d'utilisation détaillé d'Orga Exam Gençay, de la rentrée à la publication des résultats.
 Chaque période indique les modules à ouvrir (chemin dans le menu latéral), les actions à mener, les documents à produire et les points de vigilance.
 
+> **Écran Équipe** : ce calendrier existe aussi en version vivante. Dès que les dates d'épreuves sont saisies, **Équipe → Rétroplanning** calcule les échéances de chaque tâche, affiche les retards, permet d'attribuer un responsable et d'exporter les rappels dans l'agenda de chacun (.ics). **Équipe → Équité des surveillances** vérifie la répartition des surveillances au prorata des quotités et propose des transferts.
+
 > Règle transversale : **Sauvegarder Projet** avant chaque étape importante (import, reset de répartition, planning automatique, impression finale) et conserver une copie du fichier hors du navigateur. Le **Tableau de bord** affiche en permanence la checklist et les contrôles de cohérence.
 
 ---

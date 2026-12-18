@@ -39,6 +39,7 @@
             </div>
             <button class="menu-item active" id="btnDashboard" onclick="nav('dashboard', this)"><i class="fas fa-gauge-high"></i>
                 Tableau de bord</button>
+            <button class="menu-item" id="btnEquipe" onclick="nav('equipe', this)"><i class="fas fa-people-group"></i> Équipe</button>
             <button class="menu-item" id="btnConfig" onclick="nav('config', this)"><i class="fas fa-cog"></i>
                 Configuration</button>
             <button class="menu-item" id="btnData" onclick="toggleSubmenu('dataMenu', this)"><i
@@ -141,6 +142,9 @@
         </div>
 
         <div class="content">
+            <!-- ORGANISATION DE L'ÉQUIPE : rétroplanning et équité (js/organisation.js) -->
+            <div id="equipe" class="section"></div>
+
             <div id="dashboard" class="section active">
                 <div class="card">
                     <div style="display:flex; justify-content:space-between; align-items:center; gap:15px; flex-wrap:wrap;">
@@ -2601,6 +2605,7 @@ En cas de difficulté, prévenir immédiatement le secrétariat d'examen.</texta
     <script src="js/globals.js"></script>
     <script src="js/calculs_dnb.js"></script>
     <script src="js/anonymat.js"></script>
+    <script src="js/organisation_core.js"></script>
     <script src="js/fenetres.js"></script>
     <script src="js/oraux_liens.js"></script>
     <script src="js/ui.js"></script>
@@ -2734,6 +2739,7 @@ En cas de difficulté, prévenir immédiatement le secrétariat d'examen.</texta
     <script src="js/oral/09-convocations-pochettes.js"></script>
     <script src="js/oral/10-imports-utilitaires.js"></script>
     <script src="js/oral/11-convocations-simples-emargement.js"></script>
+    <script src="js/organisation.js"></script>
     <script src="js/securite.js"></script>
 
 </body>
