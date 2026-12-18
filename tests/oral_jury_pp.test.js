@@ -173,3 +173,14 @@ test('après répartition, une heure fermée faute de second membre reste à pou
     assert.equal(r.aPourvoir, 1);
     assert.equal(r.jurys['3A'].find(t => J.minutesEnHeure(t.debut) === '11:30').sansPassage, true);
 });
+
+test('un professeur d\'un jury complémentaire n\'est ni second membre ni proposé pendant ses heures', () => {
+    const { cours } = J.lireCoursDuJour(LIGNES, { dateOral: '2027-05-20' });
+    const occupes = [{ id: 3, nom: 'Mme LEROY Anne', debut: h('08:30'), fin: h('12:30'), motif: 'Mme LEROY Anne siège dans le jury complémentaire C1' }];
+    const r = J.calculerRotation({ classes: [{ classe: '3A', pp: PROFS[0] }, { classe: '3B', pp: PROFS[1] }], cours, profs: PROFS, debut: h('08:30'), fin: h('12:30'), occupes });
+    const a830 = r.jurys['3A'][0];
+    assert.equal(a830.membre, null);
+    assert.match(a830.motif, /jury complémentaire C1/);
+    const dispo = J.profsDisponibles({ profs: PROFS, cours, classesOral: ['3A', '3B'], rotation: r, pps: [PROFS[0], PROFS[1]], debut: h('11:30'), fin: h('12:30'), occupes });
+    assert.ok(!dispo.some(d => d.id === 3));
+});

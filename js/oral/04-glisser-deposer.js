@@ -40,7 +40,8 @@ window.exportOralPlannings = function() {
         pageCount++;
 
         // --- A. EN-TÊTE COMMUN ---
-        const modeClasse = typeof oralModeClasse === 'function' && oralModeClasse();
+        // Jury de classe : président PP + second membre qui change ; jury complémentaire : membres fixes.
+        const modeClasse = typeof oralModeClasse === 'function' && oralModeClasse() && !jppEstComplementaire(juryName);
         const juryTeachers = DB.oralConfig.teachers.filter(t => t.jury === juryName).map(t => t.nom).join(', ');
         const libelleJury = /^jury\b/i.test(String(juryName)) ? juryName : 'Jury ' + juryName;
         const yTitre = PDF_CHARTE.enTete(doc, {

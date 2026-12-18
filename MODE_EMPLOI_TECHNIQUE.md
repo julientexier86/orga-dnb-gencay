@@ -174,10 +174,25 @@ Les cours d'un autre jour que la **date de l'oral** (Configuration de l'oral) so
 - Le second membre d'un passage est celui de l'heure où **commence** le passage : un passage commencé à 9 h 50 se termine avec le membre de 9 h, et le suivant arrive pour 10 h.
 - Si un groupe de langue réunit deux professeurs, le premier est retenu et la tranche est signalée.
 
+### Jurys complémentaires (élèves restants)
+
+Quand le jury d'une classe est plein, l'étape 4 de l'onglet permet d'**ajouter un jury complémentaire** : président, second membre, salle et horaires, fixes sur toute la plage.
+
+- La répartition place d'abord chaque élève devant le jury de sa classe. Seuls ceux qui n'y trouvent plus de place vont au jury complémentaire, quelle que soit leur classe. Le nombre d'élèves encore sans place est affiché.
+- Un professeur principal ne peut pas en faire partie.
+- Les professeurs proposés sont rangés en deux groupes :
+  - **libres sur toute la plage** ;
+  - **déjà pris sur une partie de la plage**, avec l'engagement en clair : « 2e membre 3A 09:30 », « cours 5C 08:30 ».
+- Prendre un second membre d'une classe ferme ses heures dans ce jury de classe : il vaut mieux choisir des professeurs libres.
+- Un membre de jury complémentaire n'est plus proposé comme second membre ailleurs pendant ses heures.
+- Chaque modification relance la répartition.
+- Ses membres reçoivent la convocation des membres de jury. Le jury figure en bas du tableau des rotations.
+
 ### Capacité
 
 Un seul jury par classe limite le nombre de passages. Avec 15 min de passage et 5 min d'harmonisation, un jury fait passer 3 candidats par heure : 21 entre 8 h 30 et 16 h 30 avec une heure de pause. L'onglet affiche « candidats / possibles » pour chaque classe. S'il manque de la place, plusieurs leviers existent :
 
+- ajouter un jury complémentaire (voir ci-dessus) ;
 - raccourcir les durées (assistant de répartition) ;
 - prévoir des passages en groupe ;
 - élargir les horaires (Configuration de l'oral).
@@ -185,7 +200,7 @@ Un seul jury par classe limite le nombre de passages. Avec 15 min de passage et 
 ### Documents
 
 - **Tableau des rotations** : une page A4 paysage, avec par classe le président, la salle et le second membre heure par heure. Les heures à pourvoir sont en rouge.
-- **Convocations des seconds membres** : une page par professeur, avec ses créneaux, les jurys, les salles et les présidents.
+- **Convocations des membres de jury** : une page par professeur (hors professeurs principaux), avec ses créneaux, les jurys, son rôle, les salles et les présidents. Les membres des jurys complémentaires y figurent aussi.
 - Le **planning PDF de chaque jury** remplace la colonne « Type » par « 2e membre du jury ».
 
 Revenir à **Jurys fixes** restaure la composition des jurys d'avant le changement.

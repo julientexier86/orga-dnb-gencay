@@ -1958,3 +1958,9 @@ body.dark-mode .org-tache, body.dark-mode .org-jalons > div { background: #1b1b3
 .jpp-slot-membre.vide { background: #fff1e6; color: #b34000; font-weight: 600; }
 body.dark-mode .jpp-case.edt, body.dark-mode .jpp-case.choix, body.dark-mode .jpp-case.vide, body.dark-mode .jpp-slot-membre { color: #161541; }
 body.dark-mode .jpp-case.edt .jpp-h, body.dark-mode .jpp-case.choix .jpp-h, body.dark-mode .jpp-case.vide .jpp-h { color: #161541; }
+.jpp-comp { border: 2px solid var(--line); border-radius: 12px; padding: 10px 12px; margin: 10px 0; }
+.jpp-comp-entete { display: flex; gap: 14px; align-items: baseline; color: var(--ink); margin-bottom: 8px; }
+.jpp-comp-entete .jpp-suppr { margin-left: auto; background: none; border: none; color: #9a1b12; cursor: pointer; text-decoration: underline; font-size: .85rem; }
+.jpp-comp-champs { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+.jpp-comp-champs label { display: flex; flex-direction: column; gap: 4px; font-size: .82rem; color: var(--muted); }
+.jpp-comp-champs select, .jpp-comp-champs input { padding: 6px 8px; border: 1px solid var(--field); border-radius: 6px; font-size: .9rem; color: var(--ink); }

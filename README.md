@@ -108,8 +108,9 @@ Deux organisations des jurys au choix (onglet **Jurys**) :
 
 - **Jurys fixes** : chaque professeur reste dans le même jury toute la journée.
 - **Un jury par classe**, pensé pour l'oral blanc. Le professeur principal préside le jury de sa classe toute la journée. Le second membre change d'heure en heure : c'est le professeur qui aurait eu la classe à cette heure, d'après l'emploi du temps du jour importé depuis EDT ou Pronote.
-  - Les heures sans second membre sont signalées, avec des professeurs libérés ou libres à proposer.
-  - Un tableau des rotations et des convocations des seconds membres sont produits.
+  - Les heures sans second membre sont signalées, avec des professeurs libérés ou libres à proposer. Aucun élève n'y est placé, et désigner quelqu'un relance la répartition.
+  - Des jurys complémentaires, aux membres fixes, accueillent les élèves qui n'ont pas de place dans le jury de leur classe.
+  - Un tableau des rotations et des convocations des membres de jury sont produits.
   - Voir le [mode d'emploi](MODE_EMPLOI_TECHNIQUE.md#6-cours-du-jour-de-loral-un-jury-par-classe).
 
 ### Résultats et statistiques
@@ -132,7 +133,7 @@ L'application génère **58 documents PDF**, regroupés ainsi :
 | Secrétariat | pochettes d'organisation, de matières et de correction, affichages, bordereaux de lots, pochettes de commission, couvertures d'enveloppes, Local 86 |
 | Jour J | synthèse de préparation, absences et retards, synthèse par épreuve, journal du jour J, fiche de salle |
 | Résultats | relevés de notes et leurs pochettes, comparatif, rapport statistique, rapport de synthèse |
-| Oral | plannings et affichages, grille et fiches d'évaluation, pochettes de jury, émargements, bordereaux, convocations élèves et professeurs, résultats, harmonisation, statistiques, composition des jurys ; en jury par classe : tableau des rotations, convocations des seconds membres |
+| Oral | plannings et affichages, grille et fiches d'évaluation, pochettes de jury, émargements, bordereaux, convocations élèves et professeurs, résultats, harmonisation, statistiques, composition des jurys ; en jury par classe : tableau des rotations, convocations des membres de jury |
 | Équipe | rétroplanning, équité des surveillances |
 
 **Tous suivent la charte graphique de l'État** :

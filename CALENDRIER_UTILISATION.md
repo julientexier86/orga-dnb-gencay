@@ -77,7 +77,7 @@ Chaque période indique les modules à ouvrir (chemin dans le menu latéral), le
 - Diffuser l'analyse du DNB blanc 1 aux équipes (**PPTX synthèse** : graphiques modifiables dans PowerPoint).
 - Identifier les élèves fragiles (« faits marquants » : élèves sous 8/20, élèves à moins de 0,5 point d'un seuil de mention).
 - Si un oral blanc est organisé : rodage du module **Oraux DNB V2** — Configuration, Candidats, Jurys, Répartition, Grille d'évaluation.
-- Organisation possible pour l'oral blanc : **un jury par classe** (onglet Jurys). Le professeur principal préside toute la journée ; le second membre est, heure par heure, le professeur qui aurait eu la classe. Il faut l'export des cours du jour de l'oral (EDT ou Pronote, avec la colonne classe) : voir le [mode d'emploi technique](MODE_EMPLOI_TECHNIQUE.md#6-cours-du-jour-de-loral-un-jury-par-classe). Vérifier la capacité : à 15 min de passage + 5 min d'harmonisation, un jury fait passer environ 3 candidats par heure.
+- Organisation possible pour l'oral blanc : **un jury par classe** (onglet Jurys). Le professeur principal préside toute la journée ; le second membre est, heure par heure, le professeur qui aurait eu la classe. Il faut l'export des cours du jour de l'oral (EDT ou Pronote, avec la colonne classe) : voir le [mode d'emploi technique](MODE_EMPLOI_TECHNIQUE.md#6-cours-du-jour-de-loral-un-jury-par-classe). Vérifier la capacité : à 15 min de passage + 5 min d'harmonisation, un jury fait passer environ 3 candidats par heure. S'il en reste, ajouter un jury complémentaire avec des professeurs libres.
 
 ---
 

@@ -611,7 +611,7 @@ function runOralAlgorithm(options = {}) {
     // Fallback 1 : jurys de DB.stage (ancien module)
     // Fallback 2 : création automatique depuis la config du nombre de jurys
     let syntheticTeachers = DB.oralConfig.teachers ? [...DB.oralConfig.teachers] : [];
-    if (modeClasse) syntheticTeachers = syntheticTeachers.filter(t => jppClasses().includes(t.jury));
+    if (modeClasse) syntheticTeachers = syntheticTeachers.filter(t => jppJurys().includes(t.jury));
     const oralStart = DB.oralConfig.general?.start || DB.stage?.config?.start || "08:30";
     const oralEnd   = DB.oralConfig.general?.end   || DB.stage?.config?.end   || "17:00";
 
@@ -771,10 +771,12 @@ function runOralAlgorithm(options = {}) {
             // BARRIÈRE : Le jury a-t-il fini son service ?
             if (timeToMins(potentialEnd) > timeToMins(info.maxTime)) return;
 
-            // Un jury par classe : le candidat passe devant le jury de sa classe.
-            if (modeClasse && juryName !== String(passage.students[0].classe || '').trim()) return;
+            // Un jury par classe : le candidat passe devant le jury de sa classe ;
+            // un jury complémentaire ne prend que les élèves qui n'y trouvent plus de place.
+            const juryDeSaClasse = juryName === String(passage.students[0].classe || '').trim();
+            if (modeClasse && !juryDeSaClasse && !jppEstComplementaire(juryName)) return;
 
-            let score = 0;
+            let score = modeClasse && juryDeSaClasse ? 100000 : 0;
 
             // Filtre et Équilibrage des Langues (sans objet quand le jury est celui de la classe)
             if (passage.langue && !modeClasse) {
@@ -1005,7 +1007,7 @@ function renderOralVisualDistribution() {
 
                 <div style="text-align:center;">
                     <div style="font-size:0.85rem; font-weight:500; color:#eceefe; line-height:1.2; word-break:break-word;">
-                        ${(typeof oralModeClasse === 'function' && oralModeClasse() && teacherNames) ? 'Président : ' + teacherNames : (teacherNames || 'Aucun prof assigné')}
+                        ${(typeof oralModeClasse === 'function' && oralModeClasse() && teacherNames) ? (jppEstComplementaire(juryName) ? 'Jury complémentaire : ' + teacherNames : 'Président : ' + teacherNames) : (teacherNames || 'Aucun prof assigné')}
                     </div>
                     ${juryLangs ? `
                         <div style="margin-top:5px;">

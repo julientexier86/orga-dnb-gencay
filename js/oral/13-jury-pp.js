@@ -1,7 +1,8 @@
 // === MODULE: oral / jury par classe (interface) ===
 // Onglet « Jurys » de l'oral : choix du mode d'organisation, professeur principal par classe,
 // import des cours du jour de l'oral, grille de rotation des seconds membres modifiable,
-// documents (tableau des rotations, convocations des seconds membres).
+// jurys complémentaires (membres fixes) pour les élèves sans place dans le jury de leur classe,
+// documents (tableau des rotations, convocations des membres de jury).
 // Le calcul est dans 12-jury-pp-core.js (OralJuryPP).
 
 // ---------- Données ----------
@@ -12,7 +13,40 @@ function jppConfig() {
     c.salles = c.salles || {};
     c.cours = c.cours || [];
     c.choix = c.choix || {};
+    c.complementaires = c.complementaires || [];
     return c;
+}
+
+// ---------- Jurys complémentaires ----------
+// { nom: 'C1', president: idProf, membre: idProf, salle, debut: 'HH:MM', fin: 'HH:MM' }
+function jppComplementaires() {
+    const c = jppConfig();
+    return c ? c.complementaires : [];
+}
+function jppEstComplementaire(nom) {
+    return jppComplementaires().some(j => j.nom === nom);
+}
+window.jppEstComplementaire = jppEstComplementaire;
+// Tous les jurys du mode « un jury par classe » : jurys de classe puis jurys complémentaires.
+function jppJurys() {
+    return jppClasses().concat(jppComplementaires().map(j => j.nom));
+}
+window.jppJurys = jppJurys;
+function jppHoraires(j) {
+    const g = (DB.oralConfig && DB.oralConfig.general) || {};
+    return { debut: j.debut || g.start || '08:00', fin: j.fin || g.end || '17:00' };
+}
+// Professeurs pris toute la plage d'un jury complémentaire : ni second membre ailleurs, ni proposés.
+function jppOccupes() {
+    const occ = [];
+    jppComplementaires().forEach(j => {
+        const h = jppHoraires(j);
+        [j.president, j.membre].forEach(id => {
+            const p = jppProf(id);
+            if (p) occ.push({ id: p.id, nom: OralJuryPP.libelleProf(p), prenom: p.prenom, debut: jppMin(h.debut), fin: jppMin(h.fin), motif: `${OralJuryPP.libelleProf(p)} siège dans le jury complémentaire ${j.nom}` });
+        });
+    });
+    return occ;
 }
 
 function oralModeClasse() {
@@ -64,20 +98,25 @@ function oralRotation(options = {}) {
     const dist = DB.oralConfig.distribution || {};
     // Seule une répartition faite en mode « un jury par classe » compte (jurys nommés comme les classes).
     const classes = jppClasses();
-    const avecRepartition = !options.sansRepartition && Object.entries(dist).some(([j, l]) => classes.includes(j) && l && l.length);
+    const jurys = jppJurys();
+    const avecRepartition = !options.sansRepartition && Object.entries(dist).some(([j, l]) => jurys.includes(j) && l && l.length);
     const passages = {}, restants = {};
     if (avecRepartition) {
         Object.entries(dist).forEach(([jury, slots]) => { passages[jury] = (slots || []).map(s => jppMin(s.startTime)).filter(m => m != null); });
-        classes.forEach(cl => {
-            const places = (dist[cl] || []).reduce((n, s) => n + ((s.students || []).length || 1), 0);
-            restants[cl] = Math.max(0, jppEffectif(cl) - places);
+        // Élèves de chaque classe placés quelque part (jury de la classe ou jury complémentaire)
+        const places = {};
+        Object.entries(dist).forEach(([jury, slots]) => {
+            if (!jurys.includes(jury)) return;
+            (slots || []).forEach(s => (s.students || []).forEach(st => { const k = String(st.classe || '').trim(); places[k] = (places[k] || 0) + 1; }));
         });
+        classes.forEach(cl => { restants[cl] = Math.max(0, jppEffectif(cl) - (places[cl] || 0)); });
     }
     return OralJuryPP.calculerRotation({
         classes: classes.map(classe => ({ classe, pp: jppProf(c.pp[classe]) })),
         cours: c.cours, profs: DB.teachers || [], debut, fin, pauses, choix: c.choix,
         passages: avecRepartition ? passages : undefined,
-        restants: avecRepartition ? restants : undefined
+        restants: avecRepartition ? restants : undefined,
+        occupes: options.sansComplementaires ? [] : jppOccupes()
     });
 }
 window.oralRotation = oralRotation;
@@ -85,6 +124,8 @@ window.oralRotation = oralRotation;
 // Second membre d'un jury au début d'un passage (« HH:MM »), ou '' s'il n'y en a pas.
 window.getSecondMembreOral = function (jury, startTime) {
     if (!oralModeClasse()) return '';
+    const comp = jppComplementaires().find(j => j.nom === jury);
+    if (comp) { const p = jppProf(comp.membre); return p ? OralJuryPP.libelleProf(p) : ''; }
     const r = oralRotation();
     const m = OralJuryPP.membreA(r.jurys[jury], jppMin(startTime));
     return m ? m.nom : '';
@@ -96,8 +137,12 @@ function jppSynchroniserJurys() {
     const classes = jppClasses();
     const g = DB.oralConfig.general || {};
     DB.oralConfig.teachers = DB.oralConfig.teachers || [];
+    const jurys = jppJurys();
+    const attendu = {};
+    classes.forEach(cl => { if (c.pp[cl]) attendu[c.pp[cl]] = cl; });
+    c.complementaires.forEach(j => [j.president, j.membre].forEach(id => { if (id) attendu[id] = j.nom; }));
     DB.oralConfig.teachers.forEach(t => {
-        if (classes.includes(t.jury) && String(c.pp[t.jury]) !== String(t.id)) t.jury = '';
+        if ((jurys.includes(t.jury) || /^C\d+$/.test(t.jury || '')) && attendu[t.id] !== t.jury) { t.jury = ''; delete t.role; }
     });
     classes.forEach(classe => {
         const p = jppProf(c.pp[classe]);
@@ -110,6 +155,19 @@ function jppSynchroniserJurys() {
         t.jury = classe;
         t.salle = c.salles[classe] || t.salle || '';
         t.role = 'Président (professeur principal)';
+    });
+    c.complementaires.forEach(j => {
+        const h = jppHoraires(j);
+        [[j.president, 'Président'], [j.membre, 'Second membre']].forEach(([id, role]) => {
+            const p = jppProf(id);
+            if (!p) return;
+            let t = DB.oralConfig.teachers.find(x => String(x.id) === String(p.id));
+            if (!t) {
+                t = { id: p.id, civ: p.civ || 'M.', nom: p.nom || '', prenom: p.prenom || '', matiere: p.matieres || p.matiere || '', langue: '', jury: '', salle: '' };
+                DB.oralConfig.teachers.push(t);
+            }
+            Object.assign(t, { jury: j.nom, salle: j.salle || '', startTime: h.debut, endTime: h.fin, role: `${role} (jury complémentaire)` });
+        });
     });
 }
 window.jppSynchroniserJurys = jppSynchroniserJurys;
@@ -140,8 +198,8 @@ function jppChangerMode(mode) {
 
 // Relance la répartition sans fenêtre si elle a déjà été faite en mode « un jury par classe ».
 function jppRecalculerRepartition() {
-    const classes = jppClasses();
-    const dejaFaite = Object.entries(DB.oralConfig.distribution || {}).some(([j, l]) => classes.includes(j) && l && l.length);
+    const jurys = jppJurys();
+    const dejaFaite = Object.entries(DB.oralConfig.distribution || {}).some(([j, l]) => jurys.includes(j) && l && l.length);
     if (dejaFaite && typeof runOralAlgorithm === 'function') runOralAlgorithm({ silencieux: true });
 }
 
@@ -243,9 +301,13 @@ function renderOralJuryClasse() {
         ${rot.aPourvoir ? `<p class="jpp-alerte">⚠️ ${rot.aPourvoir} heure(s) à pourvoir.</p>` : (c.cours.length ? '<p class="jpp-ok">✅ Toutes les heures ont un second membre.</p>' : '')}
         <div class="jpp-grille">${classes.map(cl => jppLigneClasse(cl, rot)).join('')}</div>
         ${rot.alertes.filter(a => !/ : à pourvoir — /.test(a)).map(a => `<p class="jpp-alerte">${e(a)}</p>`).join('')}
+      </div>
+      ${jppBlocComplementaires(classes)}
+      <div class="jpp-etape">
+        <h4>5. Documents</h4>
         <div class="jpp-ligne">
           <button type="button" class="btn btn-dark" data-jpp="pdf-rotation">📄 Tableau des rotations (PDF)</button>
-          <button type="button" class="btn btn-dark" data-jpp="pdf-convocations">📄 Convocations des seconds membres (PDF)</button>
+          <button type="button" class="btn btn-dark" data-jpp="pdf-convocations">📄 Convocations des membres de jury (PDF)</button>
         </div>
       </div>`;
     }
@@ -253,6 +315,79 @@ function renderOralJuryClasse() {
     zone.innerHTML = html;
 }
 window.renderOralJuryClasse = renderOralJuryClasse;
+
+// Étape 4 : jurys complémentaires pour les élèves sans place dans le jury de leur classe.
+function jppBlocComplementaires(classes) {
+    const e = escapeHTML;
+    const c = jppConfig();
+    const dist = DB.oralConfig.distribution || {};
+    const jurys = jppJurys();
+    const faite = Object.entries(dist).some(([j, l]) => jurys.includes(j) && l && l.length);
+    const total = classes.reduce((n, cl) => n + jppEffectif(cl), 0);
+    const places = Object.entries(dist).filter(([j]) => jurys.includes(j)).reduce((n, [, l]) => n + l.reduce((m, s) => m + ((s.students || []).length || 1), 0), 0);
+    const restants = faite ? Math.max(0, total - places) : null;
+    const pps = new Set(classes.map(cl => String(c.pp[cl] || '')).filter(Boolean));
+    const profsTries = (DB.teachers || []).slice().sort((a, b) => String(a.nom).localeCompare(String(b.nom), 'fr'));
+    // Ce qu'un professeur ferait sans ce jury : second membre d'une classe, ou cours avec une autre classe.
+    const rotSans = oralRotation({ sansComplementaires: true });
+    const engagements = (t, j) => {
+        const h = jppHoraires(j);
+        const d = jppMin(h.debut), f = jppMin(h.fin);
+        const out = [];
+        Object.entries(rotSans.jurys).forEach(([cl, tr]) => tr.forEach(x => {
+            if (x.membre && x.debut < f && d < x.fin && ((x.membre.id != null && String(x.membre.id) === String(t.id)) || x.membre.nom === OralJuryPP.libelleProf(t))) out.push(`2e membre ${cl} ${jppH(x.debut)}`);
+        }));
+        c.cours.forEach(x => {
+            if (x.debut < f && d < x.fin && OralJuryPP.nomCorrespond(x.prof, t) && !classes.some(cl => OralJuryPP.classeCorrespond(x.classe, cl))) out.push(`cours ${x.classe} ${jppH(x.debut)}`);
+        });
+        return out;
+    };
+    const options = (j, champ) => {
+        const ailleurs = new Set();
+        c.complementaires.forEach(x => { if (x !== j) [x.president, x.membre].forEach(id => id && ailleurs.add(String(id))); });
+        const autre = String(champ === 'president' ? j.membre : j.president);
+        const candidats = profsTries.filter(t => !pps.has(String(t.id)) && !ailleurs.has(String(t.id)) && String(t.id) !== autre)
+            .map(t => ({ t, eng: engagements(t, j) }));
+        const opt = ({ t, eng }) => `<option value="${e(t.id)}" ${String(j[champ]) === String(t.id) ? 'selected' : ''}>${e(OralJuryPP.libelleProf(t))}${eng.length ? ' — ' + e(eng.slice(0, 2).join(', ')) + (eng.length > 2 ? '…' : '') : ''}</option>`;
+        const libres = candidats.filter(x => !x.eng.length), pris = candidats.filter(x => x.eng.length);
+        return '<option value="">— Choisir —</option>'
+            + (libres.length ? `<optgroup label="Libres sur toute la plage">${libres.map(opt).join('')}</optgroup>` : '')
+            + (pris.length ? `<optgroup label="Déjà pris sur une partie de la plage (heures libérées ailleurs)">${pris.map(opt).join('')}</optgroup>` : '');
+    };
+    // Un membre qui a cours avec une classe qui n'est pas à l'oral pendant les heures du jury
+    const avertir = j => {
+        const h = jppHoraires(j);
+        const d = jppMin(h.debut), f = jppMin(h.fin);
+        return [j.president, j.membre].map(id => jppProf(id)).filter(Boolean).map(p => {
+            const cours = c.cours.filter(x => x.debut < f && d < x.fin && OralJuryPP.nomCorrespond(x.prof, p) && !classes.some(cl => OralJuryPP.classeCorrespond(x.classe, cl)));
+            return cours.length ? `${OralJuryPP.libelleProf(p)} a cours ${cours.map(x => `avec ${x.classe} de ${jppH(x.debut)} à ${jppH(x.fin)}`).join(', ')}.` : '';
+        }).filter(Boolean);
+    };
+    const lignes = c.complementaires.map((j, i) => {
+        const h = jppHoraires(j);
+        const nb = (dist[j.nom] || []).reduce((n, s) => n + ((s.students || []).length || 1), 0);
+        const alertes = avertir(j);
+        return `<div class="jpp-comp">
+          <div class="jpp-comp-entete"><b>Jury complémentaire ${e(j.nom)}</b>${faite ? `<span>${nb} élève${nb > 1 ? 's' : ''}</span>` : ''}
+            <button type="button" class="btn-link jpp-suppr" data-jpp="comp-suppr" data-i="${i}" aria-label="Supprimer le jury complémentaire ${e(j.nom)}">Supprimer</button></div>
+          <div class="jpp-comp-champs">
+            <label>Président<select data-jpp="comp" data-i="${i}" data-champ="president">${options(j, 'president')}</select></label>
+            <label>Second membre<select data-jpp="comp" data-i="${i}" data-champ="membre">${options(j, 'membre')}</select></label>
+            <label>Salle<input type="text" data-jpp="comp" data-i="${i}" data-champ="salle" value="${e(j.salle || '')}" placeholder="Salle"></label>
+            <label>De<input type="time" data-jpp="comp" data-i="${i}" data-champ="debut" value="${e(h.debut)}"></label>
+            <label>À<input type="time" data-jpp="comp" data-i="${i}" data-champ="fin" value="${e(h.fin)}"></label>
+          </div>
+          ${alertes.map(a => `<p class="jpp-alerte">⚠️ ${e(a)}</p>`).join('')}
+        </div>`;
+    }).join('');
+    return `<div class="jpp-etape">
+        <h4>4. Jurys complémentaires (élèves restants)</h4>
+        <p class="jpp-aide">Quand le jury d'une classe est plein, ses élèves restants passent devant un jury complémentaire, aux membres fixes toute la plage choisie. Ses membres ne sont plus proposés comme second membre ailleurs pendant ces heures ; un professeur principal ne peut pas en faire partie. Choisissez de préférence des professeurs <b>libres sur toute la plage</b> : prendre un second membre d'une classe ferme ses heures dans ce jury.</p>
+        ${restants == null ? '' : restants ? `<p class="jpp-alerte">⚠️ ${restants} élève(s) sans place après la répartition.${c.complementaires.length ? '' : ' Ajoutez un jury complémentaire pour les accueillir.'}</p>` : '<p class="jpp-ok">✅ Tous les élèves ont une place.</p>'}
+        ${lignes}
+        <div class="jpp-ligne"><button type="button" class="btn btn-primary" data-jpp="comp-ajouter">＋ Ajouter un jury complémentaire</button></div>
+      </div>`;
+}
 
 function jppLigneClasse(classe, rot) {
     const e = escapeHTML;
@@ -266,7 +401,7 @@ function jppLigneClasse(classe, rot) {
         if (t.pause) return `<div class="jpp-case muet"><span class="jpp-h">${horaire}</span><span>Pause</span></div>`;
         const cle = `${classe}|${jppH(t.debut)}`;
         const etat = t.membre ? (t.source === 'choix' ? 'choix' : 'edt') : (t.sansPassage ? 'muet' : 'vide');
-        const dispo = OralJuryPP.profsDisponibles({ profs: DB.teachers || [], cours: c.cours, classesOral: classes, rotation: rot, pps, debut: t.debut, fin: t.fin });
+        const dispo = OralJuryPP.profsDisponibles({ profs: DB.teachers || [], cours: c.cours, classesOral: classes, rotation: rot, pps, debut: t.debut, fin: t.fin, occupes: jppOccupes() });
         const val = t.membre ? (t.membre.id != null ? 'id:' + t.membre.id : 'nom:' + t.membre.nom) : '';
         const opt = (v, txt) => `<option value="${e(v)}" ${v === val ? 'selected' : ''}>${e(txt)}</option>`;
         let options = t.membre ? '' : `<option value="" selected>${t.sansPassage ? '— aucun passage —' : '⚠️ À pourvoir'}</option>`;
@@ -313,14 +448,36 @@ document.addEventListener('change', ev => {
         jppRecalculerRepartition();
         return jppEnregistrer();
     }
+    if (el.dataset.jpp === 'comp') {
+        const j = c.complementaires[Number(el.dataset.i)];
+        if (!j) return;
+        j[el.dataset.champ] = el.value.trim();
+        jppSynchroniserJurys();
+        jppRecalculerRepartition();
+        return jppEnregistrer();
+    }
 });
 document.addEventListener('change', ev => {
     const el = ev.target;
     if (el && el.name === 'jpp-mode' && el.closest('#oral-jury-classe')) jppChangerMode(el.value);
 }, true);
 document.addEventListener('click', ev => {
-    const b = ev.target.closest && ev.target.closest('#oral-jury-classe [data-jpp^="pdf-"]');
+    const b = ev.target.closest && ev.target.closest('#oral-jury-classe [data-jpp^="pdf-"], #oral-jury-classe [data-jpp^="comp-"]');
     if (!b) return;
+    const c = jppConfig();
+    if (b.dataset.jpp === 'comp-ajouter') {
+        let n = 1;
+        while (c.complementaires.some(j => j.nom === 'C' + n)) n++;
+        const g = DB.oralConfig.general || {};
+        c.complementaires.push({ nom: 'C' + n, president: '', membre: '', salle: '', debut: g.start || '08:00', fin: g.end || '17:00' });
+        return jppEnregistrer();
+    }
+    if (b.dataset.jpp === 'comp-suppr') {
+        c.complementaires.splice(Number(b.dataset.i), 1);
+        jppSynchroniserJurys();
+        jppRecalculerRepartition();
+        return jppEnregistrer();
+    }
     if (b.dataset.jpp === 'pdf-rotation') exportOralRotationPDF();
     if (b.dataset.jpp === 'pdf-convocations') exportOralSecondsMembresPDF();
 });
@@ -336,8 +493,9 @@ if (typeof renderOralTeachersTable === 'function') {
 }
 
 // ---------- Documents ----------
-function jppPresident(classe) {
-    const p = jppProf(jppConfig().pp[classe]);
+function jppPresident(jury) {
+    const comp = jppComplementaires().find(j => j.nom === jury);
+    const p = jppProf(comp ? comp.president : jppConfig().pp[jury]);
     return p ? OralJuryPP.libelleProf(p) : 'à désigner';
 }
 
@@ -366,8 +524,15 @@ function exportOralRotationPDF() {
             body.push(ligne);
         });
     });
+    // Jurys complémentaires : membres fixes sur toute leur plage
+    jppComplementaires().forEach(j => {
+        const h = jppHoraires(j);
+        const membre = jppProf(j.membre);
+        const nb = ((DB.oralConfig.distribution || {})[j.nom] || []).length;
+        body.push([`${j.nom}\n(compl.)`, jppPresident(j.nom), j.salle ? PDF_CHARTE.salle(j.salle) : '', `${h.debut} – ${h.fin}`, membre ? OralJuryPP.libelleProf(membre) : 'À pourvoir', String(nb)]);
+    });
     doc.autoTable({
-        startY: y0, head: [['Jury', 'Président (professeur principal)', 'Salle', 'Horaire', 'Second membre', 'Passages']], body,
+        startY: y0, head: [['Jury', 'Président', 'Salle', 'Horaire', 'Second membre', 'Passages']], body,
         styles: { fontSize: 9, cellPadding: 1.8, valign: 'middle' },
         headStyles: { fillColor: PDF_CHARTE.couleurs.bleu, textColor: 255, fontStyle: 'bold' },
         columnStyles: { 0: { cellWidth: 18, fontStyle: 'bold', halign: 'center' }, 1: { cellWidth: 62 }, 2: { cellWidth: 32 }, 3: { cellWidth: 32, halign: 'center' }, 5: { cellWidth: 22, halign: 'center' } },
@@ -383,15 +548,16 @@ function exportOralRotationPDF() {
 }
 window.exportOralRotationPDF = exportOralRotationPDF;
 
+// Convocations des membres de jury autres que les professeurs principaux :
+// seconds membres heure par heure et membres des jurys complémentaires.
 function exportOralSecondsMembresPDF() {
     const rot = oralRotation();
     const c = jppConfig();
     const membres = [];
-    Object.values(rot.jurys).forEach(tr => tr.forEach(t => {
-        if (!t.membre || t.pause || t.sansPassage) return;
-        if (!membres.some(m => (m.id != null && String(m.id) === String(t.membre.id)) || (m.id == null && m.nom === t.membre.nom))) membres.push(t.membre);
-    }));
-    if (!membres.length) return alert("Aucun second membre désigné : importez les cours du jour de l'oral et choisissez les professeurs principaux.");
+    const ajouter = m => { if (!membres.some(x => (x.id != null && String(x.id) === String(m.id)) || (x.id == null && x.nom === m.nom))) membres.push(m); };
+    Object.values(rot.jurys).forEach(tr => tr.forEach(t => { if (t.membre && !t.pause && !t.sansPassage) ajouter(t.membre); }));
+    jppComplementaires().forEach(j => [j.president, j.membre].forEach(id => { const p = jppProf(id); if (p) ajouter({ id: p.id, nom: OralJuryPP.libelleProf(p) }); }));
+    if (!membres.length) return alert("Aucun membre de jury désigné : importez les cours du jour de l'oral et choisissez les professeurs principaux.");
     membres.sort((a, b) => a.nom.replace(/^(M\.|Mme)\s+/, '').localeCompare(b.nom.replace(/^(M\.|Mme)\s+/, ''), 'fr'));
 
     const { jsPDF } = window.jspdf;
@@ -404,16 +570,22 @@ function exportOralSecondsMembresPDF() {
         doc.setFont('helvetica', 'bold'); doc.setFontSize(12); doc.setTextColor(0);
         doc.text(m.nom, 15, y0 + 6);
         doc.setFont('helvetica', 'normal'); doc.setFontSize(10.5);
-        const intro = doc.splitTextToSize(`Vous êtes convoqué(e) ${dateTexte} pour siéger, en qualité de second membre, dans les jurys de l'oral ci-dessous. Chaque jury est présidé par le professeur principal de la classe. Vous remplacez le cours que vous auriez eu avec cette classe.`, 180);
-        doc.text(intro, 15, y0 + 14);
         const seances = OralJuryPP.seancesDe(rot, m).filter(s => {
             const t = (rot.jurys[s.classe] || []).find(x => x.debut === s.debut);
             return t && !t.sansPassage;
+        }).map(s => ({ ...s, jury: s.classe, salle: c.salles[s.classe], role: 'Second membre' }));
+        jppComplementaires().forEach(j => {
+            const h = jppHoraires(j);
+            const role = String(j.president) === String(m.id) ? 'Président' : String(j.membre) === String(m.id) ? 'Second membre' : null;
+            if (role) seances.push({ jury: `${j.nom} (complémentaire)`, debut: jppMin(h.debut), fin: jppMin(h.fin), salle: j.salle, role, president: role === 'Président' ? '—' : jppPresident(j.nom) });
         });
+        seances.sort((a, b) => a.debut - b.debut);
+        const intro = doc.splitTextToSize(`Vous êtes convoqué(e) ${dateTexte} pour siéger dans les jurys de l'oral ci-dessous. Les jurys de classe sont présidés par le professeur principal ; vous y remplacez le cours que vous auriez eu avec la classe.`, 180);
+        doc.text(intro, 15, y0 + 14);
         doc.autoTable({
             startY: y0 + 16 + intro.length * 5,
-            head: [['Horaire', 'Jury', 'Salle', 'Président du jury']],
-            body: seances.map(s => [`${jppH(s.debut)} – ${jppH(s.fin)}`, s.classe, c.salles[s.classe] ? PDF_CHARTE.salle(c.salles[s.classe]) : 'à préciser', jppPresident(s.classe)]),
+            head: [['Horaire', 'Jury', 'Rôle', 'Salle', 'Président du jury']],
+            body: seances.map(s => [`${jppH(s.debut)} – ${jppH(s.fin)}`, s.jury, s.role, s.salle ? PDF_CHARTE.salle(s.salle) : 'à préciser', s.president || jppPresident(s.jury)]),
             styles: { fontSize: 10, cellPadding: 2.5 },
             headStyles: { fillColor: PDF_CHARTE.couleurs.bleu, textColor: 255, fontStyle: 'bold' },
             margin: { left: 15, right: 15, bottom: 14 }
@@ -429,6 +601,6 @@ function exportOralSecondsMembresPDF() {
         doc.text(dir.civ || "Le chef d'établissement", 120, y + 7);
         if (dir.name) doc.text(dir.name, 120, y + 12);
     });
-    doc.save(`Oral_Convocations_seconds_membres_${PDF_CHARTE.anneeSession()}.pdf`);
+    doc.save(`Oral_Convocations_membres_jury_${PDF_CHARTE.anneeSession()}.pdf`);
 }
 window.exportOralSecondsMembresPDF = exportOralSecondsMembresPDF;

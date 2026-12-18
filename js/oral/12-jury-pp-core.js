@@ -237,6 +237,7 @@
      *             une heure sans aucun passage n'a pas besoin de second membre…
      *   restants: { classe: nombre de candidats non placés } — …sauf si des candidats attendent
      *             encore une place, ou si l'heure est un trou avant le dernier passage du jury
+     *   occupes : [{ id, nom, debut, fin, motif }] — professeurs déjà pris (jury complémentaire…)
      * @returns {{ jurys: Object<string, Object[]>, alertes: string[], aPourvoir: number }}
      */
     function calculerRotation(p) {
@@ -248,6 +249,8 @@
         const jurys = {};
         const alertes = [];
         let aPourvoir = 0;
+        const occupation = (prof, debut, fin) => (p.occupes || []).find(o => chevauche(o.debut, o.fin, debut, fin) &&
+            ((o.id != null && prof.id != null) ? String(o.id) === String(prof.id) : nomCorrespond(prof.nom, o) || o.nom === prof.nom));
 
         classes.forEach(({ classe, pp }) => {
             const tranches = tranchesClasse(p.cours || [], classe, p.debut, p.fin, p.pauses || []);
@@ -260,6 +263,8 @@
                     if (pp && (nomCorrespond(c.prof, pp) || (id.id != null && String(id.id) === String(pp.id)))) { r.motif = r.motif || 'Le professeur principal a cours avec la classe'; return; }
                     const autre = estPP(id.id != null ? id : c.prof);
                     if (autre && autre.classe !== classe) { r.motif = `${id.nom} préside le jury de ${autre.classe}`; return; }
+                    const pris = occupation(id, t.debut, t.fin);
+                    if (pris) { r.motif = pris.motif || `${id.nom} siège dans un autre jury`; return; }
                     if (!r.candidats.some(x => x.nom === id.nom)) r.candidats.push({ ...id, matiere: c.matiere });
                 });
                 const designe = choixPour(choix, classe, t);
@@ -314,10 +319,11 @@
      * Sont exclus : les présidents de jury, ceux qui ont cours avec une autre classe,
      * ceux qui siègent déjà comme second membre.
      */
-    function profsDisponibles({ profs, cours, classesOral, rotation, pps, debut, fin }) {
+    function profsDisponibles({ profs, cours, classesOral, rotation, pps, debut, fin, occupes }) {
         const res = [];
         (profs || []).forEach(p => {
             if ((pps || []).some(x => x && String(x.id) === String(p.id))) return;
+            if ((occupes || []).some(o => o.id != null && String(o.id) === String(p.id) && chevauche(o.debut, o.fin, debut, fin))) return;
             const sesCours = (cours || []).filter(c => chevauche(c.debut, c.fin, debut, fin) && nomCorrespond(c.prof, p));
             const avecAutreClasse = sesCours.some(c => !(classesOral || []).some(cl => classeCorrespond(c.classe, cl)));
             if (avecAutreClasse) return;

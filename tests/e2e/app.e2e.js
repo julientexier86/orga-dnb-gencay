@@ -335,6 +335,25 @@ test('oral « un jury par classe » : PP président, second membre selon l\'empl
     await page.waitForFunction(() => DB.oralConfig.distribution['3B'].length === 12);
     assert.ok(await page.evaluate(() => DB.oralConfig.distribution['3B'].some(s => s.startTime >= '11:30')));
     assert.match(await page.locator('#oral-jury-classe .jpp-classe').nth(1).innerText(), /11:30–12:30 · 3 passages/);
+    // Jury complémentaire : 4 élèves de 3B de plus ne tiennent plus dans le jury de la classe
+    await page.evaluate(() => {
+        for (let i = 12; i < 16; i++) DB.oralConfig.students.push({ id: '3B' + i, nom: 'Z' + i, prenom: 'P', classe: '3B', parcours: 'Général' });
+        DB.teachers.push({ id: 'T8', civ: 'Mme', nom: 'NOEL', prenom: 'Alex' }, { id: 'T9', civ: 'M.', nom: 'VIDAL', prenom: 'Alex' });
+        runOralAlgorithm({ silencieux: true });
+        renderOralJuryClasse();
+    });
+    assert.match(await page.locator('#oral-jury-classe').innerText(), /4 élève\(s\) sans place/);
+    await page.click('#oral-jury-classe [data-jpp="comp-ajouter"]');
+    const groupes = await page.locator('#oral-jury-classe select[data-champ="president"] optgroup').evaluateAll(g => g.map(x => x.label + ' : ' + x.textContent));
+    assert.ok(groupes.some(g => /^Libres sur toute la plage.*NOEL/.test(g)), 'NOEL proposé comme libre');
+    assert.ok(groupes.some(g => /^Déjà pris.*GIRARD.*cours 5/.test(g)), 'GIRARD signalé en cours');
+    assert.ok(!groupes.join(' ').includes('MARTIN'), 'un professeur principal n\'est pas proposé');
+    await page.selectOption('#oral-jury-classe select[data-champ="president"]', 'T8');
+    await page.selectOption('#oral-jury-classe select[data-champ="membre"]', 'T9');
+    await page.waitForFunction(() => (DB.oralConfig.distribution.C1 || []).length === 4);
+    const repartC1 = await page.evaluate(() => ({ b: DB.oralConfig.distribution['3B'].length, c1: DB.oralConfig.distribution.C1.map(s => s.students[0].classe), membre: getSecondMembreOral('C1', '08:30') }));
+    assert.deepEqual(repartC1, { b: 12, c1: ['3B', '3B', '3B', '3B'], membre: 'M. VIDAL Alex' });
+    assert.match(await page.locator('#oral-jury-classe').innerText(), /Tous les élèves ont une place/);
     // Documents
     for (const bouton of ['pdf-rotation', 'pdf-convocations']) {
         await aller(page, 'sec-oral-jurys');
