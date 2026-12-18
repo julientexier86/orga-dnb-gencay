@@ -40,7 +40,7 @@ function labelExigeSalleIndividuelle(code) {
 }
 
 var DB = {
-    config: { schoolName: "", year: "2026", logo: "", nbSurv: 1, examType: "DNB Blanc", customExamName: "", director: { civ: "M. le Principal", name: "" }, signature: "", scienceSubjects: ['SVT', 'PC', 'TECH'], datavisSource: "blank", resultsWorkspace: "blank" }, students: [], rooms: [], teachers: [], distribution: {}, planning: {}, officialResults: [],
+    config: { schoolName: "", year: "2026", logo: "", nbSurv: 1, examType: "DNB Blanc", customExamName: "", academie: "Académie de Poitiers", director: { civ: "M. le Principal", name: "" }, signature: "", scienceSubjects: ['SVT', 'PC', 'TECH'], datavisSource: "blank", resultsWorkspace: "blank" }, students: [], rooms: [], teachers: [], distribution: {}, planning: {}, officialResults: [],
     stage: { // MODULE STAGE (Ancien)
         config: { date: "2026-06-01", start: "08:00", end: "17:00", duration: 20, break: 0, lunchStart: "12:00", lunchEnd: "13:30" },
         juries: [], // { id, name, room, members: [] }

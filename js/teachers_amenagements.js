@@ -357,14 +357,11 @@ window.exportAmenagPDF = function (sortMode) {
     const { jsPDF } = window.jspdf;
     const doc = new jsPDF();
 
-    addSmartLogo(doc, 10, 10, 45);
-    doc.setFontSize(16); doc.text(`Liste des Aménagements ${typeof getExamDisplayName === 'function' ? getExamDisplayName() : 'DNB Blanc'}`, 105, 15, { align: 'center' });
-    doc.setFontSize(11); doc.text(`Session ${DB.config.year} - ${DB.config.schoolName}`, 105, 22, { align: 'center' });
-
-    if (sortMode === 'room') {
-        doc.setFontSize(10); doc.setTextColor(230, 126, 34);
-        doc.text("Trié par Salle", 105, 27, { align: 'center' });
-    }
+    // En-tête commun (bloc-marque, établissement, session)
+    const yTitre = drawExamPdfHeader(doc, {
+        title: `Liste des aménagements ${typeof getExamDisplayName === 'function' ? getExamDisplayName() : 'DNB Blanc'}`,
+        subtitle: sortMode === 'room' ? "Trié par salle" : "", y: 8, compact: true
+    });
 
     let studentRoomMap = {};
     if (DB.distribution) {
@@ -398,7 +395,7 @@ window.exportAmenagPDF = function (sortMode) {
     doc.autoTable({
         head: [['Salle', 'Cl.', 'MEF', 'Nom', 'Prénom', 'Aménagements']], // En-tête mis à jour
         body: body,
-        startY: 35,
+        startY: yTitre,
         theme: 'grid',
         headStyles: { fillColor: [44, 62, 80] },
         columnStyles: {

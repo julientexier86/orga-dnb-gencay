@@ -63,6 +63,7 @@ Puis ouvrir <http://localhost:8765>.
 - 🔌 **Zéro serveur, zéro cloud** : tout tourne dans le navigateur, les données restent sur l'ordinateur (`localStorage`). Aucune police, librairie ou statistique n'est chargée depuis Internet (vérifié par `npm test`).
 - 🧪 **DNB blanc et DNB officiel sont étanches** : l'import des résultats Cyclades n'écrase jamais les notes du blanc ; les relevés de notes n'utilisent que le DNB blanc.
 - 🖨️ **Vérifier avant d'imprimer** : type d'examen, année, dates, logo — le tableau de bord fait la checklist, un PDF témoin fait le reste.
+- 🇫🇷 **Des PDF à la charte de l'État** : les 56 documents partagent le bloc-marque « République française », la police Marianne, le Bleu France et le Rouge Marianne, un en-tête commun (établissement, académie, session) et un pied de page numéroté. Le logo du collège, s'il est chargé, se place à droite de l'en-tête. L'académie se règle dans **Paramètres**.
 - 💾 **Sauvegarder, encore et toujours** : voir ci-dessous.
 
 ---
@@ -135,7 +136,10 @@ js/oral/01…11-*.js            Module Oral DNB V2, découpé par étape (socle,
                               glisser-déposer, grilles, secrétariat, résultats, convocations…)
 js/securite.js                Nettoyage avant affichage, effacement des données,
                               libellés accessibles, menu mobile (chargé en dernier)
+js/pdf_charte.js              Socle commun des PDF (charte de l'État) : bloc-marque, en-tête, pied de page,
+                              palette, police Marianne, dates fr-FR, année de session, noms de fichiers (testé)
 js/vendor/                    Librairies locales (jsPDF, SheetJS, Chart.js, PptxGenJS, ExcelJS, Font Awesome)
+js/vendor/charte-etat-ressources.js  Marianne (réduite aux caractères latins) et image du bloc-marque
 tests/                        Tests automatiques (npm test) et de bout en bout (tests/e2e, npm run test:e2e)
 scripts/build.js              Prépare dist/ : seuls index.html, style.css et js/ sont publiés
 ```
@@ -144,7 +148,8 @@ Après une modification :
 
 ```bash
 npm test          # syntaxe, ESLint, calculs du DNB, anonymat, sécurité des données, hors ligne
-npm run test:e2e  # parcours complet dans Chromium (CHROME_PATH=… si Chrome est déjà installé)
+npm run test:e2e  # parcours complet dans Chromium (CHROME_PATH=… si Chrome est déjà installé),
+                  # dont la génération des 56 PDF avec contrôle de la charte (tests/e2e/pdf.e2e.js)
 npm run build     # prépare dist/ (ce que GitHub Pages publie)
 git diff --check
 ```

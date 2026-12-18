@@ -86,23 +86,19 @@ function exportOralSimpleConvocs(params) {
 
         let Y = 18;
 
-        // --- EN-TÊTE : Logo + Établissement ---
-        if (DB.config.logo) {
-            try {
-                const props = doc.getImageProperties(DB.config.logo);
-                const ratio = Math.min(25 / props.width, 20 / props.height);
-                doc.addImage(DB.config.logo, 'PNG', ML, Y, props.width * ratio, props.height * ratio);
-            } catch(e) {}
-        }
+        // --- EN-TÊTE : bloc-marque (+ logo) à gauche, établissement à droite ---
+        addSmartLogo(doc, ML, 10, 20);
 
-        doc.setFont("helvetica", "bold").setFontSize(11).setTextColor(44, 62, 80);
-        doc.text(schoolName, PAGE_W - MR, Y + 4, { align: 'right' });
-        doc.setFont("helvetica", "normal").setFontSize(9).setTextColor(80, 80, 80);
-        doc.text(`DNB — Session ${sessionYear}`, PAGE_W - MR, Y + 10, { align: 'right' });
-        if (oralDate) doc.text(`Épreuve orale du ${oralDate}`, PAGE_W - MR, Y + 16, { align: 'right' });
+        const etab = PDF_CHARTE.etablissement();
+        doc.setFont("helvetica", "bold").setFontSize(10).setTextColor(58, 58, 58);
+        doc.text(schoolName, PAGE_W - MR, Y - 4, { align: 'right' });
+        doc.setFont("helvetica", "normal").setFontSize(8.5).setTextColor(102, 102, 102);
+        doc.text(etab.academie, PAGE_W - MR, Y + 0.5, { align: 'right' });
+        doc.text(`DNB — Session ${sessionYear}`, PAGE_W - MR, Y + 4.5, { align: 'right' });
+        if (oralDate) doc.text(`Épreuve orale du ${oralDate}`, PAGE_W - MR, Y + 8.5, { align: 'right' });
 
-        // Ligne séparatrice
-        Y += 26;
+        // Ligne séparatrice (sous le bloc-marque)
+        Y += 18;
         doc.setDrawColor(44, 62, 80).setLineWidth(0.5);
         doc.line(ML, Y, PAGE_W - MR, Y);
         Y += 10;
@@ -199,28 +195,10 @@ window.exportOralConvocSignSheet = function() {
     const doc = new jsPDF('p', 'mm', 'a4');
     const schoolName  = DB.config.schoolName || "Établissement";
     const sessionYear = DB.config.year || new Date().getFullYear();
-    const rawDate     = DB.oralConfig?.general?.date || "";
-    const oralDate    = formatDateFR(rawDate);
 
     // --- EN-TÊTE ---
-    let Y = 15;
-    if (DB.config.logo) {
-        try {
-            const props = doc.getImageProperties(DB.config.logo);
-            const ratio = Math.min(20 / props.width, 16 / props.height);
-            doc.addImage(DB.config.logo, 'PNG', 14, Y, props.width * ratio, props.height * ratio);
-        } catch(e) {}
-    }
-
-    doc.setFont("helvetica", "bold").setFontSize(12).setTextColor(44, 62, 80);
-    doc.text(schoolName, 105, Y + 4, { align: 'center' });
-    doc.setFont("helvetica", "normal").setFontSize(9).setTextColor(80, 80, 80);
-    doc.text(`DNB — Session ${sessionYear}${oralDate ? " | Épreuve orale du " + oralDate : ""}`, 105, Y + 10, { align: 'center' });
-
-    Y += 20;
-    doc.setDrawColor(44, 62, 80).setLineWidth(0.6);
-    doc.line(14, Y, 196, Y);
-    Y += 8;
+    // En-tête commun (bloc-marque, établissement, session)
+    let Y = PDF_CHARTE.enTete(doc, { compact: true, y: 8 }) + 2;
 
     // --- TITRE ---
     doc.setFont("helvetica", "bold").setFontSize(14).setTextColor(44, 62, 80);
@@ -273,10 +251,10 @@ window.exportOralConvocSignSheet = function() {
         }
     });
 
-    // --- PIED DE PAGE ---
-    const finalY = doc.lastAutoTable.finalY + 12;
-    doc.setFont("helvetica", "italic").setFontSize(8).setTextColor(150);
-    doc.text(`Document généré le ${new Date().toLocaleDateString('fr-FR')} — ${recipients.length} enseignant(s)`, 105, finalY, { align: 'center' });
+    // Total sous le tableau (la date de génération figure dans le pied de page commun).
+    const finalY = doc.lastAutoTable.finalY + 10;
+    doc.setFont("helvetica", "normal").setFontSize(9).setTextColor(100);
+    doc.text(`${recipients.length} enseignant(s)`, 105, finalY, { align: 'center' });
 
     const safeName = schoolName.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-zA-Z0-9]/g, '_');
     doc.save(`Emargement_Retrait_Convocations_${safeName}_${sessionYear}.pdf`);

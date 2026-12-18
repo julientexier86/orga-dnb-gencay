@@ -344,7 +344,7 @@ window.exportConvocationTeachers = function (includeOrals = false) {
                 doc.setFont("helvetica", "normal");
                 doc.text(`Date : ${oral.date}`, 20, currentY + 15);
                 doc.text(`Heure : ${oral.start} - ${oral.end}`, 80, currentY + 15);
-                doc.text(`Salle : ${oral.room}`, 140, currentY + 15);
+                doc.text(PDF_CHARTE.salle(oral.room), 140, currentY + 15);
                 doc.text(`Groupe : ${oral.group}`, 20, currentY + 21);
 
                 currentY += 30;
@@ -380,7 +380,7 @@ window.exportConvocationTeachers = function (includeOrals = false) {
         if (finalY > 250) { doc.addPage(); finalY = 40; }
 
         doc.setFontSize(11);
-        doc.text(`Fait à ${DB.config.city || "SJI"}, le ${new Date().toLocaleDateString()}`, 140, finalY, { align: 'center' });
+        doc.text(`Fait à ${DB.config.city || ""}, le ${PDF_CHARTE.dateFR()}`, 140, finalY, { align: 'center' });
         doc.setFont("helvetica", "bold");
         doc.text(DB.config.director.civ || "Le Chef", 140, finalY + 5, { align: 'center' });
         doc.text(DB.config.director.name || "", 140, finalY + 10, { align: 'center' });
@@ -415,11 +415,7 @@ window.exportTeachersReceiptSheet = function () {
     const { jsPDF } = window.jspdf;
     const doc = new jsPDF('p', 'mm', 'a4');
 
-    if (typeof addSmartLogo === 'function') addSmartLogo(doc, 15, 10, 30);
-    doc.setFontSize(14); doc.setTextColor(44, 62, 80); doc.setFont("helvetica", "bold");
-    doc.text(DB.config.schoolName || "Collège", 105, 18, { align: 'center' });
-    doc.setFontSize(16); doc.setTextColor(0);
-    doc.text("Émargement - Remise des convocations", 105, 35, { align: 'center' });
+    const yTitre = drawExamPdfHeader(doc, { title: "Émargement - Remise des convocations", y: 8, margin: 15, compact: true });
 
     let tableData = [];
     DB.teachers.forEach(teacher => {
@@ -446,7 +442,7 @@ window.exportTeachersReceiptSheet = function () {
     doc.autoTable({
         head: [['Nom', 'Prénom', 'Matière', 'Signature pour réception']],
         body: tableData,
-        startY: 50,
+        startY: yTitre,
         theme: 'grid',
         headStyles: { fillColor: [44, 62, 80] },
         columnStyles: {
@@ -1857,9 +1853,11 @@ window.exportPlanningSummaryPDF = function () {
             0: { cellWidth: 32 }
         }
     });
+    // Légende sous le tableau, au-dessus du pied de page commun.
+    const yLegende = Math.min((doc.lastAutoTable && doc.lastAutoTable.finalY ? doc.lastAutoTable.finalY : 190) + 6, doc.internal.pageSize.getHeight() - 14);
     doc.setFontSize(8);
     doc.setFont('helvetica', 'normal');
-    doc.text('* Salle tiers-temps : horaires indiqués en ligne "TT" dans l’en-tête.', 10, 205);
+    doc.text('* Salle tiers-temps : horaires indiqués en ligne "TT" dans l’en-tête.', 10, yLegende);
     doc.save("Tableau_Surveillances_DNB.pdf");
 };
 
@@ -1874,7 +1872,7 @@ window.exportPlanning = function () {
         if (pageAdded) doc.addPage();
         pageAdded = true;
 
-        addSmartLogo(doc, 10, 10, 45);
+        addSmartLogo(doc, 10, 5, 19);
         doc.setFontSize(16); doc.setTextColor(44, 62, 80);
         doc.text("PLANNING DES SURVEILLANCES", 148, 15, { align: 'center' });
         doc.setFontSize(12); doc.setTextColor(0);
@@ -1995,8 +1993,6 @@ window.exportPlanning = function () {
             columnStyles: pdfColStyles
         });
 
-        doc.setFontSize(8); doc.setTextColor(150);
-        doc.text(`Généré le ${new Date().toLocaleDateString()}`, 10, 200);
     });
     doc.save("Planning_Surveillances.pdf");
 };
@@ -2028,7 +2024,7 @@ window.exportPochettesPDF = function () {
     const txtProfs = document.getElementById('txtPochetteProfs').value;
     const txtEleves = document.getElementById('txtPochetteEleves').value;
 
-    const year = DB.config.year || "2025";
+    const year = PDF_CHARTE.anneeSession();
     const examTitle = typeof getExamTitle === 'function' ? getExamTitle() : (DB.config.examType || "DNB Blanc").toUpperCase();
     let pageCount = 0;
     const PG_H = 297; const HALF_W = 210; const M = 15;
@@ -2051,7 +2047,7 @@ window.exportPochettesPDF = function () {
             const pvX = M; const pvW = HALF_W - (2 * M); const pvCenterX = M + (pvW / 2);
 
             // LOGO (Gauche)
-            addSmartLogo(doc, pvX, 10, 45); // <--- LOGO ICI
+            addSmartLogo(doc, pvX, 7, 26); // <--- LOGO ICI
 
             doc.setFontSize(16); doc.setTextColor(0); doc.setFont("helvetica", "bold");
             doc.text("PROCÈS-VERBAL DE SALLE", pvCenterX, 20, { align: 'center' });
@@ -2090,7 +2086,7 @@ window.exportPochettesPDF = function () {
             const covX = HALF_W + M; const covW = HALF_W - (2 * M); const covCenterX = covX + (covW / 2);
 
             // LOGO (Droite)
-            addSmartLogo(doc, covX, 10, 45); // <--- LOGO ICI
+            addSmartLogo(doc, covX, 7, 26); // <--- LOGO ICI
 
             doc.setFontSize(22); doc.setTextColor(44, 62, 80); doc.setFont("helvetica", "bold");
             doc.text(`${examTitle} ${year}`, covCenterX, 30, { align: 'center' });
@@ -2952,41 +2948,26 @@ window.resetPlanning = function () {
     });
 }
 
-// --- FONCTION UTILITAIRE : LOGO PROPORTIONNEL ---
+// --- FONCTION UTILITAIRE : MARQUE EN HAUT À GAUCHE ---
+// Dessine le bloc-marque de l'État (Marianne, RÉPUBLIQUE FRANÇAISE, devise) dans
+// l'emplacement réservé par l'appelant (carré « size » mm, plafonné à 28), sans en déborder.
+// Le logo de l'établissement figure dans l'en-tête commun (PDF_CHARTE.enTete), à droite.
 function addSmartLogo(doc, x, y, size) {
-    if (!DB.config.logo) return;
+    const boite = Math.min(size || 28, 28);
+    if (typeof PDF_CHARTE !== 'undefined') {
+        return PDF_CHARTE.marque(doc, x, y, Math.max(18, boite * 0.95), { fondBlanc: true, logo: false });
+    }
+    if (!DB.config.logo) return null;
     try {
-        // 1. Récupérer les vraies dimensions de l'image
         const props = doc.getImageProperties(DB.config.logo);
         const ratio = props.width / props.height;
-
-        // On limite volontairement la zone d'en-tête : un logo trop grand mord sur les titres.
-        const maxSize = Math.min(size || 28, 28);
-        let w = maxSize;
-        let h = maxSize;
-
-        // 2. Calculer les nouvelles dimensions pour tenir dans le carré réservé.
-        if (ratio > 1) {
-            // Image rectangulaire (Paysage) -> On fixe la largeur, on réduit la hauteur
-            h = maxSize / ratio;
-        } else {
-            // Image haute (Portrait) -> On fixe la hauteur, on réduit la largeur
-            w = maxSize * ratio;
-        }
-
-        // 3. Centrer le logo dans sa zone et préserver un fond blanc lisible.
-        const boxW = maxSize;
-        const boxH = maxSize;
-        const drawX = x + (boxW - w) / 2;
-        const drawY = y + (boxH - h) / 2;
-        doc.setFillColor(255, 255, 255);
-        doc.rect(x - 1, y - 1, boxW + 2, boxH + 2, 'F');
-        const format = props.fileType || 'PNG';
-        doc.addImage(DB.config.logo, format, drawX, drawY, w, h, undefined, 'FAST');
+        const w = ratio > 1 ? boite : boite * ratio;
+        const h = ratio > 1 ? boite / ratio : boite;
+        doc.addImage(DB.config.logo, props.fileType || 'PNG', x + (boite - w) / 2, y + (boite - h) / 2, w, h, undefined, 'FAST');
     } catch (e) {
-        // Sécurité si l'image est corrompue
         console.error("Erreur logo", e);
     }
+    return null;
 }
 
 // ============================================================

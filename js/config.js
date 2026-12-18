@@ -20,6 +20,7 @@ window.onload = function () {
     }
 
     if (DB.config.city && document.getElementById('schoolCity')) document.getElementById('schoolCity').value = DB.config.city;
+    if (document.getElementById('schoolAcademie')) document.getElementById('schoolAcademie').value = DB.config.academie || "Académie de Poitiers";
     if (DB.config.schoolName && document.getElementById('schoolName')) document.getElementById('schoolName').value = DB.config.schoolName;
     if (DB.config.year && document.getElementById('sessionYear')) document.getElementById('sessionYear').value = DB.config.year;
     if(typeof syncExamTypeUI === 'function') syncExamTypeUI();

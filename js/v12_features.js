@@ -38,7 +38,7 @@ function getDefaultDnbBlancExams() {
 }
 
 function getDefaultOfficialDnbExams() {
-    const year = DB.config && DB.config.year ? DB.config.year : "2026";
+    const year = PDF_CHARTE.anneeSession();
     return [
         { name: "Français (Grammaire / Dictée)", date: `${year}-06-26`, time: "09:00", timeTT: "08:30", durStd: 90, durTT: 120 },
         { name: "Français (Rédaction)", date: `${year}-06-26`, time: "10:45", timeTT: "10:45", durStd: 90, durTT: 120 },
@@ -381,7 +381,7 @@ function generateTableLabelsPDF(nbCols, nbRows) {
 
         doc.setFontSize(8);
         doc.setTextColor(100);
-        doc.text(`DNB ${DB.config.year || ""} - Salle ${item.room}`, cx, y + 8, {align:'center'});
+        doc.text(`DNB ${DB.config.year || ""} - ${PDF_CHARTE.salle(item.room)}`, cx, y + 8, {align:'center'});
 
         doc.setFontSize(12);
         doc.setTextColor(0);
@@ -1823,17 +1823,12 @@ window.exportTableToPDF = function() {
     const doc = new jsPDF('l', 'mm', 'a4');
 
     const year = DB.config.year || new Date().getFullYear();
-    const schoolName = DB.config.schoolName || "Établissement";
 
-    doc.setFontSize(16).setTextColor(44, 62, 80).setFont("helvetica", "bold");
-    doc.text(`Comparaison Bilan : ${getExamTitle()} vs Moyennes Annuelles`, 148, 15, { align: 'center' });
-
-    doc.setFontSize(11).setTextColor(100).setFont("helvetica", "normal");
-    doc.text(`${schoolName} - Session ${year}`, 148, 22, { align: 'center' });
+    const yTitre = drawExamPdfHeader(doc, { title: `Comparaison bilan : ${getExamTitle()} vs moyennes annuelles`, y: 8, compact: true });
 
     doc.autoTable({
         html: '#tableComparatifNiveau',
-        startY: 30,
+        startY: yTitre,
         theme: 'grid',
         useCss: true,
         styles: {
@@ -2213,7 +2208,7 @@ window.generatePochettesPDF = function() {
     const HALF_W = 210;
 
     const examType = (typeof DB !== 'undefined' && DB.config && DB.config.examType) ? DB.config.examType : "DNB";
-    const examYear = (typeof DB !== 'undefined' && DB.config && DB.config.year) ? DB.config.year : new Date().getFullYear();
+    const examYear = PDF_CHARTE.anneeSession();
     const etabName = (typeof DB !== 'undefined' && DB.config && DB.config.schoolName) ? DB.config.schoolName : "Établissement";
     const cycladesPochetteValue = "Pochette Classe - Convocations Cyclades";
 
@@ -2477,7 +2472,7 @@ window.generateAffichagesPDF = function() {
     const CENTER_Y = PAGE_H / 2;
 
     const examType = (typeof DB !== 'undefined' && DB.config && DB.config.examType) ? DB.config.examType : "DNB";
-    const examYear = (typeof DB !== 'undefined' && DB.config && DB.config.examYear) ? DB.config.examYear : new Date().getFullYear();
+    const examYear = PDF_CHARTE.anneeSession();
 
     let schoolName = "Établissement";
     if (typeof DB !== 'undefined' && DB.config) {
@@ -2605,7 +2600,7 @@ window.generatePochettesMatieresPDF = function() {
     const HALF_W = 210;
 
     const examType = (typeof DB !== 'undefined' && DB.config && DB.config.examType) ? DB.config.examType : "DNB";
-    const examYear = (typeof DB !== 'undefined' && DB.config && DB.config.examYear) ? DB.config.examYear : new Date().getFullYear();
+    const examYear = PDF_CHARTE.anneeSession();
 
     let schoolName = "Établissement";
     if (typeof DB !== 'undefined' && DB.config) {
@@ -2762,7 +2757,7 @@ function generateBordereauxPDF(data, rne) {
     const centerX = HALF_W + (HALF_W / 2);
 
     const examType = (typeof DB !== 'undefined' && DB.config && DB.config.examType) ? DB.config.examType : "DNB";
-    const examYear = (typeof DB !== 'undefined' && DB.config && DB.config.examYear) ? DB.config.examYear : new Date().getFullYear();
+    const examYear = PDF_CHARTE.anneeSession();
 
     let schoolName = "Établissement non configuré";
     if (typeof DB !== 'undefined' && DB.config) {
@@ -3382,7 +3377,7 @@ function generatePochettesCommissionsPDF(commissions, rne) {
     const Y_OFFSET = 210;
 
     const examType = (typeof DB !== 'undefined' && DB.config && DB.config.examType) ? DB.config.examType : "DNB";
-    const examYear = (typeof DB !== 'undefined' && DB.config && DB.config.examYear) ? DB.config.examYear : new Date().getFullYear();
+    const examYear = PDF_CHARTE.anneeSession();
 
     let schoolName = "Établissement non configuré";
     if (typeof DB !== 'undefined' && DB.config) {
@@ -3495,7 +3490,7 @@ function generateCouverturesEnveloppesPDF(commissions, rne) {
     const Y_OFFSET = 0;
 
     const examType = (typeof DB !== 'undefined' && DB.config && DB.config.examType) ? DB.config.examType : "DNB";
-    const examYear = (typeof DB !== 'undefined' && DB.config && DB.config.examYear) ? DB.config.examYear : new Date().getFullYear();
+    const examYear = PDF_CHARTE.anneeSession();
 
     let schoolName = "Établissement non configuré";
     if (typeof DB !== 'undefined' && DB.config) {
@@ -3609,7 +3604,12 @@ function getLocal86SchoolParts(rne) {
 
 function getLocal86ExamLine() {
     const examType = (typeof getExamTitle === 'function') ? getExamTitle() : "DNB";
-    return String(examType || "DNB").includes("DNB") ? "DNB GENERAL" : String(examType || "DNB").toUpperCase();
+    // Seul le DNB réel est « DNB GÉNÉRAL – JUIN » ; un DNB blanc garde son propre libellé.
+    return String(examType || "DNB").trim().toUpperCase() === "DNB" ? "DNB GENERAL" : String(examType || "DNB").toUpperCase();
+}
+
+function getLocal86SessionLine(examYear) {
+    return getLocal86ExamLine() === "DNB GENERAL" ? `JUIN ${examYear}` : `SESSION ${examYear}`;
 }
 
 function getLocal86Subject(labelCounts) {
@@ -3694,7 +3694,7 @@ function generateLocal86PDF(commissions, rne) {
         doc.setTextColor(0);
         doc.setFontSize(24);
         doc.text(examLine, centerX, 80, { align: "center" });
-        doc.text(`JUIN ${examYear}`, centerX, 96, { align: "center" });
+        doc.text(getLocal86SessionLine(examYear), centerX, 96, { align: "center" });
 
         doc.setTextColor(...red);
         doc.setFontSize(28);

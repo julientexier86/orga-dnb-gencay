@@ -39,21 +39,13 @@ window.exportOralPlannings = function() {
         if (pageCount > 0) doc.addPage();
         pageCount++;
 
-        // --- A. EN-TÊTE DU DOCUMENT ---
-        doc.setFontSize(16);
-        doc.setTextColor(44, 62, 80);
-        doc.setFont("helvetica", "bold");
-        doc.text(`${nomExamen} - Planning du ${juryName}`, 14, 20);
-
-        doc.setFontSize(11);
-        doc.setTextColor(100);
-        doc.setFont("helvetica", "normal");
-        doc.text(`${DB.config.schoolName || "Établissement"} | Date prévue : ${dateExamen}`, 14, 28);
-
-        // Recherche des professeurs composant ce jury pour l'afficher
+        // --- A. EN-TÊTE COMMUN ---
         const juryTeachers = DB.oralConfig.teachers.filter(t => t.jury === juryName).map(t => t.nom).join(', ');
-        doc.setFont("helvetica", "italic");
-        doc.text(`Membres du jury : ${juryTeachers || "Non définis"}`, 14, 34);
+        const libelleJury = /^jury\b/i.test(String(juryName)) ? juryName : 'Jury ' + juryName;
+        const yTitre = PDF_CHARTE.enTete(doc, {
+            titre: `${nomExamen} - Planning du ${libelleJury}`, compact: true, y: 8,
+            sousTitre: `Date prévue : ${dateExamen} · Membres du jury : ${juryTeachers || "non définis"}`
+        });
 
         // --- B. PRÉPARATION DES DONNÉES DU TABLEAU ---
         const tableBody = [];
@@ -86,7 +78,7 @@ window.exportOralPlannings = function() {
 
         // --- C. GÉNÉRATION DU TABLEAU ---
         doc.autoTable({
-            startY: 40,
+            startY: yTitre,
             head: [['Horaire', 'Candidat(s)', 'Classe', 'Type', 'Parcours / Thème', 'Émargement', 'Note / Appréciation']],
             body: tableBody,
             theme: 'grid',
@@ -101,14 +93,7 @@ window.exportOralPlannings = function() {
                 5: { cellWidth: 45 }, // Émargement (largeur vide)
                 6: { cellWidth: 55 }  // Note/Appréciation (largeur vide)
             },
-            // Ajout d'un pied de page automatique
-            didDrawPage: function (data) {
-                doc.setFontSize(9);
-                doc.setTextColor(150);
-                doc.setFont("helvetica", "normal");
-                const pageStr = `Généré le ${new Date().toLocaleDateString('fr-FR')} - Page ${doc.internal.getNumberOfPages()}`;
-                doc.text(pageStr, data.settings.margin.left, doc.internal.pageSize.height - 10);
-            }
+            margin: { bottom: 14 } // pied de page commun ajouté à l'enregistrement
         });
     });
 

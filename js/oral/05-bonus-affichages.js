@@ -47,36 +47,20 @@ window.exportGrillePDF = function() {
     const nomExamen = DB.oralConfig.general?.name || "Epreuve_Orale";
     const sessionYear = DB.config.year || new Date().getFullYear();
 
-    if (DB.config.logo) {
-        try {
-            const imgProps = doc.getImageProperties(DB.config.logo);
-            const maxW = 30;
-            const maxH = 25;
-            const ratio = Math.min(maxW / imgProps.width, maxH / imgProps.height);
-            const w = imgProps.width * ratio;
-            const h = imgProps.height * ratio;
-            doc.addImage(DB.config.logo, 'PNG', 14, 10, w, h, undefined, 'FAST');
-        } catch (e) {
-            console.error("Erreur lors de l'insertion du logo :", e);
-        }
-    }
-
-    doc.setFontSize(18);
-    doc.setTextColor(44, 62, 80);
-    doc.setFont("helvetica", "bold");
-    doc.text(`Grille d'évaluation - Session ${sessionYear}`, 105, 22, { align: 'center' });
+    // En-tête commun (bloc-marque, établissement, session) ; d = décalage du contenu.
+    const d = PDF_CHARTE.enTete(doc, { titre: `Grille d'évaluation - Oral ${sessionYear}`, compact: true, y: 8 }) - 31;
 
     doc.setDrawColor(200);
     doc.setFillColor(248, 249, 250);
-    doc.rect(14, 31, 182, 26, 'FD');
+    doc.rect(14, 31 + d, 182, 26, 'FD');
     doc.setFontSize(12);
     doc.setTextColor(0);
 
-    doc.text("Candidat(e) : .....................................................................", 18, 38);
-    doc.text("Parcours / EPI : ................................................................", 18, 45);
-    doc.text("Jury : ..................................................................................", 18, 52);
+    doc.text("Candidat(e) : .....................................................................", 18, 38 + d);
+    doc.text("Parcours / EPI : ................................................................", 18, 45 + d);
+    doc.text("Jury : ..................................................................................", 18, 52 + d);
 
-    let startY = 65;
+    let startY = 65 + d;
 
     // --- B. FONCTION HELPER POUR GÉNÉRER UN TABLEAU ---
     const primaryColor = [44, 62, 80];
@@ -236,18 +220,11 @@ window.exportOralDisplayGlobal = function() {
     allPassages.sort((a, b) => timeToMins(a.heure) - timeToMins(b.heure));
 
     // 3. Construction du document
-    doc.setFontSize(16);
-    doc.setTextColor(...primaryColor);
-    doc.setFont("helvetica", "bold");
-    doc.text(`Vie Scolaire : Liste Chronologique des Oraux`, 14, 15);
-
-    doc.setFontSize(10);
-    doc.setFont("helvetica", "normal");
-    doc.text(`${DB.config.schoolName || "Établissement"} - Session ${DB.config.year}`, 14, 20);
+    const yTitre = PDF_CHARTE.enTete(doc, { titre: "Vie scolaire : liste chronologique des oraux", compact: true, y: 8 });
 
     // 4. Génération du tableau AutoTable
     doc.autoTable({
-        startY: 25,
+        startY: yTitre,
         head: [['Heure', 'Candidat(s)', 'Classe', 'Jury', 'Salle']],
         body: allPassages.map(p => [p.heure, p.eleves, p.classe, p.jury, p.salle]),
         theme: 'grid',
@@ -260,13 +237,7 @@ window.exportOralDisplayGlobal = function() {
             3: { halign: 'center', cellWidth: 35 },                    // Jury
             4: { halign: 'center', fontStyle: 'bold', cellWidth: 32 }  // Salle
         },
-        // Pied de page avec pagination
-        didDrawPage: function (data) {
-            doc.setFontSize(8);
-            doc.setTextColor(150);
-            const pageStr = `Page ${doc.internal.getNumberOfPages()}`;
-            doc.text(pageStr, doc.internal.pageSize.width - 25, doc.internal.pageSize.height - 10);
-        }
+        margin: { bottom: 14 } // pied de page commun (pagination) ajouté à l'enregistrement
     });
 
     // 5. Sauvegarde du fichier
@@ -295,21 +266,13 @@ window.exportOralDisplayByRoom = function() {
         if (pageCount > 0) doc.addPage();
         pageCount++;
 
-        renderOralDocLogo(doc); // Injection du logo
-
         const profs = DB.oralConfig.teachers.filter(t => t.jury === jury);
         const salle = (profs.length > 0 && profs[0].salle) ? profs[0].salle : "Non définie";
 
-        // En-tête centré pour laisser respirer le logo
-        doc.setFontSize(18);
-        doc.setTextColor(...primaryColor);
-        doc.setFont("helvetica", "bold");
-        doc.text(`Liste d'Affichage - Salle : ${salle}`, 105, 20, { align: 'center' });
-
-        doc.setFontSize(12);
-        doc.setFont("helvetica", "normal");
-        doc.text(`Épreuve Orale DNB - Session ${DB.config.year || new Date().getFullYear()}`, 105, 28, { align: 'center' });
-        doc.text(`Jury N°${jury}`, 105, 34, { align: 'center' });
+        const yTitre = PDF_CHARTE.enTete(doc, {
+            titre: `Liste d'affichage - ${PDF_CHARTE.salle(salle)}`, tailleTitre: 18,
+            sousTitre: `Épreuve orale - Jury n°${jury}`
+        });
 
         const body = slots.map(slot => [
             `${slot.startTime}`,
@@ -318,7 +281,7 @@ window.exportOralDisplayByRoom = function() {
         ]);
 
         doc.autoTable({
-            startY: 45,
+            startY: yTitre,
             head: [['Heure', 'Candidat(s)', 'Classe']],
             body: body,
             theme: 'grid',
@@ -332,7 +295,7 @@ window.exportOralDisplayByRoom = function() {
         });
     });
 
-    doc.save(`Affichages_Salles_Oral_${DB.config.year || "2026"}.pdf`);
+    doc.save(`Affichages_Salles_Oral_${PDF_CHARTE.anneeSession()}.pdf`);
 };
 
 /**
@@ -350,7 +313,7 @@ window.exportOralJuryPochettes = function() {
     // Format A3 Paysage pour pliage A4 central
     const doc = new jsPDF('l', 'mm', 'a3');
     const primaryColor = [44, 62, 80];
-    const sessionYear = DB.config.year || "2026";
+    const sessionYear = PDF_CHARTE.anneeSession();
 
     Object.keys(DB.oralConfig.distribution).forEach((juryName, idx) => {
         if (idx > 0) doc.addPage();
@@ -363,14 +326,7 @@ window.exportOralJuryPochettes = function() {
         // =========================================================
 
         // 1. Logo du collège (Adaptatif)
-        if (DB.config.logo) {
-            try {
-                const imgProps = doc.getImageProperties(DB.config.logo);
-                const maxW = 35; const maxH = 25;
-                const ratio = Math.min(maxW / imgProps.width, maxH / imgProps.height);
-                doc.addImage(DB.config.logo, 'PNG', 225, 10, imgProps.width * ratio, imgProps.height * ratio, undefined, 'FAST');
-            } catch (e) { console.error("Logo error:", e); }
-        }
+        addSmartLogo(doc, 225, 8, 22);
 
         // 2. Titres
         doc.setFontSize(22);
@@ -406,7 +362,7 @@ window.exportOralJuryPochettes = function() {
 
         doc.autoTable({
             startY: 55,
-            margin: { left: 225 },
+            margin: { left: 225, bottom: 12 },
             tableWidth: 180,
             head: [['Heure', 'Candidat(s)', 'Cl.', 'Parcours (Langue) & Sujet']],
             body: tableBody,
@@ -432,34 +388,44 @@ window.exportOralJuryPochettes = function() {
             "- Rendre le dossier complet au secrétariat en fin de session"
         ];
 
-        doc.setFontSize(12);
-        doc.setFont("helvetica", "bold");
-        doc.text("Consignes :", 225, finalY);
-
-        doc.setFontSize(10);
-        doc.setFont("helvetica", "normal");
-        const textX = 225;
-        let textY = finalY + 7;
-        consignes.forEach(line => {
-            doc.text(line, textX + 5, textY);
-            textY += 6;
-        });
-
-        // Cadre autour des consignes
-        doc.setDrawColor(...primaryColor);
-        doc.rect(220, finalY - 5, 190, (textY - finalY) + 5);
+        // Le cadre doit tenir dans la page (marge de sécurité de 8 mm pour l'impression) :
+        // s'il ne tient pas sous le planning, il passe en bas de la page de gauche.
+        const hauteurConsignes = 7 + consignes.length * 6 + 5;
+        const pageH = doc.internal.pageSize.getHeight();
+        let consX = 225;
+        const consignesAGauche = finalY + hauteurConsignes > pageH - 8;
+        if (consignesAGauche) { consX = 20; finalY = pageH - 8 - hauteurConsignes + 5; }
+        const dessinerConsignes = () => {
+            doc.setTextColor(0);
+            doc.setFontSize(12);
+            doc.setFont("helvetica", "bold");
+            doc.text("Consignes :", consX, finalY);
+            doc.setFontSize(10);
+            doc.setFont("helvetica", "normal");
+            let textY = finalY + 7;
+            consignes.forEach(line => {
+                doc.text(line, consX + 5, textY);
+                textY += 6;
+            });
+            doc.setDrawColor(...primaryColor);
+            doc.rect(consX - 5, finalY - 5, consignesAGauche ? 180 : 190, (textY - finalY) + 3);
+        };
+        if (!consignesAGauche) dessinerConsignes();
 
         // =========================================================
         // PAGE DE GAUCHE (PV DE SÉANCE) : x de 0 à 210
         // =========================================================
 
+        addSmartLogo(doc, 20, 8, 20);
         doc.setFontSize(18);
+        doc.setTextColor(...primaryColor);
         doc.setFont("helvetica", "bold");
-        doc.text("PROCÈS-VERBAL DE SÉANCE", 105, 20, { align: 'center' });
+        doc.text("PROCÈS-VERBAL DE SÉANCE", 120, 20, { align: 'center' });
 
+        doc.setTextColor(0);
         doc.setFontSize(11);
         doc.setFont("helvetica", "normal");
-        doc.text(`${DB.config.schoolName || "Établissement"} - Jury N°${juryName}`, 20, 30);
+        doc.text(`${DB.config.schoolName || "Établissement"} - Jury n°${juryName}`, 120, 28, { align: 'center' });
 
         // Statistiques de présence
         const totalCandidats = slots.reduce((acc, s) => acc + s.students.length, 0);
@@ -486,6 +452,7 @@ window.exportOralJuryPochettes = function() {
             doc.line(25, sigY + 2, 90, sigY + 2); // Ligne pour signer
             sigY += 20;
         });
+        if (consignesAGauche) dessinerConsignes();
 
         // Ligne de pliure centrale (guide pour le secrétariat)
         doc.setDrawColor(220);
@@ -502,16 +469,5 @@ window.exportOralJuryPochettes = function() {
  * en haut à gauche d'un document jsPDF.
  * @param {object} doc - L'instance du document jsPDF en cours.
  */
-const renderOralDocLogo = (doc) => {
-    if (DB.config.logo) {
-        try {
-            const imgProps = doc.getImageProperties(DB.config.logo);
-            const maxW = 30; // Largeur maximale (mm)
-            const maxH = 20; // Hauteur maximale (mm)
-            const ratio = Math.min(maxW / imgProps.width, maxH / imgProps.height);
-            doc.addImage(DB.config.logo, 'PNG', 14, 10, imgProps.width * ratio, imgProps.height * ratio, undefined, 'FAST');
-        } catch (e) {
-            console.error("Erreur d'insertion du logo :", e);
-        }
-    }
-};
+// Depuis la charte de l'État : bloc-marque + logo de l'établissement (voir addSmartLogo).
+const renderOralDocLogo = (doc) => addSmartLogo(doc, 14, 8, 20);

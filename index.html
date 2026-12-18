@@ -16,6 +16,8 @@
     <!-- Librairies vendorisées en local : fonctionnement 100% hors-ligne -->
     <script src="js/vendor/jspdf.umd.min.js"></script>
     <script src="js/vendor/jspdf.plugin.autotable.min.js"></script>
+    <script src="js/vendor/charte-etat-ressources.js"></script>
+    <script src="js/pdf_charte.js"></script>
     <script src="js/vendor/xlsx.full.min.js"></script>
     <script src="js/vendor/chart.umd.min.js"></script>
     <script src="js/vendor/pptxgen.bundle.js"></script>
@@ -269,6 +271,8 @@
                                 onchange="DB.config.schoolName=this.value"></div>
                         <div class="col"><label>Ville d'exercice</label><input type="text" id="schoolCity"
                                 onchange="DB.config.city=this.value"></div>
+                        <div class="col"><label for="schoolAcademie">Académie <small>(en-tête des PDF)</small></label><input type="text" id="schoolAcademie"
+                                placeholder="Académie de Poitiers" onchange="DB.config.academie=this.value.trim()"></div>
                         <div class="col" style="flex:0.5"><label>Session</label><input type="text" id="sessionYear"
                                 value="2026" onchange="handleSessionYearChange(this.value)"></div>
                         <div class="col" style="flex:1">

@@ -371,7 +371,7 @@
         doc.autoTable({
             startY: y + 2, head: [['Échéance', 'Tâche', 'Responsable', 'État']],
             body: taches.filter(t => !filtreResp || t.responsable === filtreResp).map(t => [t.date.split('-').reverse().join('/'), t.titre + (t.note ? `\n${t.note}` : ''), t.responsable, t.fait ? 'Fait' : t.statut === 'retard' ? 'En retard' : '']),
-            styles: { fontSize: 9 }, headStyles: { fillColor: [22, 21, 65] }, columnStyles: { 0: { cellWidth: 24 }, 2: { cellWidth: 38 }, 3: { cellWidth: 22 } }
+            styles: { fontSize: 9 }, headStyles: { fillColor: PDF_CHARTE.couleurs.bleu }, columnStyles: { 0: { cellWidth: 24 }, 2: { cellWidth: 38 }, 3: { cellWidth: 22 } }
         });
         doc.save('Retroplanning_DNB.pdf');
     }
@@ -392,7 +392,7 @@
         doc.autoTable({
             startY: y + 13, head: [['Professeur', 'Quotité', 'Surveillances', 'Cible', 'Écart', 'Situation']],
             body: lignes.map(l => [l.nom, `${l.quotite} %`, fmtH(l.minutes), l.statut === 'exempte' ? '—' : fmtH(l.cible), l.statut === 'exempte' ? '—' : fmtH(l.ecart), libStatut[l.statut] + (l.statut === 'exempte' && l.t.teacher.motifExemption ? ` (${l.t.teacher.motifExemption})` : '')]),
-            styles: { fontSize: 9 }, headStyles: { fillColor: [22, 21, 65] }
+            styles: { fontSize: 9 }, headStyles: { fillColor: PDF_CHARTE.couleurs.bleu }
         });
         doc.save('Equite_surveillances.pdf');
     }

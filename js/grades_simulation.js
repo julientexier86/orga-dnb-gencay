@@ -236,16 +236,8 @@ window.exportRelevesNotes = function (sortMode, targetId) {
         if (!student.grades) student.grades = {};
         if (count > 0) doc.addPage(); count++;
 
-        // --- EN-TÊTE ---
-        if (typeof addSmartLogo === 'function') addSmartLogo(doc, 15, 10, 45);
-
-        doc.setFontSize(10); doc.setTextColor(100);
-        doc.text(examTitle, 195, 15, { align: 'right' });
-        doc.text(`Session ${DB.config.year}`, 195, 20, { align: 'right' });
-
-        doc.setFontSize(14); doc.setTextColor(44, 62, 80); doc.setFont("helvetica", "bold");
-        doc.text(DB.config.schoolName || "Collège", 105, 22, { align: 'center' });
-        doc.setFontSize(18); doc.setTextColor(0); doc.text("RELEVÉ DE NOTES", 105, 38, { align: 'center' });
+        // --- EN-TÊTE COMMUN (bloc-marque, établissement, session) ---
+        drawExamPdfHeader(doc, { title: "RELEVÉ DE NOTES", y: 8, margin: 15, compact: true });
 
         // --- BLOC CANDIDAT ---
         doc.setDrawColor(200); doc.setLineWidth(0.2);
@@ -367,7 +359,7 @@ window.exportRelevesNotes = function (sortMode, targetId) {
         // --- SIGNATURE ---
         if (yPos > 245) { doc.addPage(); yPos = 40; }
         doc.setFontSize(10); doc.setFont("helvetica", "normal"); doc.setTextColor(0);
-        doc.text(`Fait à ${DB.config.city || ""}, le ${new Date().toLocaleDateString()}`, 130, yPos);
+        doc.text(`Fait à ${DB.config.city || ""}, le ${PDF_CHARTE.dateFR()}`, 130, yPos);
         yPos += 8;
         doc.setFont("helvetica", "bold");
         doc.text(DB.config.director?.civ || "Le Principal", 130, yPos);

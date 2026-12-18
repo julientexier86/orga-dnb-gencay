@@ -16,34 +16,10 @@ window.exportOralResultsPDF = function() {
     const primaryColor = [44, 62, 80]; // Bleu foncé institutionnel
 
     // Position Y par défaut pour le titre (si pas de logo)
-    let startYOffset = 22;
-
-    // 2. En-tête du document et Logo
-    if (DB.config.logo) {
-        try {
-            const imgProps = doc.getImageProperties(DB.config.logo);
-            const ratio = Math.min(30 / imgProps.width, 25 / imgProps.height);
-            doc.addImage(DB.config.logo, 'PNG', 14, 10, imgProps.width * ratio, imgProps.height * ratio, undefined, 'FAST');
-
-            // On repousse le titre sous le logo (le logo a une hauteur max de 25, positionné à Y=10)
-            startYOffset = 45;
-        } catch (e) {
-            console.error("Erreur logo:", e);
-        }
-    }
-
-    // 3. Titres (Dynamiques selon la présence du logo)
-    doc.setFontSize(18);
-    doc.setTextColor(...primaryColor);
-    doc.setFont("helvetica", "bold");
-    doc.text("Procès-Verbal des Résultats - Épreuve Orale", 105, startYOffset, { align: 'center' });
-
-    doc.setFontSize(11);
-    doc.setTextColor(100);
-    doc.setFont("helvetica", "normal");
+    // En-tête commun (bloc-marque, établissement, session) ; le contenu se cale sur startYOffset + 18.
+    let startYOffset = PDF_CHARTE.enTete(doc, { titre: "Procès-Verbal des Résultats - Épreuve Orale", compact: true, y: 8 }) - 18;
     const sessionYear = DB.config.year || new Date().getFullYear();
     const schoolName = DB.config.schoolName || "Établissement";
-    doc.text(`Session ${sessionYear} - ${schoolName}`, 105, startYOffset + 8, { align: 'center' });
 
     // 4. Préparation des données du tableau
     const students = [...DB.oralConfig.students].sort((a, b) => a.nom.localeCompare(b.nom));
@@ -321,27 +297,10 @@ window.exportOralHarmonisationPDF = function() {
     const doc = new jsPDF('p', 'mm', 'a4');
     const primaryColor = [44, 62, 80];
 
-    // --- 1. En-tête et Titre ---
-    if (DB.config.logo) {
-        try {
-            const imgProps = doc.getImageProperties(DB.config.logo);
-            const ratio = Math.min(30 / imgProps.width, 25 / imgProps.height);
-            doc.addImage(DB.config.logo, 'PNG', 14, 10, imgProps.width * ratio, imgProps.height * ratio, undefined, 'FAST');
-        } catch (e) { console.error(e); }
-    }
-
-    const startY = DB.config.logo ? 45 : 22;
-    doc.setFontSize(18);
-    doc.setTextColor(...primaryColor);
-    doc.setFont("helvetica", "bold");
-    doc.text("Rapport d'Harmonisation - Épreuve Orale", 105, startY, { align: 'center' });
-
+    // --- 1. En-tête commun ---
+    const startY = PDF_CHARTE.enTete(doc, { titre: "Rapport d'harmonisation - Épreuve orale", compact: true, y: 8 }) - 18;
     const sessionYear = DB.config.year || new Date().getFullYear();
     const schoolName = DB.config.schoolName || "Établissement";
-    doc.setFontSize(11);
-    doc.setTextColor(100);
-    doc.setFont("helvetica", "normal");
-    doc.text(`Session ${sessionYear} - ${schoolName}`, 105, startY + 8, { align: 'center' });
 
     // --- 2. Calcul des données ---
     const cohortStats = calculateGradeStats(DB.oralConfig.students);
@@ -441,29 +400,10 @@ window.exportOralDataVizPDF = function() {
     const doc = new jsPDF('p', 'mm', 'a4');
     const primaryColor = [44, 62, 80]; // Bleu foncé
 
-    let startYOffset = 22;
-
-    // --- 1. En-tête Institutionnel et Logo ---
-    if (DB.config.logo) {
-        try {
-            const imgProps = doc.getImageProperties(DB.config.logo);
-            const ratio = Math.min(30 / imgProps.width, 25 / imgProps.height);
-            doc.addImage(DB.config.logo, 'PNG', 14, 10, imgProps.width * ratio, imgProps.height * ratio, undefined, 'FAST');
-            startYOffset = 45;
-        } catch (e) { console.error("Erreur logo:", e); }
-    }
-
-    doc.setFontSize(18);
-    doc.setTextColor(...primaryColor);
-    doc.setFont("helvetica", "bold");
-    doc.text("Rapport Pédagogique - Épreuve Orale", 105, startYOffset, { align: 'center' });
-
+    // En-tête commun (bloc-marque, établissement, session) ; le contenu se cale sur startYOffset + 18.
+    let startYOffset = PDF_CHARTE.enTete(doc, { titre: "Rapport Pédagogique - Épreuve Orale", compact: true, y: 8 }) - 18;
     const sessionYear = DB.config.year || new Date().getFullYear();
     const schoolName = DB.config.schoolName || "Établissement";
-    doc.setFontSize(11);
-    doc.setTextColor(100);
-    doc.setFont("helvetica", "normal");
-    doc.text(`Session ${sessionYear} - ${schoolName}`, 105, startYOffset + 8, { align: 'center' });
 
     // --- 2. Recalcul des Données et KPIs ---
     const students = DB.oralConfig.students;
@@ -578,29 +518,10 @@ window.exportOralJurysPDF = function() {
     const doc = new jsPDF('p', 'mm', 'a4');
     const primaryColor = [44, 62, 80];
 
-    let startYOffset = 22;
-
-    // 2. En-tête Institutionnel
-    if (DB.config.logo) {
-        try {
-            const imgProps = doc.getImageProperties(DB.config.logo);
-            const ratio = Math.min(30 / imgProps.width, 25 / imgProps.height);
-            doc.addImage(DB.config.logo, 'PNG', 14, 10, imgProps.width * ratio, imgProps.height * ratio, undefined, 'FAST');
-            startYOffset = 45;
-        } catch (e) { console.error("Erreur logo:", e); }
-    }
-
-    doc.setFontSize(18);
-    doc.setTextColor(...primaryColor);
-    doc.setFont("helvetica", "bold");
-    doc.text("Composition des Jurys - Épreuve Orale", 105, startYOffset, { align: 'center' });
-
+    // En-tête commun (bloc-marque, établissement, session) ; le contenu se cale sur startYOffset + 18.
+    let startYOffset = PDF_CHARTE.enTete(doc, { titre: "Composition des Jurys - Épreuve Orale", compact: true, y: 8 }) - 18;
     const sessionYear = DB.config.year || new Date().getFullYear();
     const schoolName = DB.config.schoolName || "Établissement";
-    doc.setFontSize(11);
-    doc.setTextColor(100);
-    doc.setFont("helvetica", "normal");
-    doc.text(`Session ${sessionYear} - ${schoolName}`, 105, startYOffset + 8, { align: 'center' });
 
     // 3. Agrégation des données
     const juriesSet = new Set(

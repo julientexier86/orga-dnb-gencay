@@ -18,9 +18,9 @@ function drawHeader(doc, title, subtitle) {
     }
     return 64;
 }
-function exportDisplayPDF() { const { jsPDF } = window.jspdf; const doc = new jsPDF(); let pageCount = 0; DB.rooms.forEach((r) => { if ((DB.distribution[r.nom] || []).length === 0) return; if (pageCount > 0) doc.addPage(); drawHeader(doc, `Liste d'affichage - Salle ${r.nom}`, r.isTT ? "Tiers-Temps" : "Standard"); const body = (DB.distribution[r.nom] || []).map(s => [s.nom, s.prenom, s.classe, s.tt ? "OUI" : ""]); doc.autoTable({ head: [['Nom', 'Prénom', 'Classe', 'TT']], body: body, startY: 60 }); pageCount++; }); doc.save("listes_affichage.pdf"); }
+function exportDisplayPDF() { const { jsPDF } = window.jspdf; const doc = new jsPDF(); let pageCount = 0; DB.rooms.forEach((r) => { if ((DB.distribution[r.nom] || []).length === 0) return; if (pageCount > 0) doc.addPage(); drawHeader(doc, `Liste d'affichage - ${PDF_CHARTE.salle(r.nom)}`, r.isTT ? "Tiers-Temps" : "Standard"); const body = (DB.distribution[r.nom] || []).map(s => [s.nom, s.prenom, s.classe, s.tt ? "OUI" : ""]); doc.autoTable({ head: [['Nom', 'Prénom', 'Classe', 'TT']], body: body, startY: 60 }); pageCount++; }); doc.save("listes_affichage.pdf"); }
 function exportDisplayXLSX() { const data = [["Salle", "Type", "Nom", "Prénom", "Classe", "TT"]]; DB.rooms.forEach((r) => { if ((DB.distribution[r.nom] || []).length === 0) return; const roomType = r.isTT ? "Tiers-Temps" : "Standard"; (DB.distribution[r.nom] || []).forEach(s => { data.push([r.nom, roomType, s.nom, s.prenom, s.classe, s.tt ? "OUI" : ""]); }); }); const ws = XLSX.utils.aoa_to_sheet(data); const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "Listes_Affichage"); XLSX.writeFile(wb, "Listes_Affichage.xlsx"); }
-function exportSignPDF() { const { jsPDF } = window.jspdf; const doc = new jsPDF(); let pageCount = 0; DB.exams.forEach(exam => { DB.rooms.forEach(room => { if ((DB.distribution[room.nom] || []).length === 0) return; if (pageCount > 0) doc.addPage(); const dur = room.isTT ? exam.durTT : exam.durStd; const startTime = room.isTT ? (exam.timeTT || exam.time) : exam.time; const endTime = addMinutes(startTime, dur); drawHeader(doc, `Émargement - ${exam.name} - Salle ${room.nom}`, `Date: ${exam.date} | Horaire: ${startTime} - ${endTime}`); const body = (DB.distribution[room.nom] || []).map(s => [s.nom, s.prenom, s.classe, s.tt ? "TT" : "", ""]); doc.autoTable({ head: [['Nom', 'Prénom', 'Classe', 'TT', 'Signature']], body: body, startY: 65, columnStyles: { 4: { minCellWidth: 40 } } }); pageCount++; }); }); doc.save("feuilles_emargement.pdf"); }
+function exportSignPDF() { const { jsPDF } = window.jspdf; const doc = new jsPDF(); let pageCount = 0; DB.exams.forEach(exam => { DB.rooms.forEach(room => { if ((DB.distribution[room.nom] || []).length === 0) return; if (pageCount > 0) doc.addPage(); const dur = room.isTT ? exam.durTT : exam.durStd; const startTime = room.isTT ? (exam.timeTT || exam.time) : exam.time; const endTime = addMinutes(startTime, dur); drawHeader(doc, `Émargement - ${exam.name} - ${PDF_CHARTE.salle(room.nom)}`, `Date: ${exam.date} | Horaire: ${startTime} - ${endTime}`); const body = (DB.distribution[room.nom] || []).map(s => [s.nom, s.prenom, s.classe, s.tt ? "TT" : "", ""]); doc.autoTable({ head: [['Nom', 'Prénom', 'Classe', 'TT', 'Signature']], body: body, startY: 65, columnStyles: { 4: { minCellWidth: 40 } } }); pageCount++; }); }); doc.save("feuilles_emargement.pdf"); }
 function exportSignXLSX() { const data = [["Épreuve", "Date", "Horaire", "Salle", "Type", "Nom", "Prénom", "Classe", "TT", "Signature"]]; DB.exams.forEach(exam => { DB.rooms.forEach(room => { if ((DB.distribution[room.nom] || []).length === 0) return; const dur = room.isTT ? exam.durTT : exam.durStd; const startTime = room.isTT ? (exam.timeTT || exam.time) : exam.time; const endTime = addMinutes(startTime, dur); const roomType = room.isTT ? "Tiers-Temps" : "Standard"; const horaire = `${startTime} - ${endTime}`; (DB.distribution[room.nom] || []).forEach(s => { data.push([exam.name, exam.date, horaire, room.nom, roomType, s.nom, s.prenom, s.classe, s.tt ? "TT" : "", ""]); }); }); }); const ws = XLSX.utils.aoa_to_sheet(data); const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "Emargements"); XLSX.writeFile(wb, "Emargements.xlsx"); }
 
 function openConvocOptions() { if (!DB.config.director) DB.config.director = { civ: "M. le Principal", name: "" }; if (DB.students.length === 0) return showToast("Aucun élève dans la base.", 'error'); if (Object.keys(DB.distribution).length === 0) return showToast("Veuillez faire la répartition d'abord.", 'warning'); const sel = document.getElementById('convocStudentSelect'); sel.innerHTML = '<option value="all">-- Tous les élèves --</option>'; const sortedStudents = [...DB.students].sort((a, b) => a.nom.localeCompare(b.nom)); sortedStudents.forEach(s => { let opt = document.createElement('option'); opt.value = s.id; opt.text = `${s.nom} ${s.prenom} (${s.classe})`; sel.appendChild(opt); }); document.getElementById('convocOptionsModal').style.display = 'flex'; }
@@ -74,16 +74,8 @@ window.exportConvocationStudents = function (targetId = null) {
 
             if (count > 0) doc.addPage(); count++;
 
-            // --- HEADER ---
-            if (typeof addSmartLogo === 'function') addSmartLogo(doc, 15, 10, 45);
-
-            doc.setFontSize(10); doc.setTextColor(100);
-            doc.text(typeof getExamTitle === 'function' ? getExamTitle() : "DNB BLANC", 195, 15, { align: 'right' });
-            doc.text(`Session ${DB.config.year}`, 195, 20, { align: 'right' });
-
-            doc.setFontSize(14); doc.setTextColor(44, 62, 80); doc.setFont("helvetica", "bold");
-            doc.text(DB.config.schoolName || "Collège", 105, 18, { align: 'center' });
-            doc.setFontSize(18); doc.setTextColor(0); doc.text("CONVOCATION", 105, 35, { align: 'center' });
+            // --- EN-TÊTE COMMUN (bloc-marque, établissement, session) ---
+            drawExamPdfHeader(doc, { title: "CONVOCATION", y: 8, margin: 15 });
 
             doc.setFillColor(248, 249, 250); doc.setDrawColor(44, 62, 80); doc.setLineWidth(0.5);
             doc.rect(15, 45, 180, 25, 'FD');
@@ -97,7 +89,7 @@ window.exportConvocationStudents = function (targetId = null) {
 
             doc.setTextColor(0); doc.setFont("helvetica", "bold"); doc.setFontSize(12);
             if (place) {
-                doc.text(`Salle : ${place.room}`, 120, 62);
+                doc.text(PDF_CHARTE.salle(place.room), 120, 62);
                 if (place.isTT) { doc.setFontSize(10); doc.setTextColor(142, 68, 173); doc.text("(Tiers-Temps)", 155, 62); }
             } else {
                 doc.text(`Salle : Orale uniquement`, 120, 62);
@@ -109,7 +101,8 @@ window.exportConvocationStudents = function (targetId = null) {
             }
 
             let body = [];
-            DB.exams.forEach(exam => {
+            // Élève convoqué seulement à l'oral (ex. resté en Zone Tampon) : pas de tableau d'écrit.
+            if (place) DB.exams.forEach(exam => {
                 // --- CORRECTIF DATE : ON FORCE MIDI POUR ÉVITER LE BUG DU JOUR ---
                 // "2026-01-29" + "T12:00:00" = Date fixée à midi, insensible aux décalages horaires minimes
                 const dateObj = new Date(exam.date + "T12:00:00");
@@ -169,7 +162,7 @@ window.exportConvocationStudents = function (targetId = null) {
 
                 if (jury) {
                     doc.text(`Jury : ${jury.name}`, 120, finalY + 18);
-                    doc.text(`Salle : ${jury.room || "?"}`, 160, finalY + 18);
+                    doc.text(jury.room ? PDF_CHARTE.salle(jury.room) : "Salle à confirmer", 160, finalY + 18);
                 }
             }
             // ----------------------------
@@ -209,7 +202,7 @@ window.exportConvocationStudents = function (targetId = null) {
 
             const centerX = 140; if (signatureY > 260) signatureY = 260;
             doc.setTextColor(0); doc.setFontSize(11); doc.setFont("helvetica", "normal");
-            doc.text(`Fait à ${DB.config.city || "SJI"}, le ${new Date().toLocaleDateString()}`, centerX, signatureY, { align: 'center' });
+            doc.text(`Fait à ${DB.config.city || ""}, le ${PDF_CHARTE.dateFR()}`, centerX, signatureY, { align: 'center' });
             doc.setFont("helvetica", "bold"); doc.text(DB.config.director.civ || "Le Chef d'Établissement", centerX, signatureY + 5, { align: 'center' });
             doc.text(DB.config.director.name || "", centerX, signatureY + 10, { align: 'center' });
 
@@ -255,87 +248,8 @@ window.exportConvocationStudents = function (targetId = null) {
 };
 
 
-// 3. CONVOCATIONS PROFS (Corrigé & Complet)
-window.exportConvocationTeachers = function () {
-    DB.config.schoolName = document.getElementById('schoolName').value;
-    DB.config.year = document.getElementById('sessionYear').value;
-    if (!DB.config.director) DB.config.director = { civ: "M. le Principal", name: "" };
-
-    const { jsPDF } = window.jspdf;
-    const doc = new jsPDF('p', 'mm', 'a4');
-    let count = 0;
-
-    DB.teachers.forEach(teacher => {
-        const fullName = `${teacher.nom} ${teacher.prenom}`;
-        let duties = [];
-
-        for (const [key, assignedName] of Object.entries(DB.planning)) {
-            if (assignedName !== fullName) continue;
-            const parts = key.split('_');
-            if (parts.length < 5) continue;
-            const examIdx = parseInt(parts[0]);
-            const roomName = parts[1];
-            const type = parts[2];
-            const slotIdx = parseInt(parts[3]);
-            const exam = DB.exams[examIdx];
-            let slot = { start: "??", end: "??" };
-            if (exam.slots && exam.slots[type] && exam.slots[type][slotIdx]) {
-                slot = exam.slots[type][slotIdx];
-            } else {
-                slot = { start: type === 'tt' ? (exam.timeTT || exam.time) : exam.time, end: "..." };
-            }
-            duties.push({ date: exam.date, start: slot.start, end: slot.end, name: exam.name, room: roomName, isTT: (type === 'tt') });
-        }
-
-        if (duties.length === 0) return;
-        if (count > 0) doc.addPage(); count++;
-
-        addSmartLogo(doc, 15, 10, 45);
-        doc.setFontSize(10); doc.setTextColor(100); doc.text(typeof getExamTitle === 'function' ? getExamTitle() : "DNB BLANC", 195, 12, { align: 'right' }); doc.text(`Session ${DB.config.year}`, 195, 17, { align: 'right' });
-        doc.setFontSize(14); doc.setTextColor(44, 62, 80); doc.setFont("helvetica", "bold"); doc.text(DB.config.schoolName || "Collège", 105, 18, { align: 'center' });
-        doc.setFontSize(18); doc.setTextColor(0); doc.text("CONVOCATION SURVEILLANCE", 105, 40, { align: 'center' });
-
-        doc.setFillColor(248, 249, 250); doc.setDrawColor(44, 62, 80); doc.rect(15, 50, 180, 20, 'FD');
-        doc.setFontSize(12); doc.setTextColor(0); doc.setFont("helvetica", "bold"); doc.text(`${teacher.civ || ""} ${fullName}`, 20, 62);
-
-        doc.setFontSize(11); doc.setFont("helvetica", "normal"); doc.text("Planning de vos créneaux de surveillance :", 15, 85);
-
-        duties.sort((a, b) => {
-            const dateComp = a.date.localeCompare(b.date);
-            if (dateComp !== 0) return dateComp;
-            return a.start.localeCompare(b.start);
-        });
-
-        let body = duties.map(d => {
-            // --- CORRECTIF DATE : ON FORCE MIDI ---
-            const dateObj = new Date(d.date + "T12:00:00");
-            const dateStr = dateObj.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
-            // ------------------------------------
-            return [dateStr, `${d.start} - ${d.end}`, d.name + (d.isTT ? " (TT)" : ""), d.room];
-        });
-
-        doc.autoTable({
-            head: [['Date', 'Créneau', 'Épreuve', 'Salle']], body: body, startY: 90, theme: 'grid',
-            headStyles: { fillColor: [44, 62, 80] }, styles: { cellPadding: 3, valign: 'middle', fontSize: 10 },
-            columnStyles: { 0: { cellWidth: 35 }, 1: { cellWidth: 35, fontStyle: 'bold' }, 3: { cellWidth: 25, halign: 'center' } }
-        });
-
-        let finalY = doc.lastAutoTable.finalY + 30;
-        if (finalY > 250) { doc.addPage(); finalY = 40; }
-        doc.setFontSize(11); doc.text(`Fait à ${DB.config.city || "SJI"}, le ${new Date().toLocaleDateString()}`, 140, finalY, { align: 'center' });
-        doc.setFont("helvetica", "bold"); doc.text(DB.config.director.civ || "Le Chef", 140, finalY + 5, { align: 'center' });
-        doc.text(DB.config.director.name || "", 140, finalY + 10, { align: 'center' });
-        if (DB.config.signature) {
-            try {
-                const imgProps = doc.getImageProperties(DB.config.signature);
-                const ratio = imgProps.width / imgProps.height;
-                doc.addImage(DB.config.signature, 'PNG', 120, finalY + 15, 20 * ratio, 20);
-            } catch (e) { }
-        }
-    });
-
-    doc.save("Convocations_Profs_Details.pdf");
-};
+// Convocations professeurs : voir window.exportConvocationTeachers dans planning_distribution.js
+// (l'ancienne version de ce fichier, écrasée au chargement, a été supprimée).
 
 // --- MODULE LOGISTIQUE & ANONYMAT (CORRIGÉ & SYNCHRONISÉ) ---
 
@@ -344,7 +258,7 @@ window.generateAnonymityCodes = function () {
     if (DB.students.length === 0) return showToast("Aucun élève dans la base.", 'error');
 
     // CORRECTION 1 : On définit l'année AVANT d'afficher le message
-    const year = DB.config.year || "2026";
+    const year = PDF_CHARTE.anneeSession();
 
     // CORRECTION 2 : Le message d'alerte est maintenant dynamique (DNB${year})
     showConfirm(`Générer les codes d'anonymat ?\n\nFormat : DNB${year}-[4 chiffres tirés au hasard]\nLe code ne révèle ni la classe ni l'ordre alphabétique.\n\n- Confirmer : tout écraser et régénérer\n- Annuler : ne rien faire`, () => {
@@ -474,16 +388,14 @@ function exportAnonymityList() {
     };
 
     // Objectif helpers PDF:
+    let yApresEnTete = 35;
     function printHeader(doc, titleSuffix) {
-        doc.setFontSize(16); doc.setTextColor(44, 62, 80); doc.setFont("helvetica", "bold");
-        doc.text(`Liste d'Anonymat${titleSuffix}`, 14, 20);
-        doc.setFontSize(11); doc.setTextColor(100); doc.setFont("helvetica", "normal");
-        doc.text(`Session ${DB.config.year} - ${DB.config.schoolName}`, 14, 28);
+        yApresEnTete = drawExamPdfHeader(doc, { title: `Liste d'anonymat${titleSuffix}`, y: 8, compact: true });
     }
     function generateTable(doc, body) {
         doc.autoTable({
             head: [['Classe', 'Nom', 'Prénom', 'Code Anonymat']],
-            body: body, startY: 35, theme: 'grid', headStyles: { fillColor: [52, 73, 94] },
+            body: body, startY: yApresEnTete, theme: 'grid', headStyles: { fillColor: [52, 73, 94] },
             columnStyles: { 3: { fontStyle: 'bold', textColor: [192, 57, 43], cellWidth: 50 } }
         });
     }
@@ -749,7 +661,7 @@ function generateLabelsPDF(type, nbCols, nbRows, params) {
             if (s.anonymat) {
                 items.push({
                     type: 'anonymat',
-                    l1: "DNB " + (DB.config.year || "2026"),
+                    l1: "DNB " + (PDF_CHARTE.anneeSession()),
                     l2: s.anonymat,
                     subject: subject,
                     room: roomName
@@ -758,7 +670,7 @@ function generateLabelsPDF(type, nbCols, nbRows, params) {
         } else {
             items.push({
                 type: 'table',
-                l1: `DNB ${DB.config.year || "2026"} - ${roomName}`,
+                l1: `DNB ${PDF_CHARTE.anneeSession()} - ${roomName}`,
                 l2: `${s.nom} ${s.prenom}`,
                 l3: `Classe : ${s.classe}`,
                 room: roomName,
@@ -838,7 +750,7 @@ function generateLabelsPDF(type, nbCols, nbRows, params) {
             currentSubject = item.subject;
 
             doc.setFontSize(8); doc.setTextColor(150);
-            let header = (type === 'table') ? `Salle : ${currentRoom}` : ((params.sortMode === 'room') ? `Salle : ${currentRoom}` : "Global Alpha");
+            let header = (type === 'table') ? PDF_CHARTE.salle(currentRoom) : ((params.sortMode === 'room') ? PDF_CHARTE.salle(currentRoom) : "Global Alpha");
             if (params.qtyMode === 'exams' && params.groupMode === 'subject' && currentSubject) header += ` - Épreuve : ${currentSubject}`;
             doc.text(header, m, 5);
         }

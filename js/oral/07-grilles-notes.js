@@ -10,48 +10,36 @@ function internalRenderEvalDesign(doc, data) {
     const grille = DB.oralConfig.grille;
     const primaryColor = [44, 62, 80];
 
-    // 1. Logo
-    if (DB.config.logo) {
-        try {
-            const imgProps = doc.getImageProperties(DB.config.logo);
-            const ratio = Math.min(30 / imgProps.width, 25 / imgProps.height);
-            doc.addImage(DB.config.logo, 'PNG', 14, 10, imgProps.width * ratio, imgProps.height * ratio, undefined, 'FAST');
-        } catch (e) { console.error("Erreur logo:", e); }
-    }
-
-    // 2. Titre du document
-    doc.setFontSize(18);
-    doc.setTextColor(...primaryColor);
-    doc.setFont("helvetica", "bold");
-    doc.text(`Fiche d'Évaluation - Session ${DB.config.year || new Date().getFullYear()}`, 105, 22, { align: 'center' });
+    // 1-2. En-tête commun (bloc-marque, établissement, session) ; d = décalage du contenu.
+    const d = PDF_CHARTE.enTete(doc, { titre: "Fiche d'évaluation - Épreuve orale", compact: true, y: 8 }) - 31;
 
     // 3. Bloc d'en-tête (Cadre de 32mm de hauteur)
     doc.setDrawColor(200);
     doc.setFillColor(248, 249, 250);
-    doc.rect(14, 31, 182, 32, 'FD');
+    doc.rect(14, 31 + d, 182, 32, 'FD');
 
     doc.setFontSize(11);
     doc.setTextColor(0);
 
     doc.setFont("helvetica", "bold");
-    doc.text(`Candidat(e) : ${data.nom} ${data.prenom} (${data.classe})`, 18, 38);
+    doc.text(`Candidat(e) : ${data.nom} ${data.prenom} (${data.classe})`, 18, 38 + d);
 
     doc.setFont("helvetica", "bold");
-    doc.text(`Parcours : ${data.parcours}`, 18, 44);
+    doc.text(`Parcours : ${data.parcours}`, 18, 44 + d);
 
     doc.setFont("helvetica", "normal");
-    doc.text(`Sujet : ${data.sujet}`, 18, 50);
+    doc.text(`Sujet : ${data.sujet}`, 18, 50 + d);
 
-    doc.text(`Jury : ${data.jury} | Horaire : ${data.horaire}`, 18, 56);
+    doc.text(`Jury : ${data.jury} | Horaire : ${data.horaire}`, 18, 56 + d);
 
     if (data.langue) {
         doc.setTextColor(39, 174, 96);
         doc.setFont("helvetica", "bold");
-        doc.text(`Option Langue : ${data.langue}`, 18, 61);
+        doc.text(`Option Langue : ${data.langue}`, 18, 61 + d);
         doc.setTextColor(0);
     }
 
-    let startY = 72;
+    let startY = 72 + d;
 
     // 4. Fonction interne de génération des tableaux de la grille
     const drawTable = (title, sectionData, maxPts) => {

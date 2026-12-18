@@ -2,13 +2,15 @@
 // Nouveaux designs de rapport (PDF synthèse + PPTX synthèse), aux côtés des exports historiques.
 // Réutilise les calculs de datavis.js : calculateStats, calculateMentions, getReportDataset, etc.
 
+// Couleurs alignées sur la charte de l'État : Bleu France, Rouge Marianne, gris neutres ;
+// palette des classes tirée des couleurs illustratives du système de design de l'État.
 const REPORT_V2 = {
-    navy: [31, 52, 82],
-    pink: [217, 43, 132],
-    slate: [100, 116, 139],
-    cardBg: [248, 250, 252],
-    cardBorder: [226, 232, 240],
-    classPalette: ['D92B84', '1F3452', '3498DB', '27AE60', 'F39C12', '8E44AD', 'E74C3C', '16A085']
+    navy: [0, 0, 145],
+    pink: [225, 0, 15],
+    slate: [102, 102, 102],
+    cardBg: [246, 246, 246],
+    cardBorder: [221, 221, 221],
+    classPalette: ['000091', 'E1000F', '6A6AF4', '18753C', 'B34000', 'A558A0', '009081', '716043']
 };
 
 function fmtFr1(value) {
@@ -567,16 +569,7 @@ function exportDatavisPDFv2() {
         }
     }
 
-    // --- PIED DE PAGE ---
-    const pageCount = doc.internal.getNumberOfPages();
-    const generatedOn = new Date().toLocaleDateString('fr-FR');
-    for (let i = 1; i <= pageCount; i++) {
-        doc.setPage(i);
-        doc.setFontSize(8);
-        doc.setTextColor(130);
-        doc.text(`Rapport synthèse — ${getReportExamLabel()} — Session ${DB.config.year || ''} · généré le ${generatedOn}`, 14, 292);
-        doc.text(`${i}/${pageCount}`, 196, 292, { align: 'right' });
-    }
+    // Pied de page commun (date de génération, pagination) : ajouté par PDF_CHARTE à l'enregistrement.
     doc.setTextColor(0);
 
     doc.save(`Rapport_Synthese_${getReportFileLabel()}_${DB.config.year || ''}.pdf`);

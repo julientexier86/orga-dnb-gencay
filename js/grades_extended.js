@@ -145,10 +145,7 @@ function exportRoomStatsPDF() {
     if (!DB.distribution || Object.keys(DB.distribution).length === 0) return showToast("Aucune répartition disponible.", 'warning');
     const { jsPDF } = window.jspdf;
     const doc = new jsPDF();
-    if (typeof addSmartLogo === 'function') addSmartLogo(doc, 10, 10, 35);
-    doc.setFontSize(18); doc.text("Récapitulatif des Effectifs par Salle", 60, 20);
-    doc.setFontSize(12); doc.text(`Établissement : ${DB.config.schoolName || 'Non défini'}`, 60, 28);
-    doc.text(`Session : ${DB.config.year || '2026'}`, 60, 34);
+    const yTitre = drawExamPdfHeader(doc, { title: "Récapitulatif des effectifs par salle", y: 8, compact: true });
     const tableBody = [];
     let totalGlobal = 0;
     const roomNames = Object.keys(DB.distribution).sort();
@@ -160,7 +157,7 @@ function exportRoomStatsPDF() {
         totalGlobal += students.length;
     });
     doc.autoTable({
-        startY: 50,
+        startY: yTitre,
         head: [['Nom de la Salle', 'Élèves Standards', 'Tiers-Temps', 'Total Salle']],
         body: tableBody, theme: 'grid',
         headStyles: { fillColor: [44, 62, 80], halign: 'center' },
@@ -168,8 +165,6 @@ function exportRoomStatsPDF() {
         foot: [['TOTAL GÉNÉRAL', '', '', totalGlobal]],
         footStyles: { fillColor: [231, 76, 60], halign: 'center' }
     });
-    const finalY = doc.lastAutoTable.finalY + 15;
-    doc.setFontSize(10); doc.text(`Document généré le ${new Date().toLocaleDateString()}`, 14, finalY);
     doc.save("Recapitulatif_Salles_DNB.pdf");
 }
 

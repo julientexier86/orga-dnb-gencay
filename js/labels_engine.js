@@ -247,7 +247,7 @@ window.generateLabelsEngine = function(params) {
             doc.setTextColor(0); doc.setFont("helvetica", "bold"); doc.setFontSize(14);
             doc.text(s.anonymat || "---", centerXLeft, centerY - 3, {align:'center'});
             doc.setFont("helvetica", "bold"); doc.setFontSize(9);
-            doc.text(`Salle : ${item.room}`, centerXLeft, centerY + 2, {align:'center'});
+            doc.text(PDF_CHARTE.salle(item.room), centerXLeft, centerY + 2, {align:'center'});
             doc.setFont("helvetica", "normal"); doc.setFontSize(8);
             doc.text(item.exam || "", centerXLeft, y + boxH - 4, {align:'center', maxWidth:(boxW*0.45)});
             const mx = cutX + 3;
@@ -278,7 +278,7 @@ window.generateLabelsEngine = function(params) {
                     if (f==='nom') { txt=`${s.nom} ${s.prenom}`; isBold=true; size=10; }
                     else if (f==='classe') txt=`Classe: ${s.classe}`;
                     else if (f==='ddn') { txt=`Né(e): ${s.ddn||'--'}`; size=8; }
-                    else if (f==='salle') { txt=`Salle: ${item.room}`; isBold=true; }
+                    else if (f==='salle') { txt=PDF_CHARTE.salle(item.room); isBold=true; }
                     else if (f==='anonymat') { txt=s.anonymat||"---"; isBold=true; size=12; }
                     else if (f==='epreuve') { txt=item.exam||""; size=8; doc.setTextColor(100); }
                     if(!txt) return;

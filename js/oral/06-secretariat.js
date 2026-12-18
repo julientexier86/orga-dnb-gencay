@@ -49,13 +49,12 @@ window.exportOralSignLists = function(withParcours = false, withSujet = false) {
         const profs = DB.oralConfig.teachers.filter(t => t.jury === jury);
         const salle = (profs.length > 0 && profs[0].salle) ? profs[0].salle : "Non définie";
 
-        // En-tête
-        doc.setFontSize(16).setTextColor(...primaryColor).setFont("helvetica", "bold");
-        doc.text(`Feuille d'Émargement - Jury N°${jury}`, 14, 20);
-
-        doc.setFontSize(10).setTextColor(100).setFont("helvetica", "normal");
+        // En-tête commun
         const dateStr = DB.oralConfig.general.date ? new Date(DB.oralConfig.general.date).toLocaleDateString('fr-FR') : '---';
-        doc.text(`${DB.config.schoolName || "Établissement"} | Salle : ${salle} | Date : ${dateStr}`, 14, 28);
+        const yTitre = PDF_CHARTE.enTete(doc, {
+            titre: `Feuille d'émargement - Jury n°${jury}`, compact: true, y: 8,
+            sousTitre: `Épreuve orale · ${PDF_CHARTE.salle(salle)} · ${dateStr}`
+        });
 
         // Construction du corps du tableau
         const body = [];
@@ -83,7 +82,7 @@ window.exportOralSignLists = function(withParcours = false, withSujet = false) {
         });
 
         doc.autoTable({
-            startY: 35,
+            startY: yTitre,
             head: [['Heure', 'Candidat(e)', 'Classe', 'Signature du candidat']],
             body: body,
             theme: 'grid',
@@ -122,9 +121,6 @@ window.exportOralNotationSheets = function() {
     const primaryColor = [44, 62, 80];
     let pageCount = 0;
 
-    // Le centre de la page A4 en portrait est à 105mm (210 / 2)
-    const centerX = 105;
-
     Object.keys(DB.oralConfig.distribution).forEach(juryKey => {
         const slots = DB.oralConfig.distribution[juryKey];
         if (slots.length === 0) return;
@@ -132,23 +128,8 @@ window.exportOralNotationSheets = function() {
         if (pageCount > 0) doc.addPage();
         pageCount++;
 
-        // Affichage du logo si la fonction existe
-        if (typeof renderOralDocLogo === 'function') {
-            renderOralDocLogo(doc);
-        }
-
         // Nettoyage de l'ID du jury (pour enlever "jury-" si présent)
         const juryNum = juryKey.replace('jury-', '');
-
-        // En-tête centré
-        doc.setFontSize(16);
-        doc.setTextColor(...primaryColor);
-        doc.setFont("helvetica", "bold");
-        doc.text(`Bordereau de Synthèse des Notes - Jury N°${juryNum}`, centerX, 20, { align: 'center' });
-
-        doc.setFontSize(10);
-        doc.setTextColor(100);
-        doc.setFont("helvetica", "normal");
 
         // Récupération des membres du jury
         const juryMembers = DB.oralConfig.teachers
@@ -156,7 +137,11 @@ window.exportOralNotationSheets = function() {
             .map(t => t.nom.toUpperCase())
             .join(', ');
 
-        doc.text(`Session ${DB.config.year || new Date().getFullYear()} | Membres : ${juryMembers || "Non définis"}`, centerX, 27, { align: 'center' });
+        // En-tête commun
+        const yTitre = PDF_CHARTE.enTete(doc, {
+            titre: `Bordereau de synthèse des notes - Jury n°${juryNum}`, compact: true, y: 8,
+            sousTitre: `Épreuve orale · Membres : ${juryMembers || "non définis"}`
+        });
 
         // Construction des données du tableau
         const body = [];
@@ -173,7 +158,7 @@ window.exportOralNotationSheets = function() {
 
         // Génération du tableau (Largeurs ajustées pour Portrait : total env. 182mm)
         doc.autoTable({
-            startY: 35,
+            startY: yTitre,
             head: [['Candidat(e)', 'Cl.', 'Parcours / Sujet', 'Note / 20']],
             body: body,
             theme: 'grid',

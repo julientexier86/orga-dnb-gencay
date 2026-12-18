@@ -238,38 +238,22 @@ function clearTeachersWithBackup() {
     });
 }
 
+// En-tête commun des PDF : délégué au socle de la charte de l'État (js/pdf_charte.js).
 function drawExamPdfHeader(doc, options = {}) {
+    if (typeof PDF_CHARTE !== 'undefined') {
+        return PDF_CHARTE.enTete(doc, {
+            titre: options.title, sousTitre: options.subtitle, y: options.y ?? 10,
+            marge: options.margin ?? 14, tailleTitre: options.titleFontSize, compact: options.compact
+        });
+    }
     const pageWidth = doc.internal.pageSize.getWidth();
-    const margin = options.margin ?? 14;
-    const logoSize = options.logoSize ?? 28;
     const y = options.y ?? 10;
-    const title = options.title || '';
-    const subtitle = options.subtitle || '';
-    const schoolName = DB.config?.schoolName || 'Établissement';
-    const session = typeof getExamSessionLabel === 'function' ? getExamSessionLabel() : `Session ${DB.config?.year || ''}`;
-
-    if (typeof addSmartLogo === 'function') addSmartLogo(doc, margin, y, logoSize);
-    doc.setTextColor(44, 62, 80);
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(options.schoolFontSize || 14);
-    doc.text(schoolName, pageWidth / 2, y + 8, { align: 'center' });
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(10);
-    doc.text(session, pageWidth / 2, y + 15, { align: 'center' });
-
-    if (title) {
-        doc.setFont('helvetica', 'bold');
-        doc.setFontSize(options.titleFontSize || 16);
-        doc.setTextColor(0);
-        doc.text(title, pageWidth / 2, y + 31, { align: 'center' });
-    }
-    if (subtitle) {
-        doc.setFont('helvetica', 'normal');
-        doc.setFontSize(10);
-        doc.setTextColor(90);
-        doc.text(subtitle, pageWidth / 2, y + 38, { align: 'center' });
-    }
-    return y + (subtitle ? 46 : title ? 40 : 24);
+    doc.setFontSize(14);
+    doc.text(DB.config?.schoolName || 'Établissement', pageWidth / 2, y + 8, { align: 'center' });
+    if (options.title) { doc.setFontSize(16); doc.text(options.title, pageWidth / 2, y + 31, { align: 'center' }); }
+    if (options.subtitle) { doc.setFontSize(10); doc.text(options.subtitle, pageWidth / 2, y + 38, { align: 'center' }); }
+    return y + (options.subtitle ? 46 : options.title ? 40 : 24);
 }
 
 window.addEventListener('load', () => {

@@ -145,14 +145,15 @@ function getEmptyMentionCounts() {
     return { 'Refusé': 0, 'Admis': 0, 'Assez Bien': 0, 'Bien': 0, 'Très Bien': 0, 'Félicitations du jury': 0 };
 }
 
+// pdfColor : échelle de la charte de l'État (PDF_CHARTE.echelle), lisible en texte sur fond blanc.
 function getMentionDisplayData(mentions) {
     return [
-        { label: 'Félicitations du jury', short: 'Félicitations', count: mentions['Félicitations du jury'] || 0, color: '#161541', pdfColor: [44, 62, 80] },
-        { label: 'Très Bien', short: 'TB', count: mentions['Très Bien'] || 0, color: '#6b4a72', pdfColor: [142, 68, 173] },
-        { label: 'Bien', short: 'B', count: mentions['Bien'] || 0, color: '#161541', pdfColor: [52, 152, 219] },
-        { label: 'Assez Bien', short: 'AB', count: mentions['Assez Bien'] || 0, color: '#7d6224', pdfColor: [243, 156, 18] },
-        { label: 'Admis', short: 'Admis', count: mentions['Admis'] || 0, color: '#2f6f5e', pdfColor: [39, 174, 96] },
-        { label: 'Refusé', short: 'Refusé', count: mentions['Refusé'] || 0, color: '#9a4a2e', pdfColor: [231, 76, 60] }
+        { label: 'Félicitations du jury', short: 'Félicitations', count: mentions['Félicitations du jury'] || 0, color: '#161541', pdfColor: [0, 0, 145] },
+        { label: 'Très Bien', short: 'TB', count: mentions['Très Bien'] || 0, color: '#6b4a72', pdfColor: [49, 49, 200] },
+        { label: 'Bien', short: 'B', count: mentions['Bien'] || 0, color: '#161541', pdfColor: [90, 90, 230] },
+        { label: 'Assez Bien', short: 'AB', count: mentions['Assez Bien'] || 0, color: '#7d6224', pdfColor: [179, 64, 0] },
+        { label: 'Admis', short: 'Admis', count: mentions['Admis'] || 0, color: '#2f6f5e', pdfColor: [24, 117, 60] },
+        { label: 'Refusé', short: 'Refusé', count: mentions['Refusé'] || 0, color: '#9a4a2e', pdfColor: [225, 0, 15] }
     ];
 }
 
@@ -1033,15 +1034,9 @@ function drawPdfKpi(doc, x, y, w, title, value, detail, color) {
     doc.setTextColor(0);
 }
 
+// Le pied de page (établissement, session, date, pagination) est ajouté par
+// PDF_CHARTE à l'enregistrement : cette fonction est gardée pour compatibilité.
 function addPdfFooter(doc) {
-    const pageCount = doc.internal.getNumberOfPages();
-    for (let i = 1; i <= pageCount; i++) {
-        doc.setPage(i);
-        doc.setFontSize(8);
-        doc.setTextColor(130);
-        doc.text(`Rapport statistique - ${getReportExamLabel()} - Session ${DB.config.year || ''}`, 14, 292);
-        doc.text(`${i}/${pageCount}`, 196, 292, { align: 'right' });
-    }
     doc.setTextColor(0);
 }
 

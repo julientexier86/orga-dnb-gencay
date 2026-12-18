@@ -43,29 +43,22 @@ function getJuryRoomName(juryId) {
  * Correction : Intègre le formatage de la date en français.
  */
 function drawOfficialHeader(doc, title, startY = 15) {
-    if (DB.config.logo) {
-        try {
-            const props = doc.getImageProperties(DB.config.logo);
-            const ratio = Math.min(25 / props.width, 20 / props.height);
-            doc.addImage(DB.config.logo, 'PNG', 14, startY, props.width * ratio, props.height * ratio);
-        } catch(e){}
-    }
-    const sessionYear = DB.config.year || new Date().getFullYear();
-    const schoolName = DB.config.schoolName || "Établissement";
+    // Bloc-marque et établissement (charte de l'État) dans la marge haute ;
+    // le titre garde sa position pour ne pas décaler le contenu des documents.
+    PDF_CHARTE.enTete(doc, { compact: true, y: 6 });
+    const titleY = Math.max(startY + 10, 31);
 
-    // --- MODIFICATION ICI ---
     const rawDate = DB.oralConfig.general?.date || "";
     const oralDate = formatDateFR(rawDate);
-    // ------------------------
 
     doc.setFont("helvetica", "bold");
     doc.setFontSize(16);
     doc.setTextColor(44, 62, 80);
-    doc.text(title, 105, startY + 10, { align: 'center' });
+    doc.text(title, 105, titleY, { align: 'center' });
 
     doc.setFont("helvetica", "normal");
     doc.setFontSize(10);
-    doc.text(`Session ${sessionYear} - ${schoolName} | Date de l'épreuve : ${oralDate}`, 105, startY + 16, { align: 'center' });
+    doc.text(`Épreuve orale · Date de l'épreuve : ${oralDate}`, 105, titleY + 6, { align: 'center' });
 }
 
 // Logique d'affichage conditionnel du champ minutes (guard null : modal chargée après le script)
@@ -191,7 +184,7 @@ window.exportOralConvocEleves = function(params) {
         const roomName = (typeof getJuryRoomName === 'function') ? getJuryRoomName(schedule.juryId) : "N/C";
 
         doc.setFont("helvetica", "bold").setFontSize(11);
-        doc.text(`JURY ${schedule.juryId.replace('jury-', '')} - Salle ${roomName}`, 20, cadre2Y + 10);
+        doc.text(`JURY ${schedule.juryId.replace('jury-', '')} - ${PDF_CHARTE.salle(roomName)}`, 20, cadre2Y + 10);
 
         if (p.showArrival) {
             const heureAccueil = getArrivalTime(schedule.startTime, p.offset);
@@ -284,13 +277,7 @@ window.exportOralPochettesEleves = function() {
         const covCenterX = covX + (covW/2);
 
         // Logo (si disponible dans la config globale)
-        if (DB.config.logo) {
-            try {
-                const imgProps = doc.getImageProperties(DB.config.logo);
-                const ratio = Math.min(45 / imgProps.width, 35 / imgProps.height);
-                doc.addImage(DB.config.logo, 'PNG', covX, 15, imgProps.width * ratio, imgProps.height * ratio);
-            } catch (e) {}
-        }
+        addSmartLogo(doc, covX, 12, 28);
 
         // En-tête Établissement
         doc.setFontSize(18); doc.setFont("helvetica", "bold"); doc.setTextColor(0);
@@ -520,7 +507,7 @@ window.exportOralConvocProfs = function(params) {
 
             doc.setFontSize(12).setFont("helvetica", "bold").setTextColor(0);
             doc.text(`Enseignant(e) : ${t.nom.toUpperCase()} ${t.prenom || ""}`, 14, 50);
-            doc.text(`Affectation : JURY ${t.jury} - Salle ${juryInfo.room}`, 14, 60);
+            doc.text(`Affectation : JURY ${t.jury} - ${PDF_CHARTE.salle(juryInfo.room)}`, 14, 60);
 
             const colleagues = juryInfo.members
                 .filter(m => m !== `${t.nom.toUpperCase()} ${t.prenom || ""}`)
@@ -614,7 +601,7 @@ window.exportOralParcoursJury = function(withSubjects = true) {
     const doc = new jsPDF('p', 'mm', 'a4');
 
     drawOfficialHeader(doc, "RÉCAPITULATIF DES SPÉCIFICITÉS PAR JURY", 15);
-    let currentY = 35;
+    let currentY = 48;
 
     const dist = DB.oralConfig.distribution || {};
     const juriesList = Object.keys(dist).sort((a,b) => a.localeCompare(b, undefined, {numeric: true}));
