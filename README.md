@@ -1,165 +1,281 @@
-# 🎓 Orga Exam Gençay
+<p align="center"><img src="logo-orga-exam.svg" alt="Orga Exam" width="120"></p>
 
-> **Le poste de pilotage du DNB** — du premier import d'élèves en septembre jusqu'au rapport de résultats en juillet, tout se passe ici.
+<h1 align="center">Orga Exam — Gençay</h1>
 
-![100% local](https://img.shields.io/badge/données-100%25%20locales-2ecc71) ![Hors ligne](https://img.shields.io/badge/fonctionne-hors%20ligne-3498db) ![Vanilla JS](https://img.shields.io/badge/vanilla-JS-f7df1e) ![Zéro serveur](https://img.shields.io/badge/serveur-aucun-9b59b6) ![Deploy](https://img.shields.io/badge/Deploy-GitHub%20Pages-222?logo=githubpages&logoColor=white)
+<p align="center"><b>Le poste de pilotage des examens du collège Jean Jaurès de Gençay.</b><br>
+DNB blanc, DNB officiel et évaluations communes : de l'import des élèves en septembre au rapport de résultats en juillet.</p>
 
-Application locale de préparation et de gestion des examens en collège : **DNB blanc, DNB officiel** et sessions personnalisées. Élèves, aménagements, salles, surveillances, convocations, oraux, secrétariat d'examen, résultats et statistiques — dans un seul fichier HTML à ouvrir dans le navigateur.
+<p align="center">
+<img alt="Données 100 % locales" src="https://img.shields.io/badge/données-100%25%20locales-000091">
+<img alt="Fonctionne hors ligne" src="https://img.shields.io/badge/fonctionne-hors%20ligne-000091">
+<img alt="Aucun serveur" src="https://img.shields.io/badge/serveur-aucun-000091">
+<img alt="PDF à la charte de l'État" src="https://img.shields.io/badge/PDF-charte%20de%20l'État-E1000F">
+<img alt="Tests automatiques" src="https://img.shields.io/badge/tests-automatiques-18753C">
+</p>
 
-https://julientexier86.github.io/orga-dnb-gencay/
+<p align="center">👉 <b><a href="https://julientexier86.github.io/orga-dnb-gencay/">Ouvrir l'application</a></b></p>
 
 ---
 
-## ⚡ Démarrage en 30 secondes
+## Sommaire
 
-1. **Télécharger** ou cloner le dépôt.
-2. **Ouvrir** `index.html` dans Chrome, Edge ou Firefox.
-3. **Configurer** l'établissement (nom, année, logo, type d'examen)… et c'est parti.
+1. [En bref](#en-bref)
+2. [Démarrer](#démarrer)
+3. [L'année avec Orga Exam](#lannée-avec-orga-exam)
+4. [Ce que fait l'application](#ce-que-fait-lapplication)
+5. [Les documents produits](#les-documents-produits)
+6. [Vos données](#vos-données)
+7. [Dépannage express](#dépannage-express)
+8. [Pour aller plus loin](#pour-aller-plus-loin)
+9. [Sous le capot](#sous-le-capot)
+10. [Licence et mentions](#licence-et-mentions)
+
+---
+
+## En bref
+
+Orga Exam rassemble dans une seule page tout ce qu'il faut pour organiser un examen au collège : élèves et aménagements, salles, répartition, surveillances, convocations, oral, secrétariat d'examen, notes, relevés et statistiques.
+
+- **Rien à installer, rien en ligne.** L'application tourne dans le navigateur ; les données restent sur l'ordinateur et ne partent nulle part.
+- **Des documents prêts à imprimer.** 56 PDF homogènes, à la charte graphique de l'État, plus des exports Excel, PowerPoint et agenda.
+- **Pensée pour le jour J.** Tableau de bord, contrôles avant impression, suivi des absences et journal des incidents.
+
+---
+
+## Démarrer
+
+**En ligne** : ouvrir <https://julientexier86.github.io/orga-dnb-gencay/>. Les données saisies restent dans le navigateur de l'ordinateur utilisé.
+
+**En local** :
+
+1. Télécharger ou cloner le dépôt.
+2. Ouvrir `index.html` dans Chrome, Edge ou Firefox.
 
 <details>
-<summary>💡 Si le navigateur bloque les fichiers locaux</summary>
+<summary>Le navigateur bloque les fichiers locaux ?</summary>
 
-Lancer un mini-serveur depuis le dossier du projet :
+Lancer un petit serveur depuis le dossier du projet, puis ouvrir <http://localhost:8765> :
 
 ```bash
 python3 -m http.server 8765
 ```
-
-Puis ouvrir <http://localhost:8765>.
 </details>
 
----
-
-## 📚 Les deux guides à connaître
-
-| 📖 | Guide | Pour répondre à… |
-|---|---|---|
-| 🗓️ | **[Calendrier d'utilisation](CALENDRIER_UTILISATION.md)** | « On est en décembre, je fais quoi dans l'appli ? » — le fil de l'année, module par module, de septembre à juillet |
-| 🔧 | **[Mode d'emploi technique](MODE_EMPLOI_TECHNIQUE.md)** | « Quelles colonnes dans mon fichier ? » — imports élèves/profs, extraction EDT/Pronote, heures enseignants, notes, CSV Cyclades, dépannage |
+**Premiers réglages** (menu **Configuration**) : nom de l'établissement, ville, académie, année de session, type d'examen (DNB blanc, DNB officiel ou évaluation personnalisée), chef d'établissement, signature et logo.
 
 ---
 
-## 🧰 Ce que l'application sait faire
+## L'année avec Orga Exam
 
-| Module | En deux mots |
+| Période | Ce qu'on fait dans l'application |
 |---|---|
-| 🏠 **Tableau de bord** | Checklist de préparation et contrôles de cohérence avant impression |
-| ⚙️ **Configuration** | Établissement, session, logo, direction, profils d'épreuves séparés par type d'examen |
-| 👨‍🎓 **Données** | Import élèves, professeurs, salles ; aménagements (tiers-temps, AESH, salles dédiées) |
-| 🧩 **Répartition** | Assistant automatique + glisser-déposer, verrouillage, listes d'émargement |
-| 👥 **Équipe** | Rétroplanning calculé depuis la date des épreuves (tâches, responsables, retards, encart « cette semaine » au tableau de bord, export agenda .ics avec rappel la veille, PDF à afficher) ; équité des surveillances (cible au prorata de la quotité, exemptions, indice, propositions de rééquilibrage sans conflit, export PDF/Excel) |
-| 🎤 **Oraux DNB** | Candidats, jurys, répartition, grilles d'évaluation, procès-verbal, harmonisation, DataViz (l'ancien module « Oraux (Ancien) » a été retiré ; ses données restent lues pour les anciens projets) |
-| 📅 **Planning** | Surveillances automatiques ou manuelles, import EDT (cours annulés/maintenus), statuts 🟢 Dû / 🔴 Maintenu / ⚪ HSE, **bilan des heures par enseignant** |
-| ✉️ **Convocations** | Élèves, professeurs (oral + surveillances ou surveillances seules), AESH individuelles |
-| 🗂️ **Secrétariat** | Pochettes (organisation, surveillants, matières, lots de copies), affichages, émargements, commissions d'anonymat |
-| 📈 **Résultats** | Notes du DNB blanc, simulation de mentions, relevés, import **CSV Cyclades**, comparaison blanc/officiel élève par élève |
-| 📊 **Statistiques** | Graphiques, tableaux par cohorte/sexe/classe, mentions, rapports **PDF & PowerPoint** (dont les versions « synthèse » : heatmap classes × disciplines, une page par classe, faits marquants automatiques) |
-| 🗄️ **Archives** | Feuille statistique annuelle pour la comparaison entre sessions |
+| Septembre – octobre | Configuration, import des élèves, des professeurs et des salles, saisie des aménagements |
+| Novembre – décembre | Rétroplanning de l'équipe, répartition dans les salles, anonymat, planning des surveillances |
+| 2 à 3 semaines avant | Convocations élèves, professeurs et AESH ; pochettes, affichages, étiquettes |
+| Jour J | Tableau de bord : absences, retards, incidents, synthèse par épreuve |
+| Après l'épreuve | Lots de copies, corrections, saisie des notes, relevés, statistiques |
+| Mai – juin | Oral du DNB : candidats, jurys, passages, grilles, résultats, harmonisation |
+| Juillet | Résultats officiels (CSV Cyclades), comparaison avec le DNB blanc, archives |
+
+Le détail mois par mois est dans le **[calendrier d'utilisation](CALENDRIER_UTILISATION.md)**.
 
 ---
 
-## 🧭 Les grands principes
+## Ce que fait l'application
 
-- 🔌 **Zéro serveur, zéro cloud** : tout tourne dans le navigateur, les données restent sur l'ordinateur (`localStorage`). Aucune police, librairie ou statistique n'est chargée depuis Internet (vérifié par `npm test`).
-- 🧪 **DNB blanc et DNB officiel sont étanches** : l'import des résultats Cyclades n'écrase jamais les notes du blanc ; les relevés de notes n'utilisent que le DNB blanc.
-- 🖨️ **Vérifier avant d'imprimer** : type d'examen, année, dates, logo — le tableau de bord fait la checklist, un PDF témoin fait le reste.
-- 🇫🇷 **Des PDF à la charte de l'État** : les 56 documents partagent le bloc-marque « République française », la police Marianne, le Bleu France et le Rouge Marianne, un en-tête commun (établissement, académie, session) et un pied de page numéroté. Le logo du collège, s'il est chargé, se place à droite de l'en-tête. L'académie se règle dans **Paramètres**.
-- 💾 **Sauvegarder, encore et toujours** : voir ci-dessous.
+### Pilotage
+- **Tableau de bord** : checklist de préparation, contrôles de cohérence (salles en surcharge, élèves non placés, surveillances manquantes…), suivi du jour J et rapport de préparation.
+- **Équipe** : rétroplanning calculé à partir de la date des épreuves (tâches, responsables, retards, rappels « cette semaine », export agenda `.ics` avec rappel la veille) et équité des surveillances (cible au prorata de la quotité, exemptions, propositions de rééquilibrage sans conflit).
+- **Configuration** : identité de l'établissement, session, logo, signature, profils d'épreuves propres à chaque type d'examen.
+
+### Données
+- **Élèves, salles, professeurs** : import depuis Pronote, EDT ou un tableur, avec reconnaissance automatique des colonnes.
+- **Aménagements** : tiers-temps, ordinateur, lecteur, scripteur, AESH, salles dédiées et salles individuelles.
+
+### Répartition et surveillances
+- **Répartition** : assistant automatique (alphabétique, par classe, salles tiers-temps), glisser-déposer, verrouillage, contrôle des capacités.
+- **Anonymat** : codes uniques et aléatoires, listes globales ou par classe.
+- **Planning des surveillances** : automatique ou manuel, vue par salle ou par professeur, import de l'emploi du temps (cours dus, maintenus ou en heures supplémentaires) et bilan des heures par enseignant.
+
+### Convocations et secrétariat
+- **Convocations** : élèves (écrit et oral sur le même document), professeurs (surveillances seules ou avec l'oral), AESH individuelles, émargement de remise.
+- **Secrétariat** : pochettes d'organisation, de surveillants, de matières et de correction, affichages de salle, étiquettes de table et de copies, coupons d'aménagement, lots de copies, bordereaux et enveloppes pour les commissions, Local 86.
+
+### Oral du DNB
+Candidats, jurys et salles, répartition automatique avec pauses et langues, glisser-déposer, grille d'évaluation, convocations, pochettes de jury, émargements, saisie des notes, procès-verbal, harmonisation entre jurys et statistiques.
+
+### Résultats et statistiques
+- **Notes du DNB blanc** : saisie ou import, détail HG/EMC et sciences, simulation des mentions (60 % épreuves, 40 % contrôle continu), relevés de notes.
+- **Corrections** : répartition des lots entre correcteurs.
+- **Statistiques** : graphiques et tableaux par classe, sexe et discipline, mentions, rapports PDF et PowerPoint (dont la synthèse : carte de chaleur classes × disciplines, une page par classe, faits marquants).
+- **DNB officiel** : import du CSV Cyclades, comparaison élève par élève avec le DNB blanc, archive annuelle pour comparer les sessions.
 
 ---
 
-## 💾 Vos données (à lire vraiment)
+## Les documents produits
 
-La sauvegarde automatique tourne en continu (plusieurs emplacements locaux, rotation toutes les ~5 min), **mais** elle vit dans le navigateur : un nettoyage du stockage peut tout effacer.
+L'application génère **56 documents PDF**, regroupés ainsi :
 
-Le réflexe qui sauve : **Sauvegarder Projet** → un fichier complet à conserver, copie datée hors machine. À faire systématiquement :
+| Domaine | Documents |
+|---|---|
+| Salles et élèves | listes d'affichage, feuilles d'émargement, liste d'anonymat, étiquettes de copies et de table, récapitulatif des salles, liste des aménagements, coupons d'aménagement |
+| Convocations | élèves, professeurs (surveillances seules ou avec l'oral), AESH, émargement de remise |
+| Surveillances | tableau et planning des surveillances, bilan des heures supplémentaires, pochettes de surveillants avec procès-verbal de salle |
+| Secrétariat | pochettes d'organisation, de matières et de correction, affichages, bordereaux de lots, pochettes de commission, couvertures d'enveloppes, Local 86 |
+| Jour J | synthèse de préparation, absences et retards, synthèse par épreuve, journal du jour J, fiche de salle |
+| Résultats | relevés de notes et leurs pochettes, comparatif, rapport statistique, rapport de synthèse |
+| Oral | plannings et affichages, grille et fiches d'évaluation, pochettes de jury, émargements, bordereaux, convocations élèves et professeurs, résultats, harmonisation, statistiques, composition des jurys |
+| Équipe | rétroplanning, équité des surveillances |
 
-- avant un reset de répartition ou un planning automatique ;
-- avant un nouvel import ;
+**Tous suivent la charte graphique de l'État** :
+
+- bloc-marque « République française » (Marianne, intitulé, devise) en haut à gauche ;
+- police Marianne, Bleu France `#000091` pour les titres et tableaux, Rouge Marianne `#E1000F` pour les alertes ;
+- en-tête commun : établissement, académie, session, et logo du collège à droite s'il a été chargé ;
+- pied de page numéroté : établissement, session, date de génération, « page x / y » (sauf documents à découper, plier ou afficher) ;
+- dates au format français, année de session unique, noms de fichiers sans accents ni espaces.
+
+S'y ajoutent des exports **Excel** (listes, planning, équité, résultats), **PowerPoint** (rapports statistiques) et **agenda** (`.ics` du rétroplanning).
+
+---
+
+## Vos données
+
+### Où elles sont
+Tout est enregistré dans le navigateur de l'ordinateur utilisé. Aucune donnée n'est envoyée sur Internet : la page l'interdit elle-même (politique de sécurité du contenu) et les tests le vérifient.
+
+### Sauvegarder
+La sauvegarde automatique tourne en continu, mais elle vit dans le navigateur : un nettoyage du stockage peut tout effacer. Le bon réflexe est le bouton **Sauvegarder Projet**, qui produit un fichier `.data` complet à garder hors de la machine. À faire :
+
+- avant une nouvelle répartition, un planning automatique ou un import ;
 - avant une grosse modification de configuration ;
 - avant l'impression finale ;
-- à la fin de la session (archive).
+- en fin de session, pour archive.
 
-Pour restaurer : **Ouvrir un projet (.data)** en bas du menu. Pour changer de poste ou de navigateur : c'est ce fichier qui voyage, pas le navigateur. Un fichier qui n'est pas un projet est refusé, un projet incomplet est complété, et les noms contenant des caractères dangereux (`< > "`) sont neutralisés à l'ouverture.
+Pour reprendre un projet ou changer d'ordinateur : **Ouvrir un projet (.data)** en bas du menu. Un fichier qui n'est pas un projet est refusé, un projet incomplet est complété, et tout contenu suspect est neutralisé à l'ouverture.
 
-**Fin de session, poste partagé** : le bouton **Effacer les données de ce navigateur** (bas du menu) supprime le projet en cours, les 3 sauvegardes automatiques et les sauvegardes nommées. Les fichiers `.data` enregistrés sur l'ordinateur ne sont pas touchés. Ces fichiers contiennent des données d'élèves mineurs (aménagements, notes) : rangez-les dans un dossier protégé et supprimez-les à la fin de la durée de conservation prévue par l'établissement.
-
-**Ne jamais déposer d'export (CSV, Excel, PDF, .data) dans le dossier du projet** : le dépôt GitHub est public. Le `.gitignore` et `sauvegarder.command` bloquent ces fichiers, mais la meilleure protection reste de les ranger ailleurs.
+### Protéger
+- **Poste partagé** : le bouton **Effacer les données de ce navigateur** supprime le projet en cours et toutes les sauvegardes internes. Les fichiers `.data` enregistrés ailleurs ne sont pas touchés.
+- Les fichiers `.data` et les exports contiennent des données d'élèves mineurs (aménagements, notes) : les ranger dans un dossier protégé et les supprimer à la fin de la durée de conservation fixée par l'établissement.
+- **Ne jamais déposer d'export (CSV, Excel, PDF, .data) dans le dossier du projet** : le dépôt GitHub est public. Le `.gitignore` et le script `sauvegarder.command` bloquent ces fichiers, mais la meilleure protection reste de les ranger ailleurs.
 
 ---
 
-## 🆘 Dépannage express
+## Dépannage express
 
 | Symptôme | Réflexe |
 |---|---|
-| Un changement n'apparaît pas | Recharger complètement la page ; régénérer le document (un PDF téléchargé ne se met pas à jour) ; si GitHub Pages, vérifier que la dernière version est publiée |
-| Les résultats officiels ne s'affichent pas | Vérifier que c'est bien le CSV Cyclades d'origine, contrôler le nombre d'importés et les non-rapprochés ; ne pas confondre écran DNB blanc et DNB officiel |
-| Totaux statistiques bizarres | Chercher les élèves sans sexe, sans notes, les doublons, et les lignes « uniquement » dans la comparaison |
-| Mauvais examen sur les documents | Configuration → sélectionner le bon type d'examen → régénérer |
-| Problèmes d'import (colonnes, EDT, heures à zéro…) | Table de dépannage complète dans le [mode d'emploi technique](MODE_EMPLOI_TECHNIQUE.md#10-dépannage-des-imports) |
+| Un changement n'apparaît pas | Recharger complètement la page, puis régénérer le document (un PDF déjà téléchargé ne se met pas à jour) |
+| Mauvais examen ou mauvaise année sur les documents | **Configuration** : vérifier le type d'examen et la session, puis régénérer |
+| L'académie ou le logo manquent sur les PDF | **Configuration** : renseigner le champ Académie, charger le logo |
+| Un élève n'a pas de salle | **Répartition** : vérifier la zone tampon et les capacités ; sa convocation indique alors seulement l'oral |
+| Les résultats officiels ne s'affichent pas | Utiliser le CSV Cyclades d'origine, contrôler le nombre d'élèves importés et non rapprochés |
+| Totaux statistiques étonnants | Chercher les élèves sans sexe, sans notes ou en double |
+| Problème d'import (colonnes, EDT, heures à zéro…) | Voir le [dépannage des imports](MODE_EMPLOI_TECHNIQUE.md#10-dépannage-des-imports) |
 
 ---
 
-## 🏗️ Sous le capot
+## Pour aller plus loin
 
-Vanilla JavaScript, sans framework ni bundler. Librairies vendorisées en local (`js/vendor/`) : l'application fonctionne **entièrement hors ligne**.
+| Guide | Pour répondre à… |
+|---|---|
+| 🗓️ **[Calendrier d'utilisation](CALENDRIER_UTILISATION.md)** | « On est en décembre, je fais quoi ? » — le fil de l'année, module par module |
+| 🔧 **[Mode d'emploi technique](MODE_EMPLOI_TECHNIQUE.md)** | « Quelles colonnes dans mon fichier ? » — imports, EDT, heures, notes, CSV Cyclades |
+| 🔍 **[Audit](AUDIT.md)** | L'état du code, les corrections apportées et ce qui reste à faire |
+
+---
+
+## Sous le capot
+
+JavaScript sans framework ni outil de compilation. Toutes les bibliothèques sont copiées dans `js/vendor/` : l'application fonctionne entièrement hors ligne.
+
+### Organisation du code
 
 ```text
-index.html                    Interface et sections principales
-style.css                     Styles (thème « La fabrique » en fin de fichier)
-js/globals.js                 Base de données locale, sécurité des données (sanitizeDB, normalizeDB)
-js/calculs_dnb.js             Calculs du DNB : moyennes, sciences, HG/EMC, 40/60, mentions (testés)
-js/oraux_liens.js             Lien entre l'oral V2 et les convocations écrit + oral / surveillances + oral
-js/anonymat.js                Codes d'anonymat uniques et aléatoires (testés)
-js/organisation_core.js       Rétroplanning, équité des surveillances, agenda .ics (testés)
-js/organisation.js            Écran « Équipe » et encart du tableau de bord
-js/fenetres.js                Fenêtres accessibles : formulaires d'édition, choix multiples
-js/ui.js                      Navigation et rafraîchissements
-js/config.js                  Configuration établissement et examens
-js/data_import.js             Import de données
-js/import_extended.js         Mapping des imports Excel/CSV
-js/data_management.js         Gestion élèves, salles et professeurs
-js/students_rooms.js          Répartition et affichage des salles
-js/teachers_amenagements.js   Aménagements et labels
-js/labels_engine.js           Étiquettes de table et de copies
-js/grades_simulation.js       Notes, simulation et relevés DNB blanc
-js/grades_extended.js         Saisie des notes, détails HG/EMC et Sciences
-js/planning_distribution.js   Planning des surveillances et bilan HSE
-js/export_pdf_excel.js        Exports administratifs, chargement des projets
-js/datavis.js                 Statistiques, comparaison, sauvegarde automatique
-js/datavis_reports.js         Rapports synthèse PDF et PowerPoint
-js/exam_foundations.js        Profils d'examen, sauvegardes nommées
-js/v12_features.js            Secrétariat, pochettes, lots de copies, correcteurs
-js/dashboard.js               Tableau de bord, contrôles, jour J
-js/ui_extra.js                Salles spéciales
-js/oral/01…11-*.js            Module Oral DNB V2, découpé par étape (socle, élèves, jurys,
-                              glisser-déposer, grilles, secrétariat, résultats, convocations…)
-js/securite.js                Nettoyage avant affichage, effacement des données,
-                              libellés accessibles, menu mobile (chargé en dernier)
-js/pdf_charte.js              Socle commun des PDF (charte de l'État) : bloc-marque, en-tête, pied de page,
-                              palette, police Marianne, dates fr-FR, année de session, noms de fichiers (testé)
-js/vendor/                    Librairies locales (jsPDF, SheetJS, Chart.js, PptxGenJS, ExcelJS, Font Awesome)
-js/vendor/charte-etat-ressources.js  Marianne (réduite aux caractères latins) et image du bloc-marque
-tests/                        Tests automatiques (npm test) et de bout en bout (tests/e2e, npm run test:e2e)
-scripts/build.js              Prépare dist/ : seuls index.html, style.css et js/ sont publiés
+index.html                      Interface : menu et écrans
+style.css                       Styles (thème « La fabrique » en fin de fichier)
+logo-orga-exam.svg              Logo animé de l'application
+
+js/globals.js                   Base de données locale, nettoyage et normalisation des données
+js/calculs_dnb.js               Calculs du DNB : moyennes, sciences, HG/EMC, 40/60, mentions
+js/anonymat.js                  Codes d'anonymat uniques et aléatoires
+js/config.js                    Configuration de l'établissement et des examens
+js/exam_foundations.js          Profils d'examen, sauvegardes nommées, en-tête des PDF
+js/data_import.js               Import de données
+js/import_extended.js           Reconnaissance des colonnes Excel/CSV
+js/data_management.js           Élèves, salles et professeurs
+js/teachers_amenagements.js     Aménagements
+js/students_rooms.js            Répartition et affichage des salles
+js/ui_extra.js                  Salles spéciales
+js/planning_distribution.js     Planning des surveillances, bilan HSE, convocations professeurs
+js/export_pdf_excel.js          Exports administratifs, convocations élèves, ouverture des projets
+js/labels_engine.js             Étiquettes de table et de copies
+js/v12_features.js              Secrétariat : pochettes, affichages, lots, correcteurs, AESH, Local 86
+js/grades_simulation.js         Notes, simulation et relevés du DNB blanc
+js/grades_extended.js           Saisie des notes, détails HG/EMC et sciences
+js/datavis.js                   Statistiques, comparaison, sauvegarde automatique
+js/datavis_reports.js           Rapports de synthèse PDF et PowerPoint
+js/dashboard.js                 Tableau de bord, contrôles, jour J
+js/organisation_core.js         Rétroplanning, équité des surveillances, agenda .ics
+js/organisation.js              Écran « Équipe » et encart du tableau de bord
+js/oraux_liens.js               Lien entre l'oral et les convocations de l'écrit
+js/oral/01…11-*.js              Oral du DNB, un fichier par étape
+js/fenetres.js                  Fenêtres accessibles (formulaires, choix)
+js/ui.js                        Navigation et rafraîchissements
+js/securite.js                  Nettoyage avant affichage, effacement des données, menu mobile
+js/pdf_charte.js                Socle commun des PDF : charte de l'État (voir ci-dessous)
+
+js/vendor/                      jsPDF, SheetJS, Chart.js, PptxGenJS, ExcelJS, Font Awesome
+js/vendor/charte-etat-ressources.js   Police Marianne et image du bloc-marque
+
+tests/                          Tests automatiques (npm test)
+tests/e2e/                      Tests de bout en bout dans Chromium (npm run test:e2e)
+scripts/build.js                Prépare dist/, le dossier publié sur GitHub Pages
+sauvegarder.command             Envoi du code vers GitHub, en refusant tout fichier de données
 ```
 
-Après une modification :
+### Créer ou modifier un PDF
+
+Tous les PDF passent par `js/pdf_charte.js`, chargé juste après jsPDF. Il :
+
+- remplace Helvetica par Marianne et convertit les anciennes couleurs vers la palette de l'État ;
+- ajoute le pied de page numéroté et normalise le nom du fichier à l'enregistrement ;
+- fournit les outils communs.
+
+| Outil | Usage |
+|---|---|
+| `drawExamPdfHeader(doc, { title, subtitle, y, compact })` | En-tête commun ; renvoie la position où commencer le contenu |
+| `addSmartLogo(doc, x, y, taille)` | Bloc-marque seul, dans un emplacement réservé |
+| `PDF_CHARTE.couleurs` | `bleu`, `rouge`, `texte`, `gris`, `fond`, `bleuFond`, `vert`, `orange`… |
+| `PDF_CHARTE.dateFR()` / `anneeSession()` / `salle(nom)` | Date française, année de session, libellé de salle sans doublon |
+
+Un nouveau document doit simplement commencer par `drawExamPdfHeader`, puis s'ajouter à `tests/e2e/fixtures/generateurs-pdf.js` pour être contrôlé.
+
+### Tester
 
 ```bash
-npm test          # syntaxe, ESLint, calculs du DNB, anonymat, sécurité des données, hors ligne
-npm run test:e2e  # parcours complet dans Chromium (CHROME_PATH=… si Chrome est déjà installé),
-                  # dont la génération des 56 PDF avec contrôle de la charte (tests/e2e/pdf.e2e.js)
-npm run build     # prépare dist/ (ce que GitHub Pages publie)
-git diff --check
+npm test          # syntaxe, ESLint, calculs du DNB, anonymat, sécurité, socle PDF, hors ligne
+npm run test:e2e  # parcours complets dans Chromium (CHROME_PATH=… si Chrome est déjà installé)
+npm run build     # prépare dist/
 ```
 
+Les tests de bout en bout ouvrent tous les écrans, vérifient la sécurité, la répartition, l'anonymat, les exports, l'affichage mobile et l'accessibilité. Ils génèrent aussi les 56 PDF sur un projet fictif et refusent :
+
+- un générateur qui plante ou ne produit rien ;
+- un texte « undefined », une date à l'américaine, une mauvaise année de session ou un « Salle Salle » ;
+- un texte écrit hors de la page ;
+- l'absence du bloc-marque ou du pied de page.
+
+### Publier
+
+Chaque envoi sur la branche `main` lance GitHub Actions : tests, puis tests de bout en bout, puis construction de `dist/`, puis publication sur GitHub Pages. Si un test échoue, rien n'est publié.
+
 ---
 
-## 📜 Licence
+## Licence et mentions
 
-Usage interne à l'établissement. Le projet n'est pas destiné à une distribution publique sans adaptation de la gestion des données et des responsabilités associées.
+Usage interne à l'établissement. Le projet n'est pas destiné à une diffusion publique sans adaptation de la gestion des données et des responsabilités associées.
 
----
+La police Marianne et le bloc-marque de la République française sont réservés aux services de l'État et aux établissements publics, dans le respect de la charte graphique de l'État. La devise utilise la police Spectral (licence SIL Open Font License).
 
-<p align="center">🎓 Fait pour que le jour J, tout soit déjà prêt. ✨</p>
+<p align="center">🎓 Pour que, le jour J, tout soit déjà prêt.</p>
