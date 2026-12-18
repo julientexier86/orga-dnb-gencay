@@ -367,3 +367,23 @@ test('oral « un jury par classe » : PP président, second membre selon l\'empl
     assert.deepEqual(erreurs, []);
     await ctx.close();
 });
+test('oral : le dernier passage avant une pause s\'harmonise pendant la pause', async () => {
+    const { ctx, page, erreurs } = await ouvrir();
+    const r = await page.evaluate(() => {
+        DB.oralConfig.modeJury = 'fixe';
+        DB.oralConfig.general = { date: '2027-05-20', start: '09:30', end: '12:00' };
+        DB.oralConfig.pauses = [{ start: '10:25', end: '10:40', label: 'Récréation' }];
+        DB.oralConfig.teachers = [{ id: 'T1', civ: 'M.', nom: 'MARTIN', prenom: 'A', jury: '1', salle: '' }];
+        DB.oralConfig.students = ['A', 'B', 'C', 'D', 'E'].map((n, i) => ({ id: 'E' + i, nom: n, prenom: 'P', classe: '3A', parcours: 'Général' }));
+        runOralAlgorithm({ silencieux: true });
+        const auto = DB.oralConfig.distribution['1'].map(s => s.startTime + '-' + s.endTime);
+        recalculateJuryTimes('1');
+        return { auto, apresDeplacement: DB.oralConfig.distribution['1'].map(s => s.startTime + '-' + s.endTime) };
+    });
+    // 10:10-10:25 : passage fini avant la pause de 10:25, harmonisation de 10:25 à 10:30 pendant la pause
+    const attendu = ['09:30-09:45', '09:50-10:05', '10:10-10:25', '10:40-10:55', '11:00-11:15'];
+    assert.deepEqual(r.auto, attendu);
+    assert.deepEqual(r.apresDeplacement, attendu);
+    assert.deepEqual(erreurs, []);
+    await ctx.close();
+});

@@ -683,7 +683,8 @@ function runOralAlgorithm(options = {}) {
                 .map(t => ({ start: OralJuryPP.minutesEnHeure(t.debut), end: OralJuryPP.minutesEnHeure(t.fin), label: 'Sans second membre' }));
         });
     }
-    const pausesDe = juryName => (modeClasse ? breaks.concat(heuresFermees[juryName] || []) : breaks);
+    const debutPossible = (juryName, depuis, duree) =>
+        prochainDebutPassage(depuis, duree, durHarm, breaks, modeClasse ? (heuresFermees[juryName] || []) : []);
 
     // Réinitialisation de la distribution
     DB.oralConfig.distribution = {};
@@ -759,13 +760,12 @@ function runOralAlgorithm(options = {}) {
     passages.forEach(passage => {
         let bestJury = null;
         let bestScore = -Infinity;
-        const tempsRequisTotal = passage.duration + durHarm;
 
         uniqueJurys.forEach(juryName => {
             const info = jurysInfos[juryName];
 
             // Calcul de l'heure de début possible en tenant compte des pauses
-            const potentialStart = getNextValidStartTime(info.currentTime, tempsRequisTotal, pausesDe(juryName));
+            const potentialStart = debutPossible(juryName, info.currentTime, passage.duration);
             const potentialEnd = addMinutesToTime(potentialStart, passage.duration);
 
             // BARRIÈRE : Le jury a-t-il fini son service ?
@@ -802,7 +802,7 @@ function runOralAlgorithm(options = {}) {
         // Attribution du passage au meilleur jury trouvé
         if (bestJury) {
             const info = jurysInfos[bestJury];
-            const finalStart = getNextValidStartTime(info.currentTime, tempsRequisTotal, pausesDe(bestJury));
+            const finalStart = debutPossible(bestJury, info.currentTime, passage.duration);
             const finalEnd = addMinutesToTime(finalStart, passage.duration);
 
             DB.oralConfig.distribution[bestJury].push({
@@ -916,6 +916,30 @@ function getNextValidStartTime(startTimeStr, durationMins, pauses = []) {
 }
 
 /**
+ * Premier horaire de passage possible à partir de « depuis » :
+ *  - le passage lui-même doit être fini avant une pause (l'harmonisation peut déborder sur la pause) ;
+ *  - passage + harmonisation doivent tenir hors des heures fermées (jury par classe : pas de second membre).
+ */
+function prochainDebutPassage(depuis, duree, harmo, pauses = [], fermees = []) {
+    let debut = depuis;
+    for (let i = 0; i < 100; i++) {
+        const a = getNextValidStartTime(debut, duree, pauses);
+        const b = fermees.length ? getNextValidStartTime(a, duree + harmo, fermees) : a;
+        if (b === a) return a;
+        debut = b;
+    }
+    return debut;
+}
+window.prochainDebutPassage = prochainDebutPassage;
+
+// Heures fermées d'un jury de classe (aucun second membre), au format des pauses.
+function heuresFermeesDuJury(juryName) {
+    if (!(typeof oralModeClasse === 'function' && oralModeClasse()) || !jppClasses().includes(juryName)) return [];
+    const tr = (oralRotation({ sansRepartition: true }).jurys[juryName]) || [];
+    return tr.filter(t => !t.pause && !t.membre).map(t => ({ start: OralJuryPP.minutesEnHeure(t.debut), end: OralJuryPP.minutesEnHeure(t.fin) }));
+}
+
+/**
  * @why Recalcule les horaires de passage pour un jury spécifique.
  * Utilisé après un Drag & Drop ou une modification manuelle pour
  * s'assurer que les horaires se suivent sans chevaucher les pauses.
@@ -935,17 +959,15 @@ function recalculateJuryTimes(juryName) {
     const breaks = DB.oralConfig.pauses || [];
 
     let currentStartTime = globalStartTime;
+    const fermees = heuresFermeesDuJury(juryName);
 
     slots.forEach(slot => {
         // Détermination de la durée selon le type de passage
         const passageDuration = slot.type === "group" ? durGroup : durIndiv;
 
-        // TEMPS REQUIS : On vérifie si l'épreuve + l'harmonisation tiennent
-        // cela évite de finir l'élève à 12h00 mais de n'avoir l'harmonisation qu'à 12h05 (pendant la pause)
-        const totalBlockMins = passageDuration + durHarm;
-
-        // 4. APPEL SÉCURISÉ : On passe les "breaks" à la fonction
-        currentStartTime = getNextValidStartTime(currentStartTime, totalBlockMins, breaks);
+        // 4. Le passage doit être fini avant la pause (l'harmonisation peut se faire au début de la pause) ;
+        //    en jury par classe, il ne commence pas sur une heure sans second membre.
+        currentStartTime = prochainDebutPassage(currentStartTime, passageDuration, durHarm, breaks, fermees);
 
         // 5. Mise à jour du créneau
         slot.startTime = currentStartTime;

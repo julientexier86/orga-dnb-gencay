@@ -72,12 +72,15 @@ function jppCapacite() {
     const duree = parseInt(document.getElementById('oral-dur-indiv')?.value, 10) || 15;
     const harmo = parseInt(document.getElementById('oral-dur-harm')?.value, 10) || 5;
     const debut = jppMin(g.start || '08:00') ?? 480, fin = jppMin(g.end || '17:00') ?? 1020;
-    let minutes = fin - debut;
-    (DB.oralConfig.pauses || []).forEach(p => {
-        const a = Math.max(debut, jppMin(p.start) ?? 0), b = Math.min(fin, jppMin(p.end) ?? 0);
-        if (b > a) minutes -= b - a;
+    // Plages entre les pauses : le dernier passage d'une plage peut s'harmoniser pendant la pause.
+    const pauses = (DB.oralConfig.pauses || []).map(p => [jppMin(p.start), jppMin(p.end)]).filter(([a, b]) => a != null && b != null && b > debut && a < fin).sort((x, y) => x[0] - y[0]);
+    let passages = 0, curseur = debut;
+    pauses.concat([[fin, fin]]).forEach(([a, b]) => {
+        const plage = Math.max(0, Math.min(a, fin) - curseur);
+        if (plage >= duree) passages += Math.floor((plage + harmo) / (duree + harmo));
+        curseur = Math.max(curseur, b);
     });
-    return { passages: Math.max(0, Math.floor(minutes / (duree + harmo))), duree, harmo, debut: jppH(debut), fin: jppH(fin) };
+    return { passages, duree, harmo, debut: jppH(debut), fin: jppH(fin) };
 }
 
 function jppProf(id) {

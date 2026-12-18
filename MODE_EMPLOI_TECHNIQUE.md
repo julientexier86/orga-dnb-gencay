@@ -190,7 +190,9 @@ Quand le jury d'une classe est plein, l'étape 4 de l'onglet permet d'**ajouter 
 
 ### Capacité
 
-Un seul jury par classe limite le nombre de passages. Avec 15 min de passage et 5 min d'harmonisation, un jury fait passer 3 candidats par heure : 21 entre 8 h 30 et 16 h 30 avec une heure de pause. L'onglet affiche « candidats / possibles » pour chaque classe. S'il manque de la place, plusieurs leviers existent :
+Un seul jury par classe limite le nombre de passages. Avec 15 min de passage et 5 min d'harmonisation, un jury fait passer 3 candidats par heure : 21 entre 8 h 30 et 16 h 30 avec une heure de pause.
+
+Dans tous les modes, un passage doit être **fini avant une pause**, mais l'harmonisation qui le suit peut se faire au début de la pause. Exemple avec une récréation à 10 h 25 : un passage de 10 h 10 à 10 h 25 est accepté. En revanche, avant une heure sans second membre, passage **et** harmonisation doivent être terminés. L'onglet affiche « candidats / possibles » pour chaque classe. S'il manque de la place, plusieurs leviers existent :
 
 - ajouter un jury complémentaire (voir ci-dessus) ;
 - raccourcir les durées (assistant de répartition) ;
