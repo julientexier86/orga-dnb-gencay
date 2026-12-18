@@ -597,11 +597,21 @@ function runOralAlgorithm() {
     }
     if (sourceStudents.length === 0) return alert("Erreur : Aucun élève trouvé. Importez vos élèves dans la section Données > Élèves ou dans l'onglet Candidats.");
 
+    // --- MODE « UN JURY PAR CLASSE » (13-jury-pp.js) ---
+    // Le professeur principal préside le jury de sa classe ; chaque candidat passe devant le jury de sa classe.
+    const modeClasse = typeof oralModeClasse === 'function' && oralModeClasse();
+    if (modeClasse) {
+        const sansPP = jppClasses().filter(cl => !jppConfig().pp[cl]);
+        if (sansPP.length) return alert(`Un jury par classe : choisissez d'abord le professeur principal de ${sansPP.join(', ')} (onglet Jurys).`);
+        jppSynchroniserJurys();
+    }
+
     // --- AUTO-FALLBACK JURYS ---
     // Priorité : jurys configurés dans le module oral V2
     // Fallback 1 : jurys de DB.stage (ancien module)
     // Fallback 2 : création automatique depuis la config du nombre de jurys
     let syntheticTeachers = DB.oralConfig.teachers ? [...DB.oralConfig.teachers] : [];
+    if (modeClasse) syntheticTeachers = syntheticTeachers.filter(t => jppClasses().includes(t.jury));
     const oralStart = DB.oralConfig.general?.start || DB.stage?.config?.start || "08:30";
     const oralEnd   = DB.oralConfig.general?.end   || DB.stage?.config?.end   || "17:00";
 
@@ -645,7 +655,7 @@ function runOralAlgorithm() {
         sourceStudents.filter(s => s.langue && s.langue.trim() !== "")
                       .map(s => s.langue.trim().toUpperCase())
     );
-    if (languesDemandees.size > 0) {
+    if (languesDemandees.size > 0 && !modeClasse) {
         // Langues disponibles : tout prof avec une langue renseignée (jury requis OU non)
         const languesProposees = new Set(
             syntheticTeachers
@@ -749,10 +759,13 @@ function runOralAlgorithm() {
             // BARRIÈRE : Le jury a-t-il fini son service ?
             if (timeToMins(potentialEnd) > timeToMins(info.maxTime)) return;
 
+            // Un jury par classe : le candidat passe devant le jury de sa classe.
+            if (modeClasse && juryName !== String(passage.students[0].classe || '').trim()) return;
+
             let score = 0;
 
-            // Filtre et Équilibrage des Langues
-            if (passage.langue) {
+            // Filtre et Équilibrage des Langues (sans objet quand le jury est celui de la classe)
+            if (passage.langue && !modeClasse) {
                 if (!info.languages.has(passage.langue)) return;
                 const currentLangCount = info.langCounts[passage.langue] || 0;
                 score -= (currentLangCount * 200);
@@ -975,7 +988,7 @@ function renderOralVisualDistribution() {
 
                 <div style="text-align:center;">
                     <div style="font-size:0.85rem; font-weight:500; color:#eceefe; line-height:1.2; word-break:break-word;">
-                        ${teacherNames || 'Aucun prof assigné'}
+                        ${(typeof oralModeClasse === 'function' && oralModeClasse() && teacherNames) ? 'Président : ' + teacherNames : (teacherNames || 'Aucun prof assigné')}
                     </div>
                     ${juryLangs ? `
                         <div style="margin-top:5px;">
@@ -1042,6 +1055,10 @@ function renderOralVisualDistribution() {
                     <span>⏱️ ${slot.startTime} - ${slot.endTime}</span>
                     <span style="color:#656d70; font-size:0.75rem;">${slot.type === 'group' ? '👥 Groupe' : '👤 Indiv.'}</span>
                 </div>
+                ${(typeof oralModeClasse === 'function' && oralModeClasse()) ? (() => {
+                    const m = getSecondMembreOral(juryName, slot.startTime);
+                    return `<div class="jpp-slot-membre ${m ? '' : 'vide'}">2e membre : ${m ? escapeHTML(m) : 'à pourvoir'}</div>`;
+                })() : ''}
             `;
 
             let dropZone = document.createElement('div');

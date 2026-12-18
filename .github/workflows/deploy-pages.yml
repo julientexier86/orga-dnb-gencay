@@ -36,7 +36,7 @@ jobs:
       - name: Installer Chromium pour les tests de bout en bout
         run: npx playwright install --with-deps chromium
 
-      - name: Tests de bout en bout (34 écrans, injection, répartition, anonymat, exports, mobile, accessibilité)
+      - name: Tests de bout en bout (écrans, injection, répartition, anonymat, exports, oral par classe, 58 PDF, mobile, accessibilité)
         run: npm run test:e2e
 
       - name: Construire le site (dist/)

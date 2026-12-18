@@ -1915,3 +1915,46 @@ body.dark-mode .org-tache, body.dark-mode .org-jalons > div { background: #1b1b3
     .org-date, .org-resp, .org-actions { grid-column: 2; }
     .org-resp { justify-self: start; }
 }
+
+/* === Oral : un jury par classe (js/oral/13-jury-pp.js) === */
+.jpp-carte { background: var(--card-bg, #fff); border: 2px solid var(--ink); border-radius: 16px; box-shadow: var(--shadow-hard); padding: 18px 20px; margin: 0 0 22px; }
+.jpp-titre { margin: 0 0 12px; color: var(--ink); }
+.jpp-modes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.jpp-mode { display: flex; gap: 10px; align-items: flex-start; border: 2px solid var(--line); border-radius: 12px; padding: 12px; cursor: pointer; background: var(--lav); }
+.jpp-mode.actif { border-color: var(--ink); background: var(--card-bg, #fff); }
+.jpp-mode input { width: auto; flex: 0 0 auto; margin: 4px 0 0; accent-color: var(--accent); }
+.jpp-mode b { display: block; color: var(--ink); }
+.jpp-mode small { display: block; color: var(--muted); line-height: 1.35; margin-top: 2px; }
+.jpp-etape { border-top: 2px dashed var(--line); margin-top: 16px; padding-top: 14px; }
+.jpp-etape h4 { margin: 0 0 6px; color: var(--ink); }
+.jpp-aide { color: var(--muted); font-size: .88rem; margin: 0 0 10px; line-height: 1.45; }
+.jpp-ligne { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 8px; }
+.jpp-fichier { cursor: pointer; }
+.jpp-etat { font-size: .9rem; color: var(--ink); }
+.jpp-alerte { color: #9a1b12; background: #ffe9e6; border-radius: 8px; padding: 6px 10px; margin: 6px 0; font-size: .88rem; }
+.jpp-ok { color: #18753c; font-weight: 600; margin: 6px 0; }
+.jpp-table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+.jpp-table th, .jpp-table td { border-bottom: 1px solid var(--line); padding: 7px 8px; text-align: left; }
+.jpp-table select, .jpp-table input { width: 100%; max-width: 320px; padding: 6px 8px; border: 1px solid var(--field); border-radius: 6px; }
+.jpp-grille { display: flex; flex-direction: column; gap: 12px; }
+.jpp-classe { border: 2px solid var(--line); border-radius: 12px; overflow: hidden; }
+.jpp-entete { display: flex; flex-wrap: wrap; gap: 14px; align-items: baseline; background: var(--lav); padding: 8px 12px; color: var(--ink); }
+.jpp-entete b { font-size: 1.05rem; }
+.jpp-manque { color: #9a1b12; font-weight: 600; }
+.jpp-cases { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px; }
+.jpp-case { flex: 1 1 190px; max-width: 260px; border-radius: 10px; padding: 8px; border: 2px solid; display: flex; flex-direction: column; gap: 5px; font-size: .85rem; }
+.jpp-case select { width: 100%; padding: 5px; border-radius: 6px; border: 1px solid var(--field); font-size: .85rem; }
+.jpp-h { font-weight: 700; color: var(--ink); }
+.jpp-case.edt { border-color: #18753c; background: #e7f4ec; }
+.jpp-case.choix { border-color: #000091; background: #ececfe; }
+.jpp-case.vide { border-color: #b34000; background: #fff1e6; }
+.jpp-case.muet { border-color: var(--line); background: transparent; color: var(--muted); }
+.jpp-pastille { display: inline-block; width: 11px; height: 11px; border-radius: 3px; border: 2px solid; vertical-align: -1px; }
+.jpp-pastille.edt { border-color: #18753c; background: #e7f4ec; }
+.jpp-pastille.choix { border-color: #000091; background: #ececfe; }
+.jpp-pastille.vide { border-color: #b34000; background: #fff1e6; }
+.jpp-pastille.muet { border-color: var(--line); }
+.jpp-slot-membre { font-size: .78rem; padding: 3px 6px; background: #e7f4ec; color: #18753c; border-bottom: 1px solid #c3c8ec; }
+.jpp-slot-membre.vide { background: #fff1e6; color: #b34000; font-weight: 600; }
+body.dark-mode .jpp-case.edt, body.dark-mode .jpp-case.choix, body.dark-mode .jpp-case.vide, body.dark-mode .jpp-slot-membre { color: #161541; }
+body.dark-mode .jpp-case.edt .jpp-h, body.dark-mode .jpp-case.choix .jpp-h, body.dark-mode .jpp-case.vide .jpp-h { color: #161541; }

@@ -272,3 +272,65 @@ test('équipe : rétroplanning, agenda .ics, rééquilibrage sans conflit, encar
     assert.deepEqual(erreurs, []);
     await ctx.close();
 });
+test('oral « un jury par classe » : PP président, second membre selon l\'emploi du temps, retour aux jurys fixes', async () => {
+    const { ctx, page, erreurs } = await ouvrir();
+    await page.evaluate(() => {
+        ['MARTIN', 'DURAND', 'PETIT', 'LEROY', 'ROUX', 'FAURE', 'BLANC', 'GIRARD'].forEach((n, i) => DB.teachers.push({ id: 'T' + i, civ: i % 2 ? 'Mme' : 'M.', nom: n, prenom: 'Alex' }));
+        DB.oralConfig.general = { date: '2027-05-20', start: '08:30', end: '12:30' };
+        DB.oralConfig.pauses = [];
+        DB.oralConfig.students = [];
+        ['3A', '3B'].forEach(cl => { for (let i = 0; i < 8; i++) DB.oralConfig.students.push({ id: cl + i, nom: 'N' + cl + i, prenom: 'P', classe: cl, parcours: 'Général' }); });
+        // ancien jury fixe, à retrouver au retour
+        DB.oralConfig.teachers = [{ id: 'T6', civ: 'M.', nom: 'BLANC', prenom: 'Alex', jury: '1', salle: 'Salle 9' }];
+    });
+    await aller(page, 'sec-oral-jurys');
+    await page.check('#oral-jury-classe input[name="jpp-mode"][value="classe"]');
+    // Export EDT en CSV Windows-1252, séparateur « ; » (cas courant)
+    const lignes = ['Jour;Heure début;Durée;Professeur;Classe;Matière',
+        'mercredi 20/05/2027;08h30;1h00;M. MARTIN A.;3ème A;Maths',
+        'mercredi 20/05/2027;09h30;1h00;Mme PETIT A.;3ème A;Français',
+        'mercredi 20/05/2027;10h30;2h00;M. ROUX A.;3ème A;SVT',
+        'mercredi 20/05/2027;08h30;2h00;Mme LEROY A.;3ème B;Histoire',
+        'mercredi 20/05/2027;10h30;1h00;Mme FAURE A.;3ème B;Anglais',
+        'mercredi 20/05/2027;08h30;4h00;Mme GIRARD A.;5ème C;EPS',
+        'mardi 19/05/2027;08h30;1h00;M. BLANC A.;3ème A;Arts'].join('\r\n');
+    const octets = Buffer.from(lignes.replace(/[éèÉ]/g, c => ({ 'é': '\u00e9', 'è': '\u00e8', 'É': '\u00c9' })[c]), 'latin1');
+    await page.setInputFiles('#oral-jury-classe input[data-jpp="import"]', fichierTemp('cours.csv', octets));
+    await page.waitForFunction(() => (DB.oralConfig.juryClasse.cours || []).length === 6);
+    await page.selectOption('#oral-jury-classe select[data-jpp="pp"][data-classe="3A"]', 'T0');
+    await page.selectOption('#oral-jury-classe select[data-jpp="pp"][data-classe="3B"]', 'T1');
+    const r = await page.evaluate(() => {
+        const rot = oralRotation();
+        const nom = (cl, h) => { const t = rot.jurys[cl].find(x => OralJuryPP.minutesEnHeure(x.debut) === h); return t && t.membre ? t.membre.nom : null; };
+        return { a830: nom('3A', '08:30'), a930: nom('3A', '09:30'), a1030: nom('3A', '10:30'), b830: nom('3B', '08:30'), b1130: nom('3B', '11:30'), aPourvoir: rot.aPourvoir };
+    });
+    assert.equal(r.a830, null, '8h30 en 3A : cours du professeur principal → à pourvoir');
+    assert.equal(r.a930, 'M. PETIT Alex'); // civilité de l'export ignorée, celle de la base fait foi
+    assert.equal(r.a1030, 'M. ROUX Alex');
+    assert.equal(r.b830, 'Mme LEROY Alex');
+    assert.equal(r.b1130, null, '11h30 en 3B : pas de cours');
+    assert.equal(r.aPourvoir, 2);
+    // Une heure à pourvoir : BLANC (sans cours) est proposé, GIRARD (en cours avec une 5e) ne l'est pas
+    const options = await page.locator('#oral-jury-classe select[data-cle="3A|08:30"] option').allTextContents();
+    assert.ok(options.some(o => /BLANC/.test(o)));
+    assert.ok(!options.some(o => /GIRARD/.test(o)));
+    await page.selectOption('#oral-jury-classe select[data-cle="3A|08:30"]', 'id:T6');
+    assert.equal(await page.evaluate(() => oralRotation().aPourvoir), 1);
+    // Répartition : chaque candidat passe devant le jury de sa classe
+    await page.evaluate(() => runOralAlgorithm());
+    const d = await page.evaluate(() => Object.fromEntries(Object.entries(DB.oralConfig.distribution).map(([j, l]) => [j, [...new Set(l.flatMap(s => s.students.map(x => x.classe)))]])));
+    assert.deepEqual(d, { '3A': ['3A'], '3B': ['3B'] });
+    assert.equal(await page.evaluate(() => getSecondMembreOral('3A', '08:30')), 'M. BLANC Alex');
+    // Documents
+    for (const bouton of ['pdf-rotation', 'pdf-convocations']) {
+        await aller(page, 'sec-oral-jurys');
+        const dl = page.waitForEvent('download');
+        await page.click(`#oral-jury-classe [data-jpp="${bouton}"]`);
+        assert.match((await dl).suggestedFilename(), /^Oral_.*_\d{4}\.pdf$/);
+    }
+    // Retour aux jurys fixes : l'ancienne composition revient
+    await page.check('#oral-jury-classe input[name="jpp-mode"][value="fixe"]');
+    assert.deepEqual(await page.evaluate(() => DB.oralConfig.teachers.filter(t => t.jury).map(t => t.nom + ':' + t.jury)), ['BLANC:1']);
+    assert.deepEqual(erreurs, []);
+    await ctx.close();
+});

@@ -40,11 +40,14 @@ window.exportOralPlannings = function() {
         pageCount++;
 
         // --- A. EN-TÊTE COMMUN ---
+        const modeClasse = typeof oralModeClasse === 'function' && oralModeClasse();
         const juryTeachers = DB.oralConfig.teachers.filter(t => t.jury === juryName).map(t => t.nom).join(', ');
         const libelleJury = /^jury\b/i.test(String(juryName)) ? juryName : 'Jury ' + juryName;
         const yTitre = PDF_CHARTE.enTete(doc, {
             titre: `${nomExamen} - Planning du ${libelleJury}`, compact: true, y: 8,
-            sousTitre: `Date prévue : ${dateExamen} · Membres du jury : ${juryTeachers || "non définis"}`
+            sousTitre: modeClasse
+                ? `Date prévue : ${dateExamen} · Président : ${juryTeachers || "à désigner"} (professeur principal) · second membre selon l'heure`
+                : `Date prévue : ${dateExamen} · Membres du jury : ${juryTeachers || "non définis"}`
         });
 
         // --- B. PRÉPARATION DES DONNÉES DU TABLEAU ---
@@ -59,7 +62,8 @@ window.exportOralPlannings = function() {
             // Dédoublonnage des classes (ex: si 2 élèves de 3A, on affiche juste "3A")
             const classesStr = [...new Set(slot.students.map(s => s.classe))].join(', ');
 
-            const typeStr = slot.type === 'group' ? 'Groupe' : 'Indiv.';
+            // Un jury par classe : la colonne « Type » montre le second membre présent à cette heure.
+            const typeStr = modeClasse ? (getSecondMembreOral(juryName, slot.startTime) || 'À pourvoir') : (slot.type === 'group' ? 'Groupe' : 'Indiv.');
 
             // Formatage du thème et de la langue (ex: "EPI \n Anglais")
             let detailsStr = slot.theme;
@@ -79,12 +83,20 @@ window.exportOralPlannings = function() {
         // --- C. GÉNÉRATION DU TABLEAU ---
         doc.autoTable({
             startY: yTitre,
-            head: [['Horaire', 'Candidat(s)', 'Classe', 'Type', 'Parcours / Thème', 'Émargement', 'Note / Appréciation']],
+            head: [['Horaire', 'Candidat(s)', 'Classe', modeClasse ? '2e membre du jury' : 'Type', 'Parcours / Thème', 'Émargement', 'Note / Appréciation']],
             body: tableBody,
             theme: 'grid',
             headStyles: { fillColor: [52, 73, 94], halign: 'center', valign: 'middle' }, // Bleu foncé élégant
             styles: { fontSize: 10, cellPadding: 4, valign: 'middle' },
-            columnStyles: {
+            columnStyles: modeClasse ? {
+                0: { halign: 'center', fontStyle: 'bold', cellWidth: 32 },
+                1: { cellWidth: 48 },
+                2: { halign: 'center', cellWidth: 20 },
+                3: { cellWidth: 36, fontSize: 9 }, // Second membre
+                4: { cellWidth: 34 },
+                5: { cellWidth: 45 },
+                6: { cellWidth: 54 }
+            } : {
                 0: { halign: 'center', fontStyle: 'bold', cellWidth: 32 }, // Horaire
                 1: { cellWidth: 55 }, // Candidat(s)
                 2: { halign: 'center', cellWidth: 20 }, // Classe

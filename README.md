@@ -37,7 +37,7 @@ DNB blanc, DNB officiel et évaluations communes : de l'import des élèves en s
 Orga Exam rassemble dans une seule page tout ce qu'il faut pour organiser un examen au collège : élèves et aménagements, salles, répartition, surveillances, convocations, oral, secrétariat d'examen, notes, relevés et statistiques.
 
 - **Rien à installer, rien en ligne.** L'application tourne dans le navigateur ; les données restent sur l'ordinateur et ne partent nulle part.
-- **Des documents prêts à imprimer.** 56 PDF homogènes, à la charte graphique de l'État, plus des exports Excel, PowerPoint et agenda.
+- **Des documents prêts à imprimer.** 58 PDF homogènes, à la charte graphique de l'État, plus des exports Excel, PowerPoint et agenda.
 - **Pensée pour le jour J.** Tableau de bord, contrôles avant impression, suivi des absences et journal des incidents.
 
 ---
@@ -104,6 +104,14 @@ Le détail mois par mois est dans le **[calendrier d'utilisation](CALENDRIER_UTI
 ### Oral du DNB
 Candidats, jurys et salles, répartition automatique avec pauses et langues, glisser-déposer, grille d'évaluation, convocations, pochettes de jury, émargements, saisie des notes, procès-verbal, harmonisation entre jurys et statistiques.
 
+Deux organisations des jurys au choix (onglet **Jurys**) :
+
+- **Jurys fixes** : chaque professeur reste dans le même jury toute la journée.
+- **Un jury par classe**, pensé pour l'oral blanc. Le professeur principal préside le jury de sa classe toute la journée. Le second membre change d'heure en heure : c'est le professeur qui aurait eu la classe à cette heure, d'après l'emploi du temps du jour importé depuis EDT ou Pronote.
+  - Les heures sans second membre sont signalées, avec des professeurs libérés ou libres à proposer.
+  - Un tableau des rotations et des convocations des seconds membres sont produits.
+  - Voir le [mode d'emploi](MODE_EMPLOI_TECHNIQUE.md#6-cours-du-jour-de-loral-un-jury-par-classe).
+
 ### Résultats et statistiques
 - **Notes du DNB blanc** : saisie ou import, détail HG/EMC et sciences, simulation des mentions (60 % épreuves, 40 % contrôle continu), relevés de notes.
 - **Corrections** : répartition des lots entre correcteurs.
@@ -114,7 +122,7 @@ Candidats, jurys et salles, répartition automatique avec pauses et langues, gli
 
 ## Les documents produits
 
-L'application génère **56 documents PDF**, regroupés ainsi :
+L'application génère **58 documents PDF**, regroupés ainsi :
 
 | Domaine | Documents |
 |---|---|
@@ -124,7 +132,7 @@ L'application génère **56 documents PDF**, regroupés ainsi :
 | Secrétariat | pochettes d'organisation, de matières et de correction, affichages, bordereaux de lots, pochettes de commission, couvertures d'enveloppes, Local 86 |
 | Jour J | synthèse de préparation, absences et retards, synthèse par épreuve, journal du jour J, fiche de salle |
 | Résultats | relevés de notes et leurs pochettes, comparatif, rapport statistique, rapport de synthèse |
-| Oral | plannings et affichages, grille et fiches d'évaluation, pochettes de jury, émargements, bordereaux, convocations élèves et professeurs, résultats, harmonisation, statistiques, composition des jurys |
+| Oral | plannings et affichages, grille et fiches d'évaluation, pochettes de jury, émargements, bordereaux, convocations élèves et professeurs, résultats, harmonisation, statistiques, composition des jurys ; en jury par classe : tableau des rotations, convocations des seconds membres |
 | Équipe | rétroplanning, équité des surveillances |
 
 **Tous suivent la charte graphique de l'État** :
@@ -171,7 +179,7 @@ Pour reprendre un projet ou changer d'ordinateur : **Ouvrir un projet (.data)** 
 | Un élève n'a pas de salle | **Répartition** : vérifier la zone tampon et les capacités ; sa convocation indique alors seulement l'oral |
 | Les résultats officiels ne s'affichent pas | Utiliser le CSV Cyclades d'origine, contrôler le nombre d'élèves importés et non rapprochés |
 | Totaux statistiques étonnants | Chercher les élèves sans sexe, sans notes ou en double |
-| Problème d'import (colonnes, EDT, heures à zéro…) | Voir le [dépannage des imports](MODE_EMPLOI_TECHNIQUE.md#10-dépannage-des-imports) |
+| Problème d'import (colonnes, EDT, heures à zéro…) | Voir le [dépannage des imports](MODE_EMPLOI_TECHNIQUE.md#11-dépannage-des-imports) |
 
 ---
 
@@ -220,6 +228,8 @@ js/organisation_core.js         Rétroplanning, équité des surveillances, agen
 js/organisation.js              Écran « Équipe » et encart du tableau de bord
 js/oraux_liens.js               Lien entre l'oral et les convocations de l'écrit
 js/oral/01…11-*.js              Oral du DNB, un fichier par étape
+js/oral/12-jury-pp-core.js      Jury par classe : lecture des cours du jour, rotation des seconds membres
+js/oral/13-jury-pp.js           Jury par classe : écran, répartition, documents
 js/fenetres.js                  Fenêtres accessibles (formulaires, choix)
 js/ui.js                        Navigation et rafraîchissements
 js/securite.js                  Nettoyage avant affichage, effacement des données, menu mobile
@@ -254,12 +264,12 @@ Un nouveau document doit simplement commencer par `drawExamPdfHeader`, puis s'aj
 ### Tester
 
 ```bash
-npm test          # syntaxe, ESLint, calculs du DNB, anonymat, sécurité, socle PDF, hors ligne
+npm test          # syntaxe, ESLint, calculs du DNB, anonymat, sécurité, socle PDF, jury par classe, hors ligne
 npm run test:e2e  # parcours complets dans Chromium (CHROME_PATH=… si Chrome est déjà installé)
 npm run build     # prépare dist/
 ```
 
-Les tests de bout en bout ouvrent tous les écrans, vérifient la sécurité, la répartition, l'anonymat, les exports, l'affichage mobile et l'accessibilité. Ils génèrent aussi les 56 PDF sur un projet fictif et refusent :
+Les tests de bout en bout ouvrent tous les écrans, vérifient la sécurité, la répartition, l'anonymat, les exports, l'affichage mobile et l'accessibilité. Ils génèrent aussi les 58 PDF sur un projet fictif et refusent :
 
 - un générateur qui plante ou ne produit rien ;
 - un texte « undefined », une date à l'américaine, une mauvaise année de session ou un « Salle Salle » ;

@@ -132,7 +132,66 @@ Le **planning automatique** travaille en deux phases : d'abord les enseignants �
 
 ---
 
-## 6. Mesure des heures des enseignants (bilan HSE)
+## 6. Cours du jour de l'oral (un jury par classe)
+
+Pour l'oral du DNB blanc, l'onglet **Jurys** propose deux organisations :
+
+- **Jurys fixes** : chaque professeur reste dans le même jury toute la journée (fonctionnement habituel) ;
+- **Un jury par classe** : chaque candidat passe devant le jury de sa classe. Le **professeur principal** le préside toute la journée ; le **second membre** change d'heure en heure. C'est le professeur qui aurait eu la classe à cette heure, puisque son cours est libéré par l'oral.
+
+### Le fichier à importer
+
+C'est l'export des **cours de toute la journée de l'oral, toutes classes**. Les cours des autres classes servent à savoir qui est libre.
+
+Depuis EDT ou Pronote :
+
+1. Se placer sur le jour de l'oral.
+2. Afficher la liste des cours.
+3. Exporter en Excel ou en CSV. Le CSV peut être en UTF-8 ou en Windows-1252, avec `;` ou `,` comme séparateur.
+
+| Colonne | Mots-clés reconnus | Exemples |
+|---|---|---|
+| Professeur | professeur, enseignant, prof, personnel | `Mme DUPONT M.` ; `M. BERNARD L., Mme PETIT J.` (deux professeurs : une ligne chacun) |
+| Classe | classe, division, groupe, public | `3ème A`, `3e A`, `3A`, `3A_ESP`, `3A, 3B` |
+| Jour | date, jour | `mercredi 20/05/2027`, date Excel |
+| Heure de début | heure début, début, heure, horaire | `08h30`, `8:30`, heure Excel ; ou dans la même cellule que le jour |
+| Durée **ou** heure de fin | durée / fin | `1h00`, `2h`, `55` (minutes) ; `09h30` |
+| Matière (facultatif) | matière, discipline | affichée à côté du nom |
+
+Les cours d'un autre jour que la **date de l'oral** (Configuration de l'oral) sont écartés. Les noms sont rapprochés de la liste des professeurs comme pour les surveillances : civilités et accents sont ignorés, et l'initiale doit correspondre au prénom.
+
+### Ce que fait l'application
+
+- Elle découpe la journée de chaque classe en tranches : un cours, un trou, une pause.
+- Le second membre d'une tranche est le professeur qui a la classe, **sauf** dans trois cas :
+  - c'est le professeur principal lui-même ;
+  - c'est le professeur principal d'une autre classe, qui préside donc déjà un autre jury ;
+  - le professeur siège déjà ailleurs au même moment.
+- Une tranche sans second membre est **à pourvoir**. La liste de choix propose d'abord les professeurs **libérés**, dont la classe de 3e est à l'oral, puis les professeurs **libres**, sans cours à cette heure, en heures supplémentaires. Un professeur en cours avec une autre classe n'est jamais proposé.
+- Toute tranche peut être modifiée à la main. « Revenir à l'emploi du temps » annule le choix.
+- Après la répartition, une tranche sans aucun passage n'a pas besoin de second membre.
+- Le second membre d'un passage est celui de l'heure où **commence** le passage : un passage commencé à 9 h 50 se termine avec le membre de 9 h, et le suivant arrive pour 10 h.
+- Si un groupe de langue réunit deux professeurs, le premier est retenu et la tranche est signalée.
+
+### Capacité
+
+Un seul jury par classe limite le nombre de passages. Avec 15 min de passage et 5 min d'harmonisation, un jury fait passer 3 candidats par heure : 21 entre 8 h 30 et 16 h 30 avec une heure de pause. L'onglet affiche « candidats / possibles » pour chaque classe. S'il manque de la place, plusieurs leviers existent :
+
+- raccourcir les durées (assistant de répartition) ;
+- prévoir des passages en groupe ;
+- élargir les horaires (Configuration de l'oral).
+
+### Documents
+
+- **Tableau des rotations** : une page A4 paysage, avec par classe le président, la salle et le second membre heure par heure. Les heures à pourvoir sont en rouge.
+- **Convocations des seconds membres** : une page par professeur, avec ses créneaux, les jurys, les salles et les présidents.
+- Le **planning PDF de chaque jury** remplace la colonne « Type » par « 2e membre du jury ».
+
+Revenir à **Jurys fixes** restaure la composition des jurys d'avant le changement.
+
+---
+
+## 7. Mesure des heures des enseignants (bilan HSE)
 
 **Où :** Planning → Vue Professeurs → synthèse, et boutons d'export **Bilan HSE** (PDF et Excel).
 
@@ -151,7 +210,7 @@ Pour chaque enseignant, l'application calcule :
 
 ---
 
-## 7. Import des notes du DNB blanc
+## 8. Import des notes du DNB blanc
 
 **Où :** Résultats → Import Notes.
 
@@ -201,7 +260,7 @@ Depuis Pronote : Notes → relevés ou export des moyennes par classe, une colon
 
 ---
 
-## 8. Import des résultats officiels (CSV Cyclades)
+## 9. Import des résultats officiels (CSV Cyclades)
 
 **Où :** Résultats → Import Notes → zone « résultats officiels ».
 
@@ -225,7 +284,7 @@ Le fichier peut être enregistré en UTF-8 ou en Windows-1252 (export Excel fran
 
 ---
 
-## 9. Données, sauvegarde et restauration
+## 10. Données, sauvegarde et restauration
 
 - Toutes les données vivent dans le navigateur (`localStorage`), sur l'ordinateur utilisé — aucune donnée ne part sur un serveur.
 - Sauvegarde automatique multi-emplacements avec rotation ~5 min ; au chargement, un bandeau propose de restaurer la dernière session.
@@ -234,7 +293,7 @@ Le fichier peut être enregistré en UTF-8 ou en Windows-1252 (export Excel fran
 
 ---
 
-## 10. Dépannage des imports
+## 11. Dépannage des imports
 
 | Symptôme | Cause probable | Correctif |
 |---|---|---|
@@ -247,3 +306,5 @@ Le fichier peut être enregistré en UTF-8 ou en Windows-1252 (export Excel fran
 | Notes écrasées par des vides | Import en mode **Remplacement** | Réimporter en mode **Fusion**, ou restaurer la sauvegarde |
 | « Ligne d'en-tête officielle introuvable » (Cyclades) | CSV retravaillé ou mauvais export | Reprendre le CSV Cyclades d'origine, séparateur `;` |
 | Fichier illisible | Fichier ouvert dans Excel | Fermer Excel et réimporter |
+| Oral par classe : « Aucun cours lu » | Colonne classe absente, ou cours d'un autre jour que la date de l'oral | Exporter avec la colonne classe ; vérifier la date dans Configuration de l'oral |
+| Oral par classe : toutes les heures à pourvoir | Classes écrites autrement (« Troisième A ») ou noms non rapprochés | Utiliser `3A` / `3ème A` ; harmoniser les noms avec la liste des professeurs |
