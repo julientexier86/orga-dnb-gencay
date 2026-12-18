@@ -135,7 +135,41 @@ test('après répartition, une heure sans passage n\'est plus à pourvoir', () =
         cours, profs: PROFS, debut: h('08:30'), fin: h('12:30'),
         passages: { '3A': [h('08:30'), h('08:50'), h('09:40')], '3B': [h('10:30'), h('11:40')] }
     });
-    // 3A : 9h30 (passage à 9h40) à pourvoir, 11h30 sans passage ; 3B : 8h30 sans passage, 11h30 à pourvoir
+    // 3A : 9h30 (passage à 9h40) à pourvoir, 11h30 après le dernier passage : inutile.
+    // 3B : 8h30-10h30 sans passage mais avant le dernier passage (trou dans la journée) → à pourvoir ; 11h30 à pourvoir
+    assert.equal(r.aPourvoir, 3);
+    assert.equal(r.jurys['3A'].find(t => J.minutesEnHeure(t.debut) === '11:30').sansPassage, true);
+});
+
+test('intercours de 5 à 10 minutes rattachés au cours, désignations conservées', () => {
+    // Cours de 55 min, intercours de 5 min, récréation 10h25-10h40 déclarée en pause de 10h25 à 10h30
+    const L = [
+        ['08h30', '0h55', 'Mme LEROY A.'], ['09h30', '0h55', 'M. BERNARD L.'], ['10h40', '0h55', 'Mme PETIT J.']
+    ].map(([h, d, p]) => ({ Jour: '20/05/2027', 'Heure début': h, 'Durée': d, Professeur: p, Classe: '3A' }));
+    const { cours } = J.lireCoursDuJour(L, { dateOral: '2027-05-20' });
+    const r = J.calculerRotation({
+        classes: [{ classe: '3A', pp: PROFS[0] }], cours, profs: PROFS,
+        debut: h('08:30'), fin: h('11:35'), pauses: [{ debut: h('10:25'), fin: h('10:30') }],
+        choix: { '3A|10:40': { id: 7, nom: 'Mme GARNIER Lise' } }
+    });
+    const t = r.jurys['3A'].map(x => `${J.minutesEnHeure(x.debut)}-${J.minutesEnHeure(x.fin)} ${x.pause ? 'pause' : (x.membre ? x.membre.nom : '?')}`);
+    assert.deepEqual(t, [
+        '08:30-09:30 Mme LEROY Anne',      // 09:25-09:30 rattaché au cours qui précède
+        '09:30-10:25 M. BERNARD Luc',
+        '10:25-10:30 pause',
+        '10:30-11:35 Mme GARNIER Lise'     // 10:30-10:40 rattaché au cours qui suit ; choix posé à 10:40 retrouvé
+    ]);
+    assert.equal(r.aPourvoir, 0);
+});
+
+test('après répartition, une heure fermée faute de second membre reste à pourvoir tant que des candidats attendent', () => {
+    const { cours } = J.lireCoursDuJour(LIGNES, { dateOral: '2027-05-20' });
+    const base = { classes: [{ classe: '3A', pp: PROFS[0] }], cours, profs: PROFS, debut: h('08:30'), fin: h('12:30'), passages: { '3A': [h('08:30'), h('08:50'), h('09:10'), h('10:30'), h('10:50')] } };
+    // 9h30 : trou entre deux passages → à pourvoir ; 11h30 : 4 candidats attendent → à pourvoir
+    let r = J.calculerRotation({ ...base, restants: { '3A': 4 } });
     assert.equal(r.aPourvoir, 2);
+    // tout le monde est placé : 11h30, après le dernier passage, n'a plus besoin de second membre
+    r = J.calculerRotation({ ...base, restants: { '3A': 0 } });
+    assert.equal(r.aPourvoir, 1);
     assert.equal(r.jurys['3A'].find(t => J.minutesEnHeure(t.debut) === '11:30').sansPassage, true);
 });

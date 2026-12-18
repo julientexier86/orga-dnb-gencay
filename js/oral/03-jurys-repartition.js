@@ -569,7 +569,7 @@ window.auditLanguageCapacity = function() {
  * 3. Pauses (☕) : Saut automatique des créneaux de repos.
  * 4. Équilibrage : Langues et thématiques (EPI/Parcours).
  */
-function runOralAlgorithm() {
+function runOralAlgorithm(options = {}) {
     // --- 0. SÉCURITÉ ET PARAMÈTRES ---
 
     const durIndiv = parseInt(document.getElementById('oral-dur-indiv')?.value) || 15;
@@ -673,6 +673,18 @@ function runOralAlgorithm() {
         }
     }
 
+    // Un jury par classe : une heure sans second membre est fermée aux passages,
+    // comme une pause propre à ce jury (la rotation est calculée avant toute répartition).
+    const heuresFermees = {};
+    if (modeClasse) {
+        const rot = oralRotation({ sansRepartition: true });
+        Object.entries(rot.jurys).forEach(([cl, tranches]) => {
+            heuresFermees[cl] = tranches.filter(t => !t.pause && !t.membre)
+                .map(t => ({ start: OralJuryPP.minutesEnHeure(t.debut), end: OralJuryPP.minutesEnHeure(t.fin), label: 'Sans second membre' }));
+        });
+    }
+    const pausesDe = juryName => (modeClasse ? breaks.concat(heuresFermees[juryName] || []) : breaks);
+
     // Réinitialisation de la distribution
     DB.oralConfig.distribution = {};
     const jurysInfos = {};
@@ -753,7 +765,7 @@ function runOralAlgorithm() {
             const info = jurysInfos[juryName];
 
             // Calcul de l'heure de début possible en tenant compte des pauses
-            const potentialStart = getNextValidStartTime(info.currentTime, tempsRequisTotal, breaks);
+            const potentialStart = getNextValidStartTime(info.currentTime, tempsRequisTotal, pausesDe(juryName));
             const potentialEnd = addMinutesToTime(potentialStart, passage.duration);
 
             // BARRIÈRE : Le jury a-t-il fini son service ?
@@ -788,7 +800,7 @@ function runOralAlgorithm() {
         // Attribution du passage au meilleur jury trouvé
         if (bestJury) {
             const info = jurysInfos[bestJury];
-            const finalStart = getNextValidStartTime(info.currentTime, tempsRequisTotal, breaks);
+            const finalStart = getNextValidStartTime(info.currentTime, tempsRequisTotal, pausesDe(bestJury));
             const finalEnd = addMinutesToTime(finalStart, passage.duration);
 
             DB.oralConfig.distribution[bestJury].push({
@@ -822,10 +834,15 @@ function runOralAlgorithm() {
 
     // Vérification si des élèves n'ont pas été placés
     const totalPlaced = Object.values(DB.oralConfig.distribution).reduce((sum, list) => sum + list.length, 0);
-    if (totalPlaced < passages.length) {
-        alert(`⚠️ Attention : Seuls ${totalPlaced} passages sur ${passages.length} ont pu être placés. Vérifiez les disponibilités horaires de vos jurys.`);
+    const nbFermees = Object.values(heuresFermees).reduce((n, l) => n + l.length, 0);
+    const complement = modeClasse && nbFermees ? ` ${nbFermees} heure(s) sans second membre sont restées fermées : désignez quelqu'un dans l'onglet Jurys, la répartition se recalcule aussitôt.` : '';
+    const message = totalPlaced < passages.length
+        ? `⚠️ Attention : Seuls ${totalPlaced} passages sur ${passages.length} ont pu être placés. Vérifiez les disponibilités horaires de vos jurys.${complement}`
+        : `✅ Répartition terminée ! ${totalPlaced} passages répartis sur ${uniqueJurys.length} jury(s).${complement}`;
+    if (options.silencieux && typeof showToast === 'function') {
+        showToast(totalPlaced < passages.length ? `Répartition recalculée : ${totalPlaced} passages placés sur ${passages.length}.` : `Répartition recalculée : ${totalPlaced} passages placés.`, totalPlaced < passages.length ? 'warning' : 'success');
     } else {
-        alert(`✅ Répartition terminée ! ${totalPlaced} passages répartis sur ${uniqueJurys.length} jury(s).`);
+        alert(message);
     }
 }
 /**

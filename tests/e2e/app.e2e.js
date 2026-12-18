@@ -279,7 +279,7 @@ test('oral « un jury par classe » : PP président, second membre selon l\'empl
         DB.oralConfig.general = { date: '2027-05-20', start: '08:30', end: '12:30' };
         DB.oralConfig.pauses = [];
         DB.oralConfig.students = [];
-        ['3A', '3B'].forEach(cl => { for (let i = 0; i < 8; i++) DB.oralConfig.students.push({ id: cl + i, nom: 'N' + cl + i, prenom: 'P', classe: cl, parcours: 'Général' }); });
+        [['3A', 8], ['3B', 12]].forEach(([cl, n]) => { for (let i = 0; i < n; i++) DB.oralConfig.students.push({ id: cl + i, nom: 'N' + cl + i, prenom: 'P', classe: cl, parcours: 'Général' }); });
         // ancien jury fixe, à retrouver au retour
         DB.oralConfig.teachers = [{ id: 'T6', civ: 'M.', nom: 'BLANC', prenom: 'Alex', jury: '1', salle: 'Salle 9' }];
     });
@@ -318,9 +318,23 @@ test('oral « un jury par classe » : PP président, second membre selon l\'empl
     assert.equal(await page.evaluate(() => oralRotation().aPourvoir), 1);
     // Répartition : chaque candidat passe devant le jury de sa classe
     await page.evaluate(() => runOralAlgorithm());
+    // Le bilan signale les heures restées fermées faute de second membre
+    const bilan = page.locator('button', { hasText: /^OK$/ }).last();
+    assert.match(await page.locator('body').innerText(), /sans second membre sont restées fermées/);
+    await bilan.click();
     const d = await page.evaluate(() => Object.fromEntries(Object.entries(DB.oralConfig.distribution).map(([j, l]) => [j, [...new Set(l.flatMap(s => s.students.map(x => x.classe)))]])));
     assert.deepEqual(d, { '3A': ['3A'], '3B': ['3B'] });
     assert.equal(await page.evaluate(() => getSecondMembreOral('3A', '08:30')), 'M. BLANC Alex');
+    // La répartition suit le jury : 3B n'a personne à 11h30, aucun passage n'y commence (9 élèves sur 12 placés)
+    const avant3B = await page.evaluate(() => DB.oralConfig.distribution['3B'].map(s => s.startTime));
+    assert.equal(avant3B.length, 9);
+    assert.ok(avant3B.every(t => t < '11:30'));
+    // Désigner quelqu'un rouvre l'heure : la répartition se recalcule seule et place les 12 élèves
+    await aller(page, 'sec-oral-jurys');
+    await page.selectOption('#oral-jury-classe select[data-cle="3B|11:30"]', 'id:T6');
+    await page.waitForFunction(() => DB.oralConfig.distribution['3B'].length === 12);
+    assert.ok(await page.evaluate(() => DB.oralConfig.distribution['3B'].some(s => s.startTime >= '11:30')));
+    assert.match(await page.locator('#oral-jury-classe .jpp-classe').nth(1).innerText(), /11:30–12:30 · 3 passages/);
     // Documents
     for (const bouton of ['pdf-rotation', 'pdf-convocations']) {
         await aller(page, 'sec-oral-jurys');

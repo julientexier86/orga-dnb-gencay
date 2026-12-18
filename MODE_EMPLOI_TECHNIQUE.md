@@ -162,14 +162,15 @@ Les cours d'un autre jour que la **date de l'oral** (Configuration de l'oral) so
 
 ### Ce que fait l'application
 
-- Elle découpe la journée de chaque classe en tranches : un cours, un trou, une pause.
+- Elle découpe la journée de chaque classe en tranches : un cours, un trou, une pause. Un intercours de moins de 15 minutes (09:25–09:30, fin de récréation…) est rattaché au cours qui précède, sinon au cours qui suit.
 - Le second membre d'une tranche est le professeur qui a la classe, **sauf** dans trois cas :
   - c'est le professeur principal lui-même ;
   - c'est le professeur principal d'une autre classe, qui préside donc déjà un autre jury ;
   - le professeur siège déjà ailleurs au même moment.
 - Une tranche sans second membre est **à pourvoir**. La liste de choix propose d'abord les professeurs **libérés**, dont la classe de 3e est à l'oral, puis les professeurs **libres**, sans cours à cette heure, en heures supplémentaires. Un professeur en cours avec une autre classe n'est jamais proposé.
 - Toute tranche peut être modifiée à la main. « Revenir à l'emploi du temps » annule le choix.
-- Après la répartition, une tranche sans aucun passage n'a pas besoin de second membre.
+- **La répartition suit le jury** : aucun candidat n'est placé sur une heure sans second membre. Désigner quelqu'un (ou changer de professeur principal, ou réimporter les cours) **relance la répartition aussitôt** ; les déplacements faits à la main dans la répartition sont alors recalculés.
+- Après la répartition, une heure reste « à pourvoir » tant que des candidats de la classe attendent une place ou qu'elle coupe la journée du jury ; une heure qui n'est plus utile s'affiche « aucun passage ».
 - Le second membre d'un passage est celui de l'heure où **commence** le passage : un passage commencé à 9 h 50 se termine avec le membre de 9 h, et le suivant arrive pour 10 h.
 - Si un groupe de langue réunit deux professeurs, le premier est retenu et la tranche est signalée.
 

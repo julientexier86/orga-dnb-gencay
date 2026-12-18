@@ -199,7 +199,30 @@
             if (prec && prec.fin === t.debut && cle(prec) === cle(t)) prec.fin = t.fin;
             else fusion.push({ ...t });
         });
+        // Intercours (trou de moins de INTERCOURS minutes) : rattaché au cours qui précède,
+        // sinon au cours qui suit ; le professeur qui sort termine le passage en cours.
+        for (let i = 0; i < fusion.length; i++) {
+            const t = fusion[i];
+            if (t.cours.length || t.pause || t.fin - t.debut >= INTERCOURS) continue;
+            const prec = fusion[i - 1], suiv = fusion[i + 1];
+            if (prec && prec.cours.length && prec.fin === t.debut) { prec.fin = t.fin; fusion.splice(i--, 1); }
+            else if (suiv && suiv.cours.length && suiv.debut === t.fin) { suiv.debut = t.debut; fusion.splice(i--, 1); }
+        }
         return fusion;
+    }
+    const INTERCOURS = 15;
+
+    // Désignation à la main pour une tranche : celle posée sur son début, sinon une désignation
+    // posée dans ses 15 premières minutes (tranche élargie par un intercours ou un nouvel import).
+    function choixPour(choix, classe, t) {
+        const exacte = choix[`${classe}|${minutesEnHeure(t.debut)}`];
+        if (exacte) return exacte;
+        const cle = Object.keys(choix).find(k => {
+            const [c, h] = k.split('|');
+            const m = heureEnMinutes(h);
+            return c === classe && m != null && m > t.debut && m < Math.min(t.fin, t.debut + INTERCOURS);
+        });
+        return cle ? choix[cle] : null;
     }
 
     /**
@@ -211,7 +234,9 @@
      *   debut, fin : journée de l'oral en minutes ; pauses : [{debut, fin}]
      *   choix   : { 'classe|debut': { id, nom } } — désignations à la main (prioritaires)
      *   passages: { classe: [minutes de début] } — facultatif : une fois la répartition faite,
-     *             une heure sans aucun passage n'a pas besoin de second membre
+     *             une heure sans aucun passage n'a pas besoin de second membre…
+     *   restants: { classe: nombre de candidats non placés } — …sauf si des candidats attendent
+     *             encore une place, ou si l'heure est un trou avant le dernier passage du jury
      * @returns {{ jurys: Object<string, Object[]>, alertes: string[], aPourvoir: number }}
      */
     function calculerRotation(p) {
@@ -229,7 +254,6 @@
             jurys[classe] = tranches.map(t => {
                 const r = { debut: t.debut, fin: t.fin, pause: t.pause, cours: t.cours.map(c => ({ prof: c.prof, matiere: c.matiere })), candidats: [], membre: null, source: null, motif: '' };
                 if (t.pause) return r;
-                const cle = `${classe}|${minutesEnHeure(t.debut)}`;
                 // Candidats issus de l'emploi du temps, hors PP de la classe et hors présidents d'autres jurys
                 t.cours.forEach(c => {
                     const id = identifier(c.prof, profs);
@@ -238,7 +262,8 @@
                     if (autre && autre.classe !== classe) { r.motif = `${id.nom} préside le jury de ${autre.classe}`; return; }
                     if (!r.candidats.some(x => x.nom === id.nom)) r.candidats.push({ ...id, matiere: c.matiere });
                 });
-                if (choix[cle]) { r.membre = choix[cle]; r.source = 'choix'; }
+                const designe = choixPour(choix, classe, t);
+                if (designe) { r.membre = designe; r.source = 'choix'; }
                 else if (r.candidats.length) {
                     r.membre = { id: r.candidats[0].id, nom: r.candidats[0].nom };
                     r.source = 'edt';
@@ -266,8 +291,11 @@
         if (p.passages) {
             Object.entries(jurys).forEach(([classe, tr]) => tr.forEach(t => {
                 const debuts = p.passages[classe] || [];
+                const dernier = debuts.length ? Math.max(...debuts) : -1;
+                const attendent = ((p.restants || {})[classe] || 0) > 0;
                 t.passages = debuts.filter(m => m >= t.debut && m < t.fin).length;
-                t.sansPassage = !t.pause && t.passages === 0;
+                // Une heure sans membre reste à pourvoir si des candidats attendent ou si elle coupe la journée du jury.
+                t.sansPassage = !t.pause && t.passages === 0 && (!!t.membre || (!attendent && t.debut > dernier));
             }));
         }
         Object.entries(jurys).forEach(([classe, tr]) => tr.forEach(t => {

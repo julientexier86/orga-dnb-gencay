@@ -54,7 +54,7 @@ const jppMin = h => OralJuryPP.heureEnMinutes(h);
 const jppH = m => OralJuryPP.minutesEnHeure(m);
 
 // Calcule la rotation à partir de l'état courant (emploi du temps, PP, choix, répartition).
-function oralRotation() {
+function oralRotation(options = {}) {
     const c = jppConfig();
     if (!c) return { jurys: {}, alertes: [], aPourvoir: 0 };
     const g = DB.oralConfig.general || {};
@@ -64,13 +64,20 @@ function oralRotation() {
     const dist = DB.oralConfig.distribution || {};
     // Seule une répartition faite en mode « un jury par classe » compte (jurys nommés comme les classes).
     const classes = jppClasses();
-    const avecRepartition = Object.entries(dist).some(([j, l]) => classes.includes(j) && l && l.length);
-    const passages = {};
-    if (avecRepartition) Object.entries(dist).forEach(([jury, slots]) => { passages[jury] = (slots || []).map(s => jppMin(s.startTime)).filter(m => m != null); });
+    const avecRepartition = !options.sansRepartition && Object.entries(dist).some(([j, l]) => classes.includes(j) && l && l.length);
+    const passages = {}, restants = {};
+    if (avecRepartition) {
+        Object.entries(dist).forEach(([jury, slots]) => { passages[jury] = (slots || []).map(s => jppMin(s.startTime)).filter(m => m != null); });
+        classes.forEach(cl => {
+            const places = (dist[cl] || []).reduce((n, s) => n + ((s.students || []).length || 1), 0);
+            restants[cl] = Math.max(0, jppEffectif(cl) - places);
+        });
+    }
     return OralJuryPP.calculerRotation({
         classes: classes.map(classe => ({ classe, pp: jppProf(c.pp[classe]) })),
         cours: c.cours, profs: DB.teachers || [], debut, fin, pauses, choix: c.choix,
-        passages: avecRepartition ? passages : undefined
+        passages: avecRepartition ? passages : undefined,
+        restants: avecRepartition ? restants : undefined
     });
 }
 window.oralRotation = oralRotation;
@@ -131,6 +138,13 @@ function jppChangerMode(mode) {
     jppEnregistrer();
 }
 
+// Relance la répartition sans fenêtre si elle a déjà été faite en mode « un jury par classe ».
+function jppRecalculerRepartition() {
+    const classes = jppClasses();
+    const dejaFaite = Object.entries(DB.oralConfig.distribution || {}).some(([j, l]) => classes.includes(j) && l && l.length);
+    if (dejaFaite && typeof runOralAlgorithm === 'function') runOralAlgorithm({ silencieux: true });
+}
+
 function jppEnregistrer() {
     if (typeof autoSave === 'function') autoSave();
     if (typeof renderOralTeachersTable === 'function') renderOralTeachersTable();
@@ -166,6 +180,7 @@ function jppImporter(fichier) {
             }
             c.cours = cours;
             c.import = { fichier: fichier.name, le: new Date().toISOString(), ...rapport };
+            jppRecalculerRepartition();
             jppEnregistrer();
             showToast(`${rapport.retenus} cours importés pour le jour de l'oral.`, 'success');
         } catch (err) {
@@ -279,6 +294,7 @@ document.addEventListener('change', ev => {
     if (el.dataset.jpp === 'pp') {
         if (el.value) c.pp[el.dataset.classe] = el.value; else delete c.pp[el.dataset.classe];
         jppSynchroniserJurys();
+        if (el.value) jppRecalculerRepartition();
         return jppEnregistrer();
     }
     if (el.dataset.jpp === 'salle') {
@@ -293,6 +309,8 @@ document.addEventListener('change', ev => {
             const p = jppProf(v.slice(3));
             c.choix[el.dataset.cle] = { id: p ? p.id : v.slice(3), nom: p ? OralJuryPP.libelleProf(p) : v.slice(3) };
         } else c.choix[el.dataset.cle] = { id: null, nom: v.slice(4) };
+        // La répartition suit le jury : une heure qui gagne (ou perd) son second membre s'ouvre (ou se ferme).
+        jppRecalculerRepartition();
         return jppEnregistrer();
     }
 });
