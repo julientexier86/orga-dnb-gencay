@@ -91,6 +91,13 @@ Le détail mois par mois est dans le **[calendrier d'utilisation](CALENDRIER_UTI
 ### Données
 - **Élèves, salles, professeurs** : import depuis Pronote, EDT ou un tableur, avec reconnaissance automatique des colonnes.
 - **Aménagements** : tiers-temps, ordinateur, lecteur, scripteur, AESH, salles dédiées et salles individuelles.
+  - **Import INCLUSCOL** : le bouton « Importer INCLUSCOL » lit l'extraction Excel d'INCLUSCOL, avec les codes `MH…` séparés par des virgules.
+    - Chaque candidat est retrouvé par nom et prénom, avec la date de naissance pour départager les homonymes.
+    - Un aperçu montre les élèves retrouvés, ceux qui manquent et les codes inconnus. Il signale aussi quand le fichier contient les demandes plutôt que les décisions.
+    - Les aménagements sont ajoutés à ceux déjà saisis, sans en retirer.
+    - Les codes qui ont déjà un équivalent reprennent son comportement : MH102 → `TTEMPS`, MH513 → `SCRIPT`, MH533 → `AESH`, MH421 → `ORDI`, MH611 → `DICT`… Les autres sont créés sous leur code MH, avec leur libellé officiel (nomenclature DNB, session 2027).
+    - Téléphones, mails et type de plan (PAP, PPS, PAI) ne sont ni lus ni conservés.
+  - **Par type d'aménagement** : un clic sur un code (« Codes & Couleurs ») filtre les élèves. Le compteur indique combien d'élèves ont chaque aménagement. « Trier par type d'aménagement » regroupe la liste par aménagement, et la liste imprimable propose la même vue en PDF.
 
 ### Répartition et surveillances
 - **Répartition** : assistant automatique (alphabétique, par classe, salles tiers-temps), glisser-déposer, verrouillage, contrôle des capacités.

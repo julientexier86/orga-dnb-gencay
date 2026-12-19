@@ -663,7 +663,7 @@
                             style="flex:1 !important; display:flex !important; flex-direction:column !important; padding:10px !important; min-height:0 !important;">
                             <h4
                                 style="margin:0 0 10px 0 !important; font-size:0.9rem !important; text-align:left !important;">
-                                <i class="fas fa-tags"></i> Codes & Couleurs
+                                <i class="fas fa-tags"></i> Codes & Couleurs <small style="font-weight:normal;color:#656d70">(cliquer pour filtrer)</small>
                             </h4>
 
                             <div style="display:flex !important; gap:5px !important; margin-bottom:5px !important;">
@@ -686,12 +686,20 @@
                     <div class="amen-main"
                         style="flex-grow:1 !important; display:flex !important; flex-direction:column !important; background:white !important; min-width:0 !important; overflow:hidden !important;">
 
-                        <div
-                            style="padding:10px !important; background:#fff !important; border-bottom:1px solid #d5d9f3 !important;">
-                            <input type="text" id="amenSearchInput" placeholder="🔍 Nom ou Prénom..."
-                                onkeyup="renderAmenagements()"
-                                style="width:100% !important; padding:8px !important; border:1px solid #c3c8ec !important; border-radius:4px !important;">
+                        <div class="amen-barre">
+                            <input type="search" id="amenSearchInput" placeholder="🔍 Nom ou Prénom..."
+                                oninput="renderAmenagements()" aria-label="Rechercher un élève">
+                            <label class="amen-tri">Trier
+                                <select id="amenTri" onchange="renderAmenagements()">
+                                    <option value="nom">par nom</option>
+                                    <option value="type">par type d'aménagement</option>
+                                </select>
+                            </label>
+                            <button type="button" class="btn btn-primary" onclick="incluscolOuvrirFichier()"
+                                title="Fichier Excel exporté d'INCLUSCOL (codes MH…)">⬆ Importer INCLUSCOL</button>
+                            <button type="button" class="btn btn-dark" onclick="openAmenagOptions()">🖨️ Imprimer la liste</button>
                         </div>
+                        <div id="amenFiltreInfo" class="amen-filtre-info" role="status" hidden></div>
 
                         <div style="flex-grow:1 !important; overflow-y:auto !important;">
                             <table class="table table-sm table-striped"
@@ -2625,6 +2633,7 @@ En cas de difficulté, prévenir immédiatement le secrétariat d'examen.</texta
     <script src="js/datavis.js"></script>
     <script src="js/datavis_reports.js"></script>
     <script src="js/teachers_amenagements.js"></script>
+    <script src="js/incluscol.js"></script>
     <script src="js/planning_distribution.js"></script>
     <script src="js/import_extended.js"></script>
     <script src="js/grades_extended.js"></script>

@@ -387,3 +387,51 @@ test('oral : le dernier passage avant une pause s\'harmonise pendant la pause', 
     assert.deepEqual(erreurs, []);
     await ctx.close();
 });
+
+test('aménagements : import INCLUSCOL, filtre et tri par type, PDF groupé', async () => {
+    const { ctx, page, erreurs } = await ouvrir();
+    await page.evaluate(() => {
+        DB.students.push({ id: 'I1', nom: 'FICTIF', prenom: 'Alba', classe: '3A', labels: [] });
+        DB.students.push({ id: 'I2', nom: 'EXEMPLE', prenom: 'Bérénice', classe: '3B', labels: ['ORDI'] });
+        DB.students.push({ id: 'I3', nom: 'TEMOIN', prenom: 'Côme', classe: '3A', labels: [] });
+        // Classeur au format de l'extraction INCLUSCOL (données fictives)
+        const ws = XLSX.utils.aoa_to_sheet([
+            ['nom', 'prenom', 'date de naissance', 'Téléphone représentant légal ou candidat', 'Adresse mail représentant légal ou candidat', 'classe', 'examen', 'type de procédure', 'Plans', 'Amenagement Candidat', 'Amenagement Equipe Pédagogique'],
+            ['FICTIF', 'Alba', '01/01/2012', '0600000000', 'x@example.org', '', 'DNB', 'simplifiée', 'PAP', '', 'MH102, MH665, MH611'],
+            ['Exemple', 'Berenice', '02/02/2012', '0600000001', 'y@example.org', '', 'DNB', 'simplifiée', 'PPS', 'MH402', 'MH513, MH533'],
+            ['INCONNU', 'Personne', '03/03/2012', '', '', '', 'DNB', 'simplifiée', 'PAP', '', 'MH102'],
+        ]);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, 'Sheet1');
+        const lu = incluscolLire(wb);
+        incluscolApercu(lu, incluscolRapprocher(lu.lignes, DB.students));
+    });
+    assert.match(await page.textContent('.incluscol-boite h3'), /2 élève\(s\) retrouvé\(s\) sur 3/);
+    assert.match(await page.textContent('.incluscol-boite'), /INCONNU Personne/);
+    assert.match(await page.textContent('.incluscol-boite'), /demandes/);
+    await page.click('.incluscol-boite [data-act="ok"]');
+    const res = await page.evaluate(() => ({
+        a: DB.students.find(s => s.id === 'I1'), b: DB.students.find(s => s.id === 'I2'),
+        nouveaux: DB.config.labels.filter(l => /^MH/.test(l.code)).map(l => l.code).sort(),
+    }));
+    assert.deepEqual(res.a.labels.sort(), ['DICT', 'MH665', 'TTEMPS']);
+    assert.equal(res.a.tt, true);
+    assert.deepEqual(res.b.labels.sort(), ['AESH', 'MH402', 'ORDI', 'SCRIPT']);
+    assert.deepEqual(res.nouveaux, ['MH402', 'MH665']);
+    assert.equal(JSON.stringify(res).includes('example.org'), false, 'mails non conservés');
+
+    // Filtre par type et tri par type dans l'onglet Aménagements
+    await page.evaluate(() => nav('data-amenagements', document.querySelector("[onclick*=\"'data-amenagements'\"]")));
+    await page.evaluate(() => basculerFiltreAmen('TTEMPS'));
+    assert.equal(await page.$$eval('#amenBody tr', t => t.length), 1);
+    await page.evaluate(() => viderFiltreAmen());
+    await page.selectOption('#amenTri', 'type');
+    const groupes = await page.$$eval('#amenBody tr.amen-groupe th', t => t.map(x => x.textContent.split('—')[0].trim()));
+    assert.ok(groupes.includes('TTEMPS') && groupes.includes('SCRIPT') && groupes.includes('MH665'), groupes.join(','));
+    assert.ok(groupes.some(g => /^Sans aménagement/.test(g)));
+
+    const [dl] = await Promise.all([page.waitForEvent('download'), page.evaluate(() => exportAmenagPDF('type'))]);
+    assert.equal(dl.suggestedFilename(), 'Liste_Amenagements_type.pdf');
+    assert.deepEqual(erreurs, []);
+    await ctx.close();
+});

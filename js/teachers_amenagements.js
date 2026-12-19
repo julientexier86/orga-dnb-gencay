@@ -104,25 +104,55 @@ function deleteLabel(code) {
     });
 }
 
+// Filtre de la vue Aménagements : codes sélectionnés (un élève s'affiche s'il a l'un d'eux)
+const amenFiltre = new Set();
+let amenTri = 'nom'; // 'nom' ou 'type'
+
+function labelsAvecSecours() {
+    if (!DB.config) DB.config = {};
+    if (!DB.config.labels || DB.config.labels.length === 0) {
+        DB.config.labels = DEFAULT_LABELS.map(def => ({ id: generateUniqueId(), ...def }));
+        saveDB();
+    }
+    return DB.config.labels;
+}
+
+function nbElevesAvec(code) {
+    return (DB.students || []).filter(s => (s.labels || []).includes(code)).length;
+}
+
+function basculerFiltreAmen(code) {
+    if (amenFiltre.has(code)) amenFiltre.delete(code); else amenFiltre.add(code);
+    renderLabels();
+    renderAmenagements();
+}
+
+function viderFiltreAmen() {
+    amenFiltre.clear();
+    renderLabels();
+    renderAmenagements();
+}
+
 function renderLabels() {
     const list = document.getElementById('labelsList');
+    const labels = labelsAvecSecours();
     if (!list) return;
 
-    if (!DB.config) DB.config = {};
-    if (!DB.config.labels) DB.config.labels = [];
-
     let html = '';
-    DB.config.labels.forEach(l => {
+    labels.forEach(l => {
+        const n = nbElevesAvec(l.code);
+        const actif = amenFiltre.has(l.code);
         html += `
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px; background:#f7f8ff; padding:5px; border-radius:4px; border-left: 5px solid ${escapeHTML(l.color)}">
-            <div style="flex:1">
+        <div class="amen-code${actif ? ' is-filtre' : ''}" style="border-left: 5px solid ${escapeHTML(l.color)}">
+            <button type="button" class="amen-code-filtre" onclick="basculerFiltreAmen(${jsArg(l.code)})" aria-pressed="${actif}" title="${actif ? 'Retirer ce filtre' : 'Afficher seulement les élèves qui ont cet aménagement'}">
                 <strong>${escapeHTML(l.code)}</strong>
-                <span style="font-size:0.8em; color:#656d70; margin-left:10px;">${escapeHTML(l.name || '')}</span>
+                <span class="amen-code-nom">${escapeHTML(l.name || '')}</span>
                 ${labelExigeSalleIndividuelle(l.code) ? '<span class="badge-solo" title="Exige une salle individuelle">salle individuelle</span>' : ''}
-            </div>
-            <div>
-                <button class="btn btn-sm btn-warning" onclick="editLabel(${jsArg(l.code)})" style="font-size:0.7rem; padding:2px 6px;">✏️</button>
-                <button class="btn btn-sm btn-danger" onclick="deleteLabel(${jsArg(l.code)})" style="font-size:0.7rem; padding:2px 6px;">🗑️</button>
+                <span class="amen-code-nb" title="Nombre d'élèves">${n}</span>
+            </button>
+            <div class="amen-code-actions">
+                <button class="btn btn-sm btn-warning" onclick="editLabel(${jsArg(l.code)})" aria-label="Modifier ${escapeHTML(l.code)}">✏️</button>
+                <button class="btn btn-sm btn-danger" onclick="deleteLabel(${jsArg(l.code)})" aria-label="Supprimer ${escapeHTML(l.code)}">🗑️</button>
             </div>
         </div>`;
     });
@@ -130,7 +160,7 @@ function renderLabels() {
 }
 
 function toggleStudentLabel(studentId, code, btnElement) {
-    const s = DB.students.find(st => st.id === studentId);
+    const s = DB.students.find(st => normalizeStudentId(st.id) === normalizeStudentId(studentId));
     if (!s) return;
     if (!s.labels) s.labels = [];
 
@@ -162,8 +192,9 @@ function toggleStudentLabel(studentId, code, btnElement) {
         setTimeout(() => btnElement.style.transform = "scale(1)", 100);
     }
 
-    // NOTE : On NE lance PAS renderAmenagements() ni renderStudents() ici.
-    // C'est ce qui causait la latence.
+    // On NE relance PAS renderAmenagements() ici (latence) : seuls les compteurs sont mis à jour.
+    saveDB();
+    renderLabels();
 }
 
 // --- FONCTION DE GÉNÉRATION DES FILTRES MEF (ALIGNEMENT GAUCHE FORCÉ) ---
@@ -198,69 +229,80 @@ function updateMefCheckboxes() {
     container.innerHTML = html;
 }
 
-// --- 2. AFFICHAGE PRINCIPAL (Le coeur du filtre) ---
+// --- 2. AFFICHAGE PRINCIPAL ---
+function badgesAmenagement(s) {
+    return (DB.config.labels || []).map(l => {
+        const actif = (s.labels || []).includes(l.code);
+        const style = actif
+            ? `background:${escapeHTML(l.color)}; color:white; border:1px solid ${escapeHTML(l.color)};`
+            : `background:white; color:#8a8fb0; border:1px solid #d5d9f3;`;
+        return `<button type="button" class="amen-badge" aria-pressed="${actif}" title="${escapeHTML(l.name || l.code)}"
+                   onclick="toggleStudentLabel(${jsArg(normalizeStudentId(s.id))}, ${jsArg(l.code)}, this)" style="${style}">${escapeHTML(l.code)}</button>`;
+    }).join('');
+}
+
+function ligneAmenagement(s) {
+    return `<tr>
+        <td style="font-weight:600;">${escapeHTML(s.nom)} <span style="font-weight:normal; font-size:0.9em">${escapeHTML(s.prenom)}</span></td>
+        <td style="text-align:center; font-size:0.85rem;">${escapeHTML(s.classe || '')}</td>
+        <td style="text-align:center; font-size:0.8rem; color:#161541;">${escapeHTML(s.mef || '-')}</td>
+        <td>${badgesAmenagement(s)}</td>
+    </tr>`;
+}
+
 window.renderAmenagements = function () {
-    // A. Initialisation (Si les cases n'existent pas encore)
     const mefContainer = document.getElementById('mefCheckContainer');
-    if (mefContainer && (!mefContainer.innerHTML.includes('input') && DB.students.length > 0)) {
-        updateMefCheckboxes();
-    }
+    if (mefContainer && (!mefContainer.innerHTML.includes('input') && DB.students.length > 0)) updateMefCheckboxes();
 
-    // B. Récupération des filtres
-    const searchVal = document.getElementById('amenSearchInput') ? document.getElementById('amenSearchInput').value.toLowerCase() : "";
-
-    // Filtre MEF : On liste ce qui est coché
-    const checkboxes = document.querySelectorAll('.mef-checkbox');
-    const checkedMefs = Array.from(checkboxes).filter(cb => cb.checked).map(cb => cb.value);
-    // Si aucune case n'existe (pas de MEF), on considère qu'on affiche tout
-    const ignoreMefFilter = (checkboxes.length === 0);
-
-    // D. Rendu Tableau Élèves (Droite)
     const tbody = document.getElementById('amenBody');
     if (!tbody) return;
+    labelsAvecSecours();
 
-    tbody.innerHTML = "";
+    const searchVal = document.getElementById('amenSearchInput') ? document.getElementById('amenSearchInput').value.toLowerCase() : "";
+    const checkboxes = document.querySelectorAll('.mef-checkbox');
+    const checkedMefs = Array.from(checkboxes).filter(cb => cb.checked).map(cb => cb.value);
+    const ignoreMefFilter = (checkboxes.length === 0);
+    const triSel = document.getElementById('amenTri');
+    if (triSel) amenTri = triSel.value;
 
-    // On filtre
     const filtered = DB.students.filter(s => {
-        // 1. Recherche Texte
-        if (searchVal && !s.nom.toLowerCase().includes(searchVal) && !s.prenom.toLowerCase().includes(searchVal)) return false;
-
-        // 2. Filtre MEF
+        if (searchVal && !String(s.nom || '').toLowerCase().includes(searchVal) && !String(s.prenom || '').toLowerCase().includes(searchVal)) return false;
         if (!ignoreMefFilter) {
-            // Si l'élève a un MEF, est-il coché ?
-            // (Note: s.mef || "" gère le cas où le champ est vide)
             if (s.mef && !checkedMefs.includes(s.mef)) return false;
-            // Si l'élève n'a PAS de MEF, on décide de l'afficher seulement si "Tout" est coché ou selon votre préférence. 
-            // Ici : Si je décoche tout, je cache tout.
             if (!s.mef && checkedMefs.length === 0) return false;
         }
+        if (amenFiltre.size && !(s.labels || []).some(c => amenFiltre.has(c))) return false;
         return true;
-    });
+    }).sort((a, b) => String(a.nom || '').localeCompare(String(b.nom || ''), 'fr') || String(a.prenom || '').localeCompare(String(b.prenom || ''), 'fr'));
 
-    // On trie et on affiche
-    filtered.sort((a, b) => a.nom.localeCompare(b.nom)).forEach(s => {
-        // Badges
-        let badges = "";
-        (DB.config.labels || []).forEach(l => {
-            const isActive = (s.labels || []).includes(l.code);
-            const style = isActive
-                ? `background:${escapeHTML(l.color)}; color:white; border:1px solid ${escapeHTML(l.color)};`
-                : `background:white; color:#c3c8ec; border:1px solid #d5d9f3;`;
+    // Bandeau de filtre actif
+    const bandeau = document.getElementById('amenFiltreInfo');
+    if (bandeau) {
+        bandeau.hidden = amenFiltre.size === 0;
+        bandeau.innerHTML = amenFiltre.size
+            ? `Filtre : ${[...amenFiltre].map(c => `<b>${escapeHTML(c)}</b>`).join(' ou ')} — ${filtered.length} élève(s) <button type="button" class="btn btn-sm btn-secondary" onclick="viderFiltreAmen()">Tout afficher</button>`
+            : '';
+    }
 
-            badges += `<span onclick="toggleStudentLabel(${jsArg(normalizeStudentId(s.id))}, ${jsArg(l.code)}, this)"
-	                       style="cursor:pointer; padding:2px 6px; border-radius:10px; font-size:0.7rem; margin-right:4px; user-select:none; ${style}">
-	                       ${escapeHTML(l.code)}</span>`;
+    let html = '';
+    if (amenTri === 'type') {
+        // Un groupe par aménagement (dans l'ordre des codes) ; un élève apparaît dans chacun de ses groupes
+        const codes = (DB.config.labels || []).filter(l => !amenFiltre.size || amenFiltre.has(l.code));
+        codes.forEach(l => {
+            const groupe = filtered.filter(s => (s.labels || []).includes(l.code));
+            if (!groupe.length) return;
+            html += `<tr class="amen-groupe"><th colspan="4" scope="colgroup" style="border-left:6px solid ${escapeHTML(l.color)}">${escapeHTML(l.code)} — ${escapeHTML(l.name || '')} <span>${groupe.length} élève(s)${labelExigeSalleIndividuelle(l.code) ? ' · salle individuelle' : ''}</span></th></tr>`;
+            html += groupe.map(ligneAmenagement).join('');
         });
-
-        tbody.innerHTML += `
-        <tr>
-            <td style="font-weight:600;">${escapeHTML(s.nom)} <span style="font-weight:normal; font-size:0.9em">${escapeHTML(s.prenom)}</span></td>
-            <td style="text-align:center; font-size:0.85rem;">${escapeHTML(s.classe)}</td>
-            <td style="text-align:center; font-size:0.8rem; color:#161541;">${escapeHTML(s.mef || '-')}</td>
-            <td>${badges}</td>
-        </tr>`;
-    });
+        const sans = filtered.filter(s => !(s.labels || []).length);
+        if (!amenFiltre.size && sans.length) {
+            html += `<tr class="amen-groupe"><th colspan="4" scope="colgroup">Sans aménagement <span>${sans.length} élève(s)</span></th></tr>`;
+            html += sans.map(ligneAmenagement).join('');
+        }
+    } else {
+        html = filtered.map(ligneAmenagement).join('');
+    }
+    tbody.innerHTML = html || `<tr><td colspan="4" style="padding:14px; color:#656d70; font-style:italic;">Aucun élève ne correspond.</td></tr>`;
 };
 // =========================================================
 // === MODULE EXPORT AMÉNAGEMENTS (AJOUT MANQUANT) ===
@@ -337,7 +379,16 @@ function openAmenagOptions() {
         }
     );
 
+    const btnType = createCard(
+        "🏷️",
+        "Par aménagement",
+        "Un groupe par type d'aménagement (Avec salle)",
+        "#5b3df5",
+        () => exportAmenagPDF('type')
+    );
+
     btnContainer.appendChild(btnAlpha);
+    btnContainer.appendChild(btnType);
     btnContainer.appendChild(btnRoom);
     modal.appendChild(btnContainer);
 
@@ -360,7 +411,7 @@ window.exportAmenagPDF = function (sortMode) {
     // En-tête commun (bloc-marque, établissement, session)
     const yTitre = drawExamPdfHeader(doc, {
         title: `Liste des aménagements ${typeof getExamDisplayName === 'function' ? getExamDisplayName() : 'DNB Blanc'}`,
-        subtitle: sortMode === 'room' ? "Trié par salle" : "", y: 8, compact: true
+        subtitle: sortMode === 'room' ? "Trié par salle" : (sortMode === 'type' ? "Groupé par type d'aménagement" : ""), y: 8, compact: true
     });
 
     let studentRoomMap = {};
@@ -374,7 +425,16 @@ window.exportAmenagPDF = function (sortMode) {
     const getRow = (s, room) => [room, s.classe, s.mef || "", s.nom, s.prenom, (s.labels || []).join(', ')];
 
     // LOGIQUE DE TRI
-    if (sortMode === 'room') {
+    if (sortMode === 'type') {
+        (DB.config.labels || []).forEach(l => {
+            const groupe = DB.students.filter(s => (s.labels || []).includes(l.code))
+                .sort((a, b) => String(a.nom).localeCompare(String(b.nom), 'fr'));
+            if (!groupe.length) return;
+            body.push([{ content: `${l.code} — ${l.name || ''} (${groupe.length} élève${groupe.length > 1 ? 's' : ''})`, colSpan: 6,
+                styles: { fillColor: [229, 233, 255], textColor: [22, 21, 65], fontStyle: 'bold' } }]);
+            groupe.forEach(s => body.push(getRow(s, studentRoomMap[s.id] || "-")));
+        });
+    } else if (sortMode === 'room') {
         const sortedRooms = Object.keys(DB.distribution).sort();
         sortedRooms.forEach(room => {
             const roomStudents = DB.distribution[room].filter(s => s.labels && s.labels.length > 0);
