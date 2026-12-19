@@ -293,9 +293,9 @@ function renderDashboard() {
 
     kpis.innerHTML = cards.map(([label, value, hint]) => `
         <div class="card" style="margin:0; padding:16px; border-left:5px solid ${value === status.issues.length && status.readyErrors > 0 ? '#9a4a2e' : '#161541'};">
-            <div style="font-size:0.78rem; color:#656d70; text-transform:uppercase; font-weight:bold;">${escapeHTML(label)}</div>
+            <div style="font-size:0.78rem; color:#555c5f; text-transform:uppercase; font-weight:bold;">${escapeHTML(label)}</div>
             <div style="font-size:2rem; font-weight:bold; color:#161541; line-height:1.2;">${escapeHTML(value)}</div>
-            <div style="font-size:0.82rem; color:#656d70;">${escapeHTML(hint)}</div>
+            <div style="font-size:0.82rem; color:#555c5f;">${escapeHTML(hint)}</div>
         </div>
     `).join('');
 
@@ -304,17 +304,17 @@ function renderDashboard() {
         workflow.innerHTML = `
             <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(230px, 1fr)); gap:12px;">
                 ${steps.map((step, idx) => {
-                    const color = step.done ? '#2f6f5e' : step.warning ? '#7d6224' : '#9aa0a2';
+                    const color = step.done ? '#2f6f5e' : step.warning ? '#7d6224' : '#5c6366';
                     const bg = step.done ? '#eef3f0' : step.warning ? '#fbf6ef' : '#f7f8ff';
                     const icon = step.done ? 'fa-check-circle' : step.warning ? 'fa-triangle-exclamation' : 'fa-circle';
                     return `
                         <div style="border:1px solid ${color}; background:${bg}; border-radius:8px; padding:12px; display:flex; flex-direction:column; gap:8px; min-height:132px;">
                             <div style="display:flex; gap:9px; align-items:center;">
                                 <i class="fas ${icon}" style="color:${color};"></i>
-                                <div style="font-size:0.78rem; color:#656d70; font-weight:bold;">Étape ${idx + 1}</div>
+                                <div style="font-size:0.78rem; color:#555c5f; font-weight:bold;">Étape ${idx + 1}</div>
                             </div>
                             <div style="font-weight:bold; color:#161541;">${escapeHTML(step.label)}</div>
-                            <div style="font-size:0.86rem; color:#656d70; flex:1;">${escapeHTML(step.detail)}</div>
+                            <div style="font-size:0.86rem; color:#555c5f; flex:1;">${escapeHTML(step.detail)}</div>
                             <button class="btn btn-secondary" style="align-self:flex-start; padding:6px 10px; font-size:0.8rem;" onclick="${step.target === 'dashboard' ? 'openExamFinalPack()' : `goDashboardTarget('${step.target}')`}">${step.target === 'dashboard' ? 'Pack final' : 'Ouvrir'}</button>
                         </div>
                     `;
@@ -327,7 +327,7 @@ function renderDashboard() {
         <div style="border:1px solid ${readinessColor}; background:${status.readyErrors > 0 ? '#fbf3ef' : status.readyWarnings > 0 ? '#fbf6ef' : '#eef3f0'}; border-radius:8px; padding:14px 16px; display:flex; justify-content:space-between; gap:15px; align-items:center; flex-wrap:wrap;">
             <div>
                 <div style="font-weight:bold; color:${readinessColor}; font-size:1.05rem;">${escapeHTML(readinessText)}</div>
-                <div style="color:#656d70; font-size:0.9rem;">${status.issues.length === 0 ? 'Aucune anomalie détectée sur les contrôles principaux.' : 'Traitez les points ci-dessous avant de générer le pack final.'}</div>
+                <div style="color:#555c5f; font-size:0.9rem;">${status.issues.length === 0 ? 'Aucune anomalie détectée sur les contrôles principaux.' : 'Traitez les points ci-dessous avant de générer le pack final.'}</div>
             </div>
             <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end;">
                 <button class="btn btn-primary" onclick="openExamFinalPack()"><i class="fas fa-box-open"></i> Pack final</button>
@@ -348,7 +348,7 @@ function renderDashboard() {
                     <i class="fas ${icon}" style="color:${color}; margin-top:3px;"></i>
                     <div>
                         <div style="font-weight:bold; color:#161541;">${escapeHTML(issue.title)}</div>
-                        <div style="font-size:0.88rem; color:#656d70;">${escapeHTML(issue.detail)}</div>
+                        <div style="font-size:0.88rem; color:#555c5f;">${escapeHTML(issue.detail)}</div>
                     </div>
                     <button class="btn btn-secondary" style="font-size:0.78rem; padding:6px 10px; white-space:nowrap;" onclick="goDashboardTarget('${escapeHTML(issue.target)}')">${escapeHTML(issue.action)}</button>
                 </div>
@@ -365,7 +365,7 @@ function dashboardSearch(query) {
     if (!container) return;
     const q = (query || '').toLowerCase().trim();
     if (!q) {
-        container.innerHTML = '<div style="color:#9aa0a2; padding:10px;">Saisissez au moins quelques lettres pour chercher.</div>';
+        container.innerHTML = '<div style="color:#5c6366; padding:10px;">Saisissez au moins quelques lettres pour chercher.</div>';
         return;
     }
 
@@ -411,7 +411,7 @@ function dashboardSearch(query) {
     });
 
     if (results.length === 0) {
-        container.innerHTML = '<div style="color:#9aa0a2; padding:10px;">Aucun résultat.</div>';
+        container.innerHTML = '<div style="color:#5c6366; padding:10px;">Aucun résultat.</div>';
         return;
     }
 
@@ -420,7 +420,7 @@ function dashboardSearch(query) {
             <span style="font-size:0.75rem; color:#161541; font-weight:bold; text-transform:uppercase;">${escapeHTML(result.type)}</span>
             <div>
                 <div style="font-weight:bold; color:#161541;">${escapeHTML(result.title)}</div>
-                <div style="font-size:0.86rem; color:#656d70;">${escapeHTML(result.detail)}</div>
+                <div style="font-size:0.86rem; color:#555c5f;">${escapeHTML(result.detail)}</div>
             </div>
             <button class="btn btn-secondary" style="padding:6px 10px; font-size:0.8rem;" onclick="openDashboardEntityCard('${escapeHTML(result.entityType)}', '${escapeHTML(result.id)}')">Fiche</button>
         </div>
@@ -527,7 +527,7 @@ function getTeacherDashboardDuties(teacher) {
 }
 
 function renderMiniTable(head, rows) {
-    if (!rows || rows.length === 0) return '<div style="color:#656d70; padding:10px 0;">Aucune donnée.</div>';
+    if (!rows || rows.length === 0) return '<div style="color:#555c5f; padding:10px 0;">Aucune donnée.</div>';
     return `
         <div style="overflow:auto; border:1px solid #e3dfd3; border-radius:8px;">
             <table style="width:100%; border-collapse:collapse; font-size:0.9rem;">
@@ -599,7 +599,7 @@ function openDashboardEntityCard(type, id) {
             <div style="display:flex; justify-content:space-between; gap:15px; align-items:start; border-bottom:1px solid #eceefe; padding-bottom:12px; margin-bottom:14px;">
                 <div>
                     <h3 style="margin:0; color:#161541;">${escapeHTML(title)}</h3>
-                    <div style="color:#656d70; margin-top:4px;">Fiche ${escapeHTML(type === 'student' ? 'élève' : type === 'teacher' ? 'professeur' : 'salle')}</div>
+                    <div style="color:#555c5f; margin-top:4px;">Fiche ${escapeHTML(type === 'student' ? 'élève' : type === 'teacher' ? 'professeur' : 'salle')}</div>
                 </div>
                 <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end;">
                     <button class="btn btn-dark" onclick="exportDashboardEntityPDF('${escapeHTML(type)}', '${escapeHTML(id)}')">PDF</button>
@@ -878,7 +878,7 @@ function renderExamAttendance() {
     const attendance = getFilteredExamAttendance();
     renderAttendanceSummaryLine();
     if (attendance.length === 0) {
-        container.innerHTML = '<div style="color:#656d70; padding:10px 0;">Aucune absence ou retard enregistré.</div>';
+        container.innerHTML = '<div style="color:#555c5f; padding:10px 0;">Aucune absence ou retard enregistré.</div>';
         return;
     }
     container.innerHTML = attendance.map(entry => {
@@ -887,9 +887,9 @@ function renderExamAttendance() {
         return `
             <div style="display:grid; grid-template-columns:1.2fr 1fr 100px 1fr auto; gap:10px; align-items:start; padding:10px 0; border-bottom:1px solid #eceefe;">
                 <div style="font-weight:bold; color:#161541;">${escapeHTML(display.examLabel)}</div>
-                <div>${escapeHTML(display.studentLabel)}<br><span style="font-size:0.82rem; color:#656d70;">${escapeHTML(display.classLabel)} - ${escapeHTML(display.roomName)}</span></div>
+                <div>${escapeHTML(display.studentLabel)}<br><span style="font-size:0.82rem; color:#555c5f;">${escapeHTML(display.classLabel)} - ${escapeHTML(display.roomName)}</span></div>
                 <div><span style="font-size:0.78rem; color:white; background:${color}; padding:3px 7px; border-radius:999px; font-weight:bold;">${escapeHTML(entry.status)}</span></div>
-                <div style="font-size:0.88rem; color:#656d70;">${escapeHTML(entry.note || '')}</div>
+                <div style="font-size:0.88rem; color:#555c5f;">${escapeHTML(entry.note || '')}</div>
                 <button class="btn btn-danger" style="padding:5px 8px; font-size:0.75rem;" onclick="deleteExamAttendanceEntry('${entry.id}')">Supprimer</button>
             </div>
         `;
@@ -993,7 +993,7 @@ function renderExamDayLog() {
     if (!container) return;
     const log = ensureExamDayLog();
     if (log.length === 0) {
-        container.innerHTML = '<div style="color:#656d70; padding:10px 0;">Aucun événement enregistré.</div>';
+        container.innerHTML = '<div style="color:#555c5f; padding:10px 0;">Aucun événement enregistré.</div>';
         renderExamDayChecklist();
         renderExamAttendance();
         return;
@@ -1003,11 +1003,11 @@ function renderExamDayLog() {
         const time = date.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
         return `
             <div style="display:grid; grid-template-columns:82px 135px 1fr auto; gap:10px; align-items:start; padding:10px 0; border-bottom:1px solid #eceefe;">
-                <div style="font-weight:bold; color:#656d70;">${escapeHTML(time)}</div>
+                <div style="font-weight:bold; color:#555c5f;">${escapeHTML(time)}</div>
                 <div><span style="font-size:0.78rem; color:#161541; font-weight:bold; text-transform:uppercase;">${escapeHTML(entry.type)}</span></div>
                 <div>
                     <div style="font-weight:bold; color:#161541;">${escapeHTML(entry.subject || '-')}</div>
-                    <div style="font-size:0.88rem; color:#656d70;">${escapeHTML(entry.note || '')}</div>
+                    <div style="font-size:0.88rem; color:#555c5f;">${escapeHTML(entry.note || '')}</div>
                 </div>
                 <button class="btn btn-danger" style="padding:5px 8px; font-size:0.75rem;" onclick="deleteExamDayLogEntry('${entry.id}')">Supprimer</button>
             </div>
@@ -1315,10 +1315,10 @@ function openExamFinalPack() {
         const action = isNav ? `onclick="runFinalPackExport('${fnName}')"` : `onclick="runFinalPackExport('${fnName}')"`;
         return `
             <div style="display:grid; grid-template-columns:34px 1fr auto; gap:12px; align-items:center; padding:10px 0; border-bottom:1px solid #eceefe;">
-                <i class="fas ${icon}" style="color:${enabled ? '#161541' : ready ? '#9aa0a2' : '#7d6224'};"></i>
+                <i class="fas ${icon}" style="color:${enabled ? '#161541' : ready ? '#5c6366' : '#7d6224'};"></i>
                 <div>
                     <div style="font-weight:bold; color:#161541;">${escapeHTML(label)}</div>
-                    <div style="font-size:0.84rem; color:#656d70;">${escapeHTML(detail)}${!ready ? ` - ${escapeHTML(missingReason)}` : ''}</div>
+                    <div style="font-size:0.84rem; color:#555c5f;">${escapeHTML(detail)}${!ready ? ` - ${escapeHTML(missingReason)}` : ''}</div>
                 </div>
                 <button class="btn ${enabled ? 'btn-primary' : 'btn-secondary'}" ${enabled ? action : 'disabled'} style="padding:7px 12px;">${actionLabel}</button>
             </div>
@@ -1330,7 +1330,7 @@ function openExamFinalPack() {
             <div style="display:flex; justify-content:space-between; gap:15px; align-items:start; border-bottom:1px solid #eceefe; padding-bottom:12px;">
                 <div>
                     <h3 style="margin:0; color:#161541;">Pack final d’examen</h3>
-                    <div style="color:#656d70; margin-top:4px;">${escapeHTML(typeof getExamSessionLabel === 'function' ? getExamSessionLabel() : 'Session')}</div>
+                    <div style="color:#555c5f; margin-top:4px;">${escapeHTML(typeof getExamSessionLabel === 'function' ? getExamSessionLabel() : 'Session')}</div>
                 </div>
                 <button class="btn btn-secondary" onclick="this.closest('.modal-overlay-custom').remove()">Fermer</button>
             </div>

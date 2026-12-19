@@ -231,7 +231,7 @@ window.exportConvocationStudents = function (targetId = null) {
     function createCard(emoji, title, desc, color, action) {
         const card = document.createElement('div');
         Object.assign(card.style, { flex: '1', padding: '20px', border: '2px solid #d5d9f3', borderRadius: '10px', cursor: 'pointer', transition: 'all 0.2s', backgroundColor: '#f7f8ff' });
-        card.innerHTML = `<div style="font-size:40px; margin-bottom:10px;">${emoji}</div><div style="font-weight:bold; color:${color}; font-size:16px;">${title}</div><div style="font-size:12px; color:#656d70; margin-top:5px;">${desc}</div>`;
+        card.innerHTML = `<div style="font-size:40px; margin-bottom:10px;">${emoji}</div><div style="font-weight:bold; color:${color}; font-size:16px;">${title}</div><div style="font-size:12px; color:#555c5f; margin-top:5px;">${desc}</div>`;
         card.onclick = () => { document.body.removeChild(overlay); action(); };
         return card;
     }
@@ -240,7 +240,7 @@ window.exportConvocationStudents = function (targetId = null) {
     btnContainer.append(btnClass, btnAlpha); modal.appendChild(btnContainer);
 
     const btnCancel = document.createElement('div');
-    btnCancel.innerText = "Annuler"; Object.assign(btnCancel.style, { marginTop: "20px", color: "#9aa0a2", cursor: "pointer", fontSize: "14px", textDecoration: "underline" });
+    btnCancel.innerText = "Annuler"; Object.assign(btnCancel.style, { marginTop: "20px", color: "#5c6366", cursor: "pointer", fontSize: "14px", textDecoration: "underline" });
     btnCancel.onclick = () => document.body.removeChild(overlay); modal.appendChild(btnCancel);
     overlay.appendChild(modal); document.body.appendChild(overlay);
 
@@ -338,7 +338,7 @@ function exportAnonymityList() {
         card.innerHTML = `
                 <div style="font-size:40px; margin-bottom:10px;">${emoji}</div>
                 <div style="font-weight:bold; color:${color}; font-size:16px;">${titleText}</div>
-                <div style="font-size:12px; color:#656d70; margin-top:5px;">${subText}</div>
+                <div style="font-size:12px; color:#555c5f; margin-top:5px;">${subText}</div>
             `;
 
         // Effet Hover
@@ -458,7 +458,7 @@ function exportAnonymityList() {
     const btnCancel = document.createElement('div');
     btnCancel.innerText = "Annuler";
     btnCancel.style.marginTop = "20px";
-    btnCancel.style.color = "#9aa0a2";
+    btnCancel.style.color = "#5c6366";
     btnCancel.style.cursor = "pointer";
     btnCancel.style.fontSize = "14px";
     btnCancel.style.textDecoration = "underline";
@@ -500,7 +500,7 @@ function openLabelConfig(type) {
 
     // --- STYLES CSS POUR LES BRIQUES ---
     // Style inactif (gris)
-    const sBrick = "flex:1; padding:15px 10px; border:2px solid #e3dfd3; background:#f7f8ff; border-radius:8px; cursor:pointer; text-align:center; transition:all 0.2s ease; color:#656d70;";
+    const sBrick = "flex:1; padding:15px 10px; border:2px solid #e3dfd3; background:#f7f8ff; border-radius:8px; cursor:pointer; text-align:center; transition:all 0.2s ease; color:#555c5f;";
     // Style actif (bleu, en relief)
     const sBrickActive = "flex:1; padding:15px 10px; border:2px solid #161541; background:#eef0ff; border-radius:8px; cursor:pointer; text-align:center; transition:all 0.2s ease; color:#161541; font-weight:bold; box-shadow:0 4px 8px rgba(52, 152, 219, 0.2); transform:translateY(-2px);";
 

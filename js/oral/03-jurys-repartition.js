@@ -75,7 +75,7 @@ function openTeacherImportModal() {
         row.innerHTML = `
             <div><input type="checkbox" class="chk-import-prof" value="${p.id}" ${isAlreadyIn ? 'checked' : ''} style="width:18px; height:18px; cursor:pointer;"></div>
             <div style="font-weight: 600; color: #161541;">${escapeHTML(p.nom.toUpperCase())} <span style="font-weight: 400;">${escapeHTML(p.prenom)}</span></div>
-            <div style="color: #656d70; font-size: 0.9em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${escapeHTML(p.matiere || p.matieres || '')}">
+            <div style="color:#555c5f; font-size: 0.9em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${escapeHTML(p.matiere || p.matieres || '')}">
                 ${(p.matiere || p.matieres) ? escapeHTML(p.matiere || p.matieres) : '<i style="color:#c3c8ec">Non renseigné</i>'}
             </div>
         `;
@@ -203,7 +203,7 @@ function renderOralTeachersTable() {
             tr.innerHTML = `
                 <td style="padding: 12px; width: 18%;"><b>${escapeHTML(t.nom.toUpperCase())}</b> ${escapeHTML(t.prenom || "")}</td>
 
-                <td style="padding: 12px; width: 14%; color: #656d70; font-size: 0.85em;">${escapeHTML(t.matiere || t.fonction || '-')}</td>
+                <td style="padding: 12px; width: 14%; color:#555c5f; font-size: 0.85em;">${escapeHTML(t.matiere || t.fonction || '-')}</td>
 
                 <td style="padding: 12px; width: 20%;">
                     <div style="display: flex; align-items: center; gap: 4px; background: #f7f8ff; padding: 4px; border-radius: 4px; border: 1px solid #e3dfd3; width: fit-content;">
@@ -452,7 +452,7 @@ window.renderThemes = function() {
     // Vérification de la présence des données
     if (!DB.oral || !Array.isArray(DB.oral.themes) || DB.oral.themes.length === 0) {
         // Notification RGAA polie pour indiquer qu'il n'y a pas de données
-        container.innerHTML = `<p aria-live="polite" style="color: #656d70; font-style: italic; padding: 10px;">Aucun parcours configuré pour le moment.</p>`;
+        container.innerHTML = `<p aria-live="polite" style="color:#555c5f; font-style: italic; padding: 10px;">Aucun parcours configuré pour le moment.</p>`;
         return;
     }
 
@@ -482,7 +482,7 @@ window.renderThemes = function() {
                 colSujets.appendChild(badge);
             });
         } else {
-            colSujets.innerHTML = `<span style="color: #9aa0a2; font-size: 0.9em;">Aucun sujet associé</span>`;
+            colSujets.innerHTML = `<span style="color:#5c6366; font-size: 0.9em;">Aucun sujet associé</span>`;
         }
 
         // Assemblage
@@ -998,7 +998,7 @@ function renderOralVisualDistribution() {
 
     // Sécurité : Si aucune répartition n'est générée
     if (Object.keys(dist).length === 0) {
-        container.innerHTML = `<p style="color:#656d70; text-align:center; width:100%; padding:20px;">Aucune répartition pour le moment. Utilisez l'assistant de génération.</p>`;
+        container.innerHTML = `<p style="color:#555c5f; text-align:center; width:100%; padding:20px;">Aucune répartition pour le moment. Utilisez l'assistant de génération.</p>`;
         return;
     }
 
@@ -1076,7 +1076,7 @@ function renderOralVisualDistribution() {
             const pauseHere = pauses.find(p => p.end === slot.startTime);
             if (pauseHere) {
                 let pDiv = document.createElement('div');
-                pDiv.style.cssText = "background:#eef0ff; border:2px dashed #c9c4b6; border-radius:5px; padding:8px; margin-bottom:8px; display:flex; align-items:center; color:#656d70; font-size:0.85rem;";
+                pDiv.style.cssText = "background:#eef0ff; border:2px dashed #c9c4b6; border-radius:5px; padding:8px; margin-bottom:8px; display:flex; align-items:center; color:#555c5f; font-size:0.85rem;";
                 pDiv.innerHTML = `
                     <span style="font-size:1.2rem; margin-right:10px;">☕</span>
                     <div style="flex-grow:1;">
@@ -1094,7 +1094,7 @@ function renderOralVisualDistribution() {
             slotDiv.innerHTML = `
                 <div style="background:#d5d9f3; padding:5px; font-size:0.85rem; font-weight:bold; border-bottom:1px solid #c3c8ec; display:flex; justify-content:space-between;">
                     <span>⏱️ ${slot.startTime} - ${slot.endTime}</span>
-                    <span style="color:#656d70; font-size:0.75rem;">${slot.type === 'group' ? '👥 Groupe' : '👤 Indiv.'}</span>
+                    <span style="color:#555c5f; font-size:0.75rem;">${slot.type === 'group' ? '👥 Groupe' : '👤 Indiv.'}</span>
                 </div>
                 ${(typeof oralModeClasse === 'function' && oralModeClasse()) ? (() => {
                     const m = getSecondMembreOral(juryName, slot.startTime);
@@ -1118,7 +1118,7 @@ function renderOralVisualDistribution() {
                 stDiv.className = 'dd-student';
                 stDiv.draggable = true;
 
-                const langueBadge = student.langue ? `<span style="font-size:0.65rem; background:#9aa0a2; color:white; padding:1px 4px; border-radius:3px; margin-left:4px;">${escapeHTML(student.langue)}</span>` : "";
+                const langueBadge = student.langue ? `<span style="font-size:0.65rem; background:#5c6366; color:white; padding:1px 4px; border-radius:3px; margin-left:4px;">${escapeHTML(student.langue)}</span>` : "";
                 const priorityStar = student.isPriority ? `<span style="color: #7d6224; margin-right: 5px; font-size:1.1rem;" title="Élève Prioritaire">⭐</span>` : "";
 
                 stDiv.innerHTML = `

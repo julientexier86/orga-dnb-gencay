@@ -184,7 +184,7 @@ function renderNamedBackups() {
     if (!list) return;
     const backups = getNamedBackups();
     if (backups.length === 0) {
-        list.innerHTML = '<div style="color:#656d70; padding:10px;">Aucune sauvegarde nommée pour le moment.</div>';
+        list.innerHTML = '<div style="color:#555c5f; padding:10px;">Aucune sauvegarde nommée pour le moment.</div>';
         return;
     }
 
@@ -195,7 +195,7 @@ function renderNamedBackups() {
             <div style="display:grid; grid-template-columns:1fr auto; gap:10px; align-items:center; padding:10px 0; border-bottom:1px solid #eceefe;">
                 <div>
                     <div style="font-weight:bold; color:#161541;">${escapeHTML(backup.label)}</div>
-                    <div style="font-size:0.84rem; color:#656d70;">${escapeHTML(date)} - ${summary.students || 0} élève(s), ${summary.rooms || 0} salle(s), ${summary.teachers || 0} professeur(s)</div>
+                    <div style="font-size:0.84rem; color:#555c5f;">${escapeHTML(date)} - ${summary.students || 0} élève(s), ${summary.rooms || 0} salle(s), ${summary.teachers || 0} professeur(s)</div>
                 </div>
                 <div style="display:flex; gap:6px; flex-wrap:wrap;">
                     <button class="btn btn-secondary" style="padding:6px 10px;" onclick="restoreNamedBackup('${backup.id}')">Restaurer</button>

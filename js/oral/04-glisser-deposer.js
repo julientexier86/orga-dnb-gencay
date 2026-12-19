@@ -175,7 +175,7 @@ function renderOralGrilleConfig() {
             critere.niveaux.forEach((pts, lvlIndex) => {
                 niveauxHtml += `
                     <div style="display:flex; flex-direction:column; align-items:center; flex:1;">
-                        <label style="font-size:0.75rem; color:#656d70;">Niv. ${lvlIndex + 1} (pts)</label>
+                        <label style="font-size:0.75rem; color:#555c5f;">Niv. ${lvlIndex + 1} (pts)</label>
                         <input type="number" step="0.5" min="0" value="${pts}" class="form-control" style="width:100%; text-align:center;"
                                onchange="updateOralCriterionLvl('${typeId}', ${index}, ${lvlIndex}, this.value)">
                     </div>

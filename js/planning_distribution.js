@@ -38,7 +38,7 @@ function renderSlotRows(type, data) {
         const div = document.createElement('div');
         div.className = 'slot-item';
         div.innerHTML = `
-            <span style="font-weight:bold; color:#656d70;">${idx + 1}.</span>
+            <span style="font-weight:bold; color:#555c5f;">${idx + 1}.</span>
             <input type="time" value="${slot.start}" onchange="updateSlotData('${type}', ${idx}, 'start', this.value)">
             <span>à</span>
             <input type="time" value="${slot.end}" onchange="updateSlotData('${type}', ${idx}, 'end', this.value)">
@@ -114,7 +114,7 @@ window.renderExamTable = function () {
     DB.exams.forEach((e, i) => {
         // Vérifie si "découpé"
         const hasSlots = e.slots && (e.slots.std.length > 1 || e.slots.tt.length > 1);
-        const btnStyle = hasSlots ? "background:#2f6f5e; color:white;" : "background:#9aa0a2; color:white;";
+        const btnStyle = hasSlots ? "background:#2f6f5e; color:white;" : "background:#5c6366; color:white;";
         const btnText = hasSlots ? "✅ Découpé" : "✂️ Découper";
 
         b.innerHTML += `
@@ -591,7 +591,7 @@ function processEdtData(data, type) {
 }
 // --- CORRECTION ULTIME : COMPARAISON EN MINUTES (IGNORE ANNÉE/SECONDES) ---
 function getProfStatusForSlot(profObj, slotStartISO, slotEndISO) {
-    if (!DB.edt.cancelled && !DB.edt.maintained) return { code: 'UNKNOWN', label: '' };
+    if (!DB.edt || (!DB.edt.cancelled && !DB.edt.maintained)) return { code: 'UNKNOWN', label: '' };
 
     const sStart = new Date(slotStartISO);
     const sEnd = new Date(slotEndISO);
@@ -933,7 +933,7 @@ window.renderPlanning = function () {
     const globalNbSurv = DB.config.nbSurv || 1;
 
     if (DB.exams.length === 0 || DB.rooms.length === 0) {
-        container.innerHTML = '<div style="text-align:center; padding:40px; color:#656d70;">Veuillez configurer les Examens et les Salles.</div>';
+        container.innerHTML = '<div style="text-align:center; padding:40px; color:#555c5f;">Veuillez configurer les Examens et les Salles.</div>';
         return;
     }
 
@@ -942,7 +942,7 @@ window.renderPlanning = function () {
     DB.exams.forEach((exam, examIdx) => {
         const wrapper = document.createElement('div');
         wrapper.style.marginBottom = "30px";
-        wrapper.innerHTML = `<h3 style="border-left:5px solid var(--secondary); padding-left:10px; margin:20px 0 10px 0;">${escapeHTML(exam.name)} <span style="font-size:0.8rem; color:#656d70">(${exam.date})</span></h3>`;
+        wrapper.innerHTML = `<h3 style="border-left:5px solid var(--secondary); padding-left:10px; margin:20px 0 10px 0;">${escapeHTML(exam.name)} <span style="font-size:0.8rem; color:#555c5f">(${exam.date})</span></h3>`;
 
         // Calcul des créneaux
         const slotsStd = window.getComputedSlots(exam, 'std');
@@ -1178,7 +1178,7 @@ function renderReserveSelectorsForExam(exam, examIdx) {
     const slot = getExamReserveSlot(exam);
     const box = document.createElement('div');
     box.style.cssText = 'margin:8px 0 0 0; padding:10px 12px; background:#eef0ff; border:1px solid #dfe6e9; border-left:5px solid #6b4a72; border-radius:6px; display:grid; grid-template-columns:180px 1fr 1fr; gap:10px; align-items:center;';
-    box.innerHTML = `<div style="font-weight:bold; color:#161541;"><i class="fas fa-user-shield"></i> ${getReserveDisplayLabel()}<br><small style="font-weight:normal; color:#656d70;">${slot.start} - ${slot.end}</small></div>`;
+    box.innerHTML = `<div style="font-weight:bold; color:#161541;"><i class="fas fa-user-shield"></i> ${getReserveDisplayLabel()}<br><small style="font-weight:normal; color:#555c5f;">${slot.start} - ${slot.end}</small></div>`;
 
     for (let i = 0; i < 2; i++) {
         const key = getReserveKey(examIdx, i);
@@ -2733,14 +2733,14 @@ function showPlanningSimulationResult(simulation) {
     overlay.innerHTML = `
         <div style="background:white; width:min(620px, 96vw); border-radius:10px; box-shadow:0 15px 40px rgba(0,0,0,0.25); padding:22px;">
             <h3 style="margin:0 0 8px; color:#161541;">Simulation du planning automatique</h3>
-            <p style="margin:0 0 14px; color:#656d70;">Le planning actuel n'a pas été modifié.</p>
+            <p style="margin:0 0 14px; color:#555c5f;">Le planning actuel n'a pas été modifié.</p>
             <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:10px; margin:14px 0;">
-                <div style="background:#f7f8ff; border-radius:8px; padding:12px;"><b>${stats.assignments}</b><br><span style="font-size:0.85rem; color:#656d70;">affectations</span></div>
-                <div style="background:#f7f8ff; border-radius:8px; padding:12px;"><b>${stats.teachers}</b><br><span style="font-size:0.85rem; color:#656d70;">enseignants mobilisés</span></div>
-                <div style="background:#f7f8ff; border-radius:8px; padding:12px;"><b>${stats.reserveCount}</b><br><span style="font-size:0.85rem; color:#656d70;">réserves</span></div>
-                <div style="background:#f7f8ff; border-radius:8px; padding:12px;"><b>${stats.dictCount}</b><br><span style="font-size:0.85rem; color:#656d70;">renforts dictée</span></div>
-                <div style="background:#f7f8ff; border-radius:8px; padding:12px;"><b>${stats.minLoad} à ${stats.maxLoad}</b><br><span style="font-size:0.85rem; color:#656d70;">charges par enseignant</span></div>
-                <div style="background:#f7f8ff; border-radius:8px; padding:12px;"><b>${stats.teacherDays}</b><br><span style="font-size:0.85rem; color:#656d70;">venues enseignant/jour</span></div>
+                <div style="background:#f7f8ff; border-radius:8px; padding:12px;"><b>${stats.assignments}</b><br><span style="font-size:0.85rem; color:#555c5f;">affectations</span></div>
+                <div style="background:#f7f8ff; border-radius:8px; padding:12px;"><b>${stats.teachers}</b><br><span style="font-size:0.85rem; color:#555c5f;">enseignants mobilisés</span></div>
+                <div style="background:#f7f8ff; border-radius:8px; padding:12px;"><b>${stats.reserveCount}</b><br><span style="font-size:0.85rem; color:#555c5f;">réserves</span></div>
+                <div style="background:#f7f8ff; border-radius:8px; padding:12px;"><b>${stats.dictCount}</b><br><span style="font-size:0.85rem; color:#555c5f;">renforts dictée</span></div>
+                <div style="background:#f7f8ff; border-radius:8px; padding:12px;"><b>${stats.minLoad} à ${stats.maxLoad}</b><br><span style="font-size:0.85rem; color:#555c5f;">charges par enseignant</span></div>
+                <div style="background:#f7f8ff; border-radius:8px; padding:12px;"><b>${stats.teacherDays}</b><br><span style="font-size:0.85rem; color:#555c5f;">venues enseignant/jour</span></div>
             </div>
             <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:18px; flex-wrap:wrap;">
                 <button class="btn btn-secondary" onclick="this.closest('.modal-overlay-custom').remove()">Ignorer</button>
@@ -3035,7 +3035,7 @@ window.renderExamTable = function () {
     DB.exams.forEach((e, i) => {
         // Logique du bouton "Découpage" (conservée)
         const hasSlots = e.slots && (e.slots.std.length > 1 || e.slots.tt.length > 1);
-        const btnStyle = hasSlots ? "background:#2f6f5e; color:white;" : "background:#9aa0a2; color:white;";
+        const btnStyle = hasSlots ? "background:#2f6f5e; color:white;" : "background:#5c6366; color:white;";
         const btnText = hasSlots ? "✅ Découpé" : "✂️ Découper";
 
         // Construction de la ligne

@@ -18,16 +18,16 @@ window.openLabelConfig = function() {
             .mode-tile:hover { border-color:#c9c4b6; background:#f7f8ff; }
             .mode-tile.active { border-color:#161541; background:#eef0ff; box-shadow:0 0 0 2px rgba(52,152,219,0.2); }
             .mode-tile h4 { margin:0 0 2px 0; color:#161541; font-size:0.95rem; }
-            .mode-tile p { margin:0; font-size:0.75rem; color:#656d70; }
+            .mode-tile p { margin:0; font-size:0.75rem; color:#555c5f; }
             .sort-opt { display:flex; align-items:center; gap:10px; padding:8px; border:1px solid #d5d9f3; border-radius:6px; cursor:pointer; margin-bottom:5px; font-size:0.9rem; }
             .sort-opt:hover { background:#f7f8ff; }
             .sort-opt.selected { background:#eef3f0; border-color:#2f6f5e; color:#2f6f5e; font-weight:bold; }
             .zone-config { border:1px dashed #bbb; padding:15px; border-radius:8px; margin-bottom:15px; position:relative; }
-            .zone-title { position:absolute; top:-10px; left:15px; background:white; padding:0 5px; font-weight:bold; color:#656d70; font-size:0.8rem; }
+            .zone-title { position:absolute; top:-10px; left:15px; background:white; padding:0 5px; font-weight:bold; color:#555c5f; font-size:0.8rem; }
             .field-grid { display:grid; grid-template-columns: 1fr 1fr; gap:8px; margin-top:5px; }
             .field-check { display:flex; align-items:center; gap:5px; font-size:0.9rem; cursor:pointer; }
             .btn-action { padding:12px 25px; border:none; border-radius:6px; font-weight:bold; cursor:pointer; font-size:1rem; transition:background 0.2s; }
-            .btn-cancel { background:#9aa0a2; color:white; }
+            .btn-cancel { background:#5c6366; color:white; }
             .btn-print { background:#2f6f5e; color:white; }
             .btn-print:hover { background:#2f6f5e; }
         `;
@@ -114,7 +114,7 @@ window.openLabelConfig = function() {
     function renderLabelConfigPanel() {
         const p = document.getElementById('config-panel');
         if (state.mode === 'DNB') {
-            p.innerHTML = `<div style="text-align:center; color:#656d70; margin-top:50px;">
+            p.innerHTML = `<div style="text-align:center; color:#555c5f; margin-top:50px;">
                 <h3>Configuration DNB</h3><p>Standardisé : Anonymat + Salle (Gauche) / Identité (Droite)</p>
                 <div style="margin-top:20px; font-size:0.9rem; background:#d5d9f3; padding:10px; border-radius:5px; display:inline-block;">Trait de coupe vertical inclus</div>
             </div>`;
@@ -305,7 +305,7 @@ window.renderExamTable = function() {
 
     DB.exams.forEach((e, i) => {
         const hasSlots = e.slots && (e.slots.std.length > 1 || e.slots.tt.length > 1);
-        const btnStyle = hasSlots ? "background:#2f6f5e; color:white;" : "background:#9aa0a2; color:white;";
+        const btnStyle = hasSlots ? "background:#2f6f5e; color:white;" : "background:#5c6366; color:white;";
         const btnText = hasSlots ? "✅ Découpé" : "✂️ Découper";
         const row = document.createElement('tr');
         row.innerHTML = `

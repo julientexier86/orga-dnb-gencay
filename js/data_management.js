@@ -30,7 +30,7 @@ function renderStudents() {
             s.amenagements.forEach(code => {
                 const label = DB.config.labels.find(l => l.code === code);
                 if(label) {
-                    amenBadges += `<span class="badge" style="background-color:${label.color}; margin-right:3px;">${escapeHTML(label.name)}</span>`;
+                    amenBadges += `<span class="badge" style="background-color:${escapeHTML(label.color)}; color:${texteSurFond(label.color)}; margin-right:3px;">${escapeHTML(label.name)}</span>`;
                 }
             });
         }
@@ -93,7 +93,7 @@ function renderTeachers() {
     container.innerHTML = '';
 
     if (DB.teachers.length === 0) {
-        container.innerHTML = `<p style="text-align:center; color:#656d70; font-style:italic;">Aucun professeur enregistré.</p>`;
+        container.innerHTML = `<p style="text-align:center; color:#555c5f; font-style:italic;">Aucun professeur enregistré.</p>`;
         return;
     }
 

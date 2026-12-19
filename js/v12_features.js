@@ -139,7 +139,7 @@ window.renderExamProfileInfo = function() {
     const attendanceCount = (DB.examAttendance || []).length;
     box.innerHTML = `
         <strong>Profil actif :</strong> ${escapeHTML(label)}
-        <span style="color:#656d70;">- ${examCount} épreuve(s), du ${escapeHTML(firstDate)} au ${escapeHTML(lastDate)}, ${attendanceCount} signalement(s) Jour J</span>
+        <span style="color:#555c5f;">- ${examCount} épreuve(s), du ${escapeHTML(firstDate)} au ${escapeHTML(lastDate)}, ${attendanceCount} signalement(s) Jour J</span>
     `;
 };
 
@@ -292,7 +292,7 @@ window.openTableLabelConfig = function() {
                 <h3 style="margin:0; font-size:1.2rem; color: white !important;">${title}</h3>
             </div>
             <div style="padding:20px;">
-                <p style="font-size:0.9rem; color:#656d70; margin-bottom:15px;">Configurez le nombre d'étiquettes par page A4 :</p>
+                <p style="font-size:0.9rem; color:#555c5f; margin-bottom:15px;">Configurez le nombre d'étiquettes par page A4 :</p>
 
                 <div style="display:flex; gap:20px; margin-bottom:20px;">
                     <div style="flex:1;">
@@ -685,7 +685,7 @@ window.renderCorrectionsConfig = function() {
     const validTeachers = config.teachers.filter(tc => tc.id !== null);
 
     if (validTeachers.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:#9aa0a2; padding: 20px;">Aucun correcteur. Cliquez sur "Ajouter".</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:#5c6366; padding: 20px;">Aucun correcteur. Cliquez sur "Ajouter".</td></tr>`;
     }
 
     validTeachers.forEach((tc, idx) => {
@@ -1061,7 +1061,7 @@ window.renderAnalyseCorrections = function() {
 
                 <div>
                     <h4 style="color:#2f6f5e; margin: 0 0 5px 0;">📊 Comparaison Bilan : ${getExamTitle()} vs Moyennes Annuelles</h4>
-                    <p style="font-size:0.9rem; color:#656d70; margin: 0;">Vue d'ensemble de toutes les matières importées via le fichier global.</p>
+                    <p style="font-size:0.9rem; color:#555c5f; margin: 0;">Vue d'ensemble de toutes les matières importées via le fichier global.</p>
                 </div>
 
                 <div role="group" aria-label="Options d'exportation" style="display: flex; gap: 10px;">
@@ -1344,7 +1344,7 @@ window.openCouponsConfigModal = function() {
     });
     autresHtml += `</div>`;
 
-    if (!hasTiersTemps && uniqueLabelsArray.length === 0) autresHtml = `<p style="color:#656d70; font-style:italic;">Aucun aménagement supplémentaire détecté.</p>`;
+    if (!hasTiersTemps && uniqueLabelsArray.length === 0) autresHtml = `<p style="color:#555c5f; font-style:italic;">Aucun aménagement supplémentaire détecté.</p>`;
 
     modal.innerHTML = `
         <div style="background:#6b4a72; color:white; padding:15px; text-align:center;">
@@ -1353,7 +1353,7 @@ window.openCouponsConfigModal = function() {
         <div style="padding:20px 25px; overflow-y:auto; font-size: 0.95rem; flex: 1;">
 
             <h3 style="color:#161541; border-bottom: 2px solid #6b4a72; padding-bottom: 5px; margin-top:0;">1. Aménagements avec cases dédiées</h3>
-            <p style="color:#656d70; margin-top:5px; font-size: 0.9rem;">Cochez les aménagements à imprimer. <br><b style="color:#7d6224;">✨ NOUVEAU :</b> Le système est intelligent. La <b>Dictée</b> n'apparaîtra que sur le coupon de Français, la <b>Cartographie</b> sur celui d'Histoire, et l'<b>Algorithmique</b> sur les Mathématiques.</p>
+            <p style="color:#555c5f; margin-top:5px; font-size: 0.9rem;">Cochez les aménagements à imprimer. <br><b style="color:#7d6224;">✨ NOUVEAU :</b> Le système est intelligent. La <b>Dictée</b> n'apparaîtra que sur le coupon de Français, la <b>Cartographie</b> sur celui d'Histoire, et l'<b>Algorithmique</b> sur les Mathématiques.</p>
 
             <table style="width:100%; border-collapse: collapse; margin-top: 15px; background: #f7f8ff; border-radius: 8px; box-shadow: 0 0 0 1px #d5d9f3;">
                 <tr style="background:#eef0ff; border-bottom: 2px solid #d5d9f3;">
@@ -1365,7 +1365,7 @@ window.openCouponsConfigModal = function() {
             </table>
 
             <h3 style="color:#161541; border-bottom: 2px solid #6b4a72; padding-bottom: 5px; margin-top:30px;">2. Aménagements autorisés pour la ligne "Autre(s)"</h3>
-            <p style="color:#656d70; margin-top:5px; font-size: 0.9rem;">Sélectionnez ci-dessous les labels qui ont le droit d'apparaître sur la ligne <b>Autre(s) : ...</b></p>
+            <p style="color:#555c5f; margin-top:5px; font-size: 0.9rem;">Sélectionnez ci-dessous les labels qui ont le droit d'apparaître sur la ligne <b>Autre(s) : ...</b></p>
 
             <div style="background:#eef3f0; padding: 15px; border-radius: 8px; border: 1px solid #2f6f5e;">
                 ${autresHtml}
@@ -1373,7 +1373,7 @@ window.openCouponsConfigModal = function() {
 
         </div>
         <div style="padding:15px; background:#eef0ff; text-align:right; border-top:1px solid #d5d9f3;">
-            <button onclick="document.body.removeChild(document.getElementById('coupons-modal-overlay'))" style="padding:10px 20px; border:none; border-radius:6px; background:#9aa0a2; color:white; font-weight:bold; cursor:pointer; margin-right: 10px;">Annuler</button>
+            <button onclick="document.body.removeChild(document.getElementById('coupons-modal-overlay'))" style="padding:10px 20px; border:none; border-radius:6px; background:#5c6366; color:white; font-weight:bold; cursor:pointer; margin-right: 10px;">Annuler</button>
             <button onclick="generateCouponsPDF()" style="padding:10px 20px; border:none; border-radius:6px; background:#6b4a72; color:white; font-weight:bold; cursor:pointer;">Lancer la génération PDF 🖨️</button>
         </div>
     `;
@@ -1704,7 +1704,7 @@ function getGlobalComparisonHtml() {
                         if (teacher) {
                             const civ = teacher.civ || "";
                             const nom = teacher.nom || "";
-                            correctorHtml = `<br><span style="font-size: 0.65rem; color: #656d70; font-weight: normal;">${escapeHTML(civ)} ${escapeHTML(nom)}</span>`;
+                            correctorHtml = `<br><span style="font-size: 0.65rem; color:#555c5f; font-weight: normal;">${escapeHTML(civ)} ${escapeHTML(nom)}</span>`;
                         }
                     }
                 }
@@ -1714,7 +1714,7 @@ function getGlobalComparisonHtml() {
                         ${avgDNB}
                         ${correctorHtml}
                      </td>
-                     <td style="color:#656d70; text-align: center; vertical-align: middle;">
+                     <td style="color:#555c5f; text-align: center; vertical-align: middle;">
                         ${avgAnnuel !== "-" ? avgAnnuel.toFixed(1) : "-"}
                      </td>`;
         }
@@ -1959,7 +1959,7 @@ function renderAssistedReservoir() {
     }
 
     if (unassigned.length === 0) {
-        reservoir.innerHTML = '<div style="padding:15px; color:#656d70; text-align:center; font-style:italic;">Aucune copie restante pour ces critères.</div>';
+        reservoir.innerHTML = '<div style="padding:15px; color:#555c5f; text-align:center; font-style:italic;">Aucune copie restante pour ces critères.</div>';
         return;
     }
 
@@ -1973,7 +1973,7 @@ function renderAssistedReservoir() {
         item.innerHTML = `
             <div style="font-size:0.9rem;">
                 <strong>${escapeHTML(s.nom)}</strong> ${escapeHTML(s.prenom)}
-                <div style="font-size:0.75rem; color:#656d70;">Ano: ${s.anonymat} | Cl: ${escapeHTML(s.classe)}</div>
+                <div style="font-size:0.75rem; color:#555c5f;">Ano: ${s.anonymat} | Cl: ${escapeHTML(s.classe)}</div>
             </div>
             <div>${badges}</div>
         `;
@@ -3894,7 +3894,7 @@ function renderAeshExamAssignments() {
                 <tbody>${rows}</tbody>
             </table>
         </div>
-        <small style="display:block; margin-top:10px; color:#656d70;">
+        <small style="display:block; margin-top:10px; color:#555c5f;">
             Pour plusieurs AESH sur une même épreuve, séparez les noms par une virgule.
         </small>
     `;
@@ -3952,7 +3952,7 @@ function renderAeshConvocPreview() {
     const people = groupAeshAssignmentsByPerson(selected);
     preview.innerHTML = `
         <b>${people.length} convocation(s) individuelle(s) prévue(s)</b>
-        <div style="font-size:0.88rem; color:#656d70; margin-top:4px;">${selected.length} épreuve(s) tiers-temps sélectionnée(s)</div>
+        <div style="font-size:0.88rem; color:#555c5f; margin-top:4px;">${selected.length} épreuve(s) tiers-temps sélectionnée(s)</div>
         <ul style="margin:8px 0 0; padding-left:20px;">
             ${people.length > 0
                 ? people.map(person => `<li><b>${escapeHTML(person.name)}</b> : ${person.duties.length} épreuve(s)</li>`).join("")

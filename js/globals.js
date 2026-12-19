@@ -17,6 +17,16 @@ function normalizeStudentId(id) {
     return String(id ?? "");
 }
 
+// Couleur de texte lisible (encre ou blanc) sur un fond de couleur choisi par l'utilisateur
+function texteSurFond(hex) {
+    const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || "").trim());
+    if (!m) return "#ffffff";
+    const lin = i => { const v = parseInt(m[1].substr(i, 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+    const L = 0.2126 * lin(0) + 0.7152 * lin(2) + 0.0722 * lin(4);
+    // contraste avec le blanc contre contraste avec l'encre #161541 (luminance 0,0106)
+    return (1.05 / (L + 0.05)) >= ((L + 0.05) / 0.0606) ? "#ffffff" : "#161541";
+}
+
 const DEFAULT_LABELS = [
     { code: "TTEMPS", color: "#6b4a72", name: "Tiers-Temps (Auto)" },
     { code: "DNBPRO", color: "#88f10f", name: "DNB Pro" },
@@ -27,7 +37,7 @@ const DEFAULT_LABELS = [
     { code: "AESH", color: "#9a4a2e", name: "Présence AESH" },
     { code: "DICT", color: "#7d6224", name: "Dictée Aménagée" },
     { code: "SCRIPT", color: "#2f6f5e", name: "Scripteur", isole: true },
-    { code: "SORT", color: "#9aa0a2", name: "Sortie 1ère Heure" },
+    { code: "SORT", color: "#5c6366", name: "Sortie 1ère Heure" },
     { code: "TPSDECOMP", color: "#161541", name: "Temps Décompté" }
 ];
 
@@ -204,7 +214,7 @@ function setDirectorCiv(val) {
 
     // 2. Définition des styles (Actif / Inactif)
     const sActive = "padding:12px; border:2px solid #161541; background:#eef0ff; border-radius:8px; cursor:pointer; text-align:center; transition:0.2s; font-weight:bold; color:#161541; transform:translateY(-2px); box-shadow:0 3px 5px rgba(0,0,0,0.1);";
-    const sInactive = "padding:12px; border:2px solid #d5d9f3; background:#fff; border-radius:8px; cursor:pointer; text-align:center; transition:0.2s; color:#656d70;";
+    const sInactive = "padding:12px; border:2px solid #d5d9f3; background:#fff; border-radius:8px; cursor:pointer; text-align:center; transition:0.2s; color:#555c5f;";
 
     // 3. Mise à jour visuelle des blocs
     const choices = {

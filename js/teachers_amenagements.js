@@ -186,14 +186,11 @@ function toggleStudentLabel(studentId, code, btnElement) {
 
     // 2. Mise à jour VISUELLE INSTANTANÉE (Chirurgicale)
     // On modifie directement le style de l'élément cliqué (btnElement)
-    if (btnElement) {
-        btnElement.style.opacity = isActive ? "1" : "0.2";
-        btnElement.style.border = isActive ? `2px solid ${labelConfig.color}` : "1px solid #c3c8ec";
-        btnElement.style.fontWeight = isActive ? "bold" : "normal";
-
-        // Petit effet de "scale" pour sentir le clic
-        btnElement.style.transform = "scale(0.95)";
-        setTimeout(() => btnElement.style.transform = "scale(1)", 100);
+    if (btnElement && labelConfig) {
+        btnElement.setAttribute('aria-pressed', String(isActive));
+        btnElement.style.background = isActive ? labelConfig.color : 'white';
+        btnElement.style.color = isActive ? texteSurFond(labelConfig.color) : '#585d80';
+        btnElement.style.border = isActive ? `1px solid ${labelConfig.color}` : '1px solid #d5d9f3';
     }
 
     // Les codes MH de l'élève suivent le clic (sinon un nouvel import remettrait ce qui a été retiré)
@@ -220,7 +217,7 @@ function updateMefCheckboxes() {
     const allMefs = [...new Set(DB.students.map(s => s.mef).filter(m => m && m.trim() !== ""))].sort();
 
     if (allMefs.length === 0) {
-        container.innerHTML = '<div style="padding:10px; color:#9aa0a2; font-style:italic; text-align:left;">Aucun MEF détecté.</div>';
+        container.innerHTML = '<div style="padding:10px; color:#5c6366; font-style:italic; text-align:left;">Aucun MEF détecté.</div>';
         return;
     }
 
@@ -248,8 +245,8 @@ function badgesAmenagement(s) {
     return (DB.config.labels || []).map(l => {
         const actif = (s.labels || []).includes(l.code);
         const style = actif
-            ? `background:${escapeHTML(l.color)}; color:white; border:1px solid ${escapeHTML(l.color)};`
-            : `background:white; color:#8a8fb0; border:1px solid #d5d9f3;`;
+            ? `background:${escapeHTML(l.color)}; color:${texteSurFond(l.color)}; border:1px solid ${escapeHTML(l.color)};`
+            : `background:white; color:#585d80; border:1px solid #d5d9f3;`;
         return `<button type="button" class="amen-badge" aria-pressed="${actif}" title="${escapeHTML(l.name || l.code)}"
                    onclick="toggleStudentLabel(${jsArg(normalizeStudentId(s.id))}, ${jsArg(l.code)}, this)" style="${style}">${escapeHTML(l.code)}</button>`;
     }).join('');
@@ -341,7 +338,7 @@ window.renderAmenagements = function () {
     } else {
         html = filtered.map(ligneAmenagement).join('');
     }
-    tbody.innerHTML = html || `<tr><td colspan="4" style="padding:14px; color:#656d70; font-style:italic;">Aucun élève ne correspond.</td></tr>`;
+    tbody.innerHTML = html || `<tr><td colspan="4" style="padding:14px; color:#555c5f; font-style:italic;">Aucun élève ne correspond.</td></tr>`;
 };
 // =========================================================
 // === MODULE EXPORT AMÉNAGEMENTS (AJOUT MANQUANT) ===
@@ -384,7 +381,7 @@ function openAmenagOptions() {
         card.innerHTML = `
             <div style="font-size:40px; margin-bottom:10px;">${emoji}</div>
             <div style="font-weight:bold; color:${color}; font-size:16px;">${title}</div>
-            <div style="font-size:12px; color:#656d70; margin-top:5px;">${desc}</div>
+            <div style="font-size:12px; color:#555c5f; margin-top:5px;">${desc}</div>
         `;
 
         card.onmouseenter = () => { card.style.borderColor = color; card.style.backgroundColor = 'white'; card.style.transform = 'translateY(-3px)'; };
@@ -443,7 +440,7 @@ function openAmenagOptions() {
     // Bouton Annuler
     const btnCancel = document.createElement('div');
     btnCancel.innerText = "Annuler";
-    Object.assign(btnCancel.style, { marginTop: "20px", color: "#9aa0a2", cursor: "pointer", fontSize: "14px", textDecoration: "underline" });
+    Object.assign(btnCancel.style, { marginTop: "20px", color: "#5c6366", cursor: "pointer", fontSize: "14px", textDecoration: "underline" });
     btnCancel.onclick = () => document.body.removeChild(overlay);
     modal.appendChild(btnCancel);
 

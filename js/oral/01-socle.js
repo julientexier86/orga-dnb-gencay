@@ -277,7 +277,7 @@ Object.entries(generalFields).forEach(([id, key]) => {
         delBtn.setAttribute('aria-label', `Supprimer`);
         delBtn.style.cssText = isList
             ? 'background: none; border: none; color: #9a4a2e; cursor: pointer; font-weight: bold; font-size: 1.5em; padding: 0 5px; line-height: 1;'
-            : 'background: none; border: none; margin-left: 8px; cursor: pointer; font-weight: bold; color: #656d70; font-size: 1.2em; padding: 0; line-height: 1;';
+            : 'background: none; border: none; margin-left: 8px; cursor: pointer; font-weight: bold; color:#555c5f; font-size: 1.2em; padding: 0; line-height: 1;';
 
         delBtn.addEventListener('click', onDelete);
         el.appendChild(textSpan); el.appendChild(delBtn);

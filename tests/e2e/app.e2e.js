@@ -185,19 +185,37 @@ test('mobile 390 px : aucun écran ne déborde horizontalement', async () => {
     await ctx.close();
 });
 
-test('accessibilité : aucune violation critique ou sérieuse (axe-core)', async () => {
-    const { ctx, page } = await ouvrir();
+const PROJET_COMPLET = fs.readFileSync(path.join(__dirname, 'fixtures', 'projet-pdf.js'), 'utf8');
+
+// Tous les écrans, sur un projet rempli (les défauts n'apparaissent souvent qu'avec des données)
+async function auditAccessibilite(options = {}) {
+    // Animations coupées : axe mesurerait sinon des couleurs en cours de fondu
+    const { ctx, page, erreurs } = await ouvrir({ reducedMotion: 'reduce', ...options });
+    await page.evaluate(`(() => { ${PROJET_COMPLET} })()`);
     await page.addScriptTag({ path: require.resolve('axe-core/axe.min.js') });
-    const problemes = [];
-    for (const id of ['dashboard', 'config', 'data-eleves', 'data-salles', 'organization', 'planning-profs', 'res-simul', 'sec-oral-jurys']) {
+    const problemes = [], debordements = [];
+    for (const id of await sections(page)) {
         await aller(page, id);
-        await page.waitForTimeout(250);
-        const v = await page.evaluate(async () => (await axe.run(document, { runOnly: ['wcag2a', 'wcag2aa'] })).violations
-            .filter(x => x.impact === 'critical' || x.impact === 'serious').map(x => `${x.id} (${x.nodes.length}) ${x.nodes[0].target.join(' ')}`));
+        await page.waitForTimeout(150);
+        const v = await page.evaluate(async id => (await axe.run(document.getElementById(id) || document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa'] })).violations
+            .filter(x => x.impact === 'critical' || x.impact === 'serious').map(x => `${x.id} (${x.nodes.length}) ${x.nodes[0].target.join(' ')}`), id);
         v.forEach(x => problemes.push(`${id}: ${x}`));
+        if (await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 2)) debordements.push(id);
     }
-    assert.deepEqual(problemes, []);
     await ctx.close();
+    return { problemes, debordements, erreurs };
+}
+
+test('accessibilité : aucune violation critique ou sérieuse sur les 35 écrans remplis (axe-core)', { timeout: 300000 }, async () => {
+    const { problemes, erreurs } = await auditAccessibilite();
+    assert.deepEqual(problemes, []);
+    assert.deepEqual(erreurs, []);
+});
+
+test('accessibilité sur téléphone : écrans remplis sans violation ni débordement', { timeout: 300000 }, async () => {
+    const { problemes, debordements } = await auditAccessibilite({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    assert.deepEqual(problemes, []);
+    assert.deepEqual(debordements, []);
 });
 
 test('politique de sécurité : aucune donnée ne peut partir vers un site extérieur', async () => {

@@ -161,7 +161,7 @@ window.renderOralHarmonisation = function() {
                 cardBorder = "border: 2px solid #9a4a2e;";
                 avgColor = "#9a4a2e";
             } else {
-                alertBadge = `<span title="Notation dans la norme" aria-label="Dans la norme" style="background: #f7f8ff; color: #656d70; padding: 2px 6px; border-radius: 8px; font-size: 0.7rem;">≈</span>`;
+                alertBadge = `<span title="Notation dans la norme" aria-label="Dans la norme" style="background: #f7f8ff; color:#555c5f; padding: 2px 6px; border-radius: 8px; font-size: 0.7rem;">≈</span>`;
             }
         }
 
@@ -169,7 +169,7 @@ window.renderOralHarmonisation = function() {
             <article aria-label="Jury ${juryId}" style="background: white; border-radius: 8px; padding: 12px; box-shadow: 0 2px 4px rgba(0,0,0,0.04); ${cardBorder} display: flex; flex-direction: column;">
 
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                    <h4 style="margin: 0; font-size: 0.95rem; color: var(--secondary);">Jury ${juryId} <span style="font-size: 0.8rem; color: #656d70; font-weight: normal;">(${stats.count})</span></h4>
+                    <h4 style="margin: 0; font-size: 0.95rem; color: var(--secondary);">Jury ${juryId} <span style="font-size: 0.8rem; color:#555c5f; font-weight: normal;">(${stats.count})</span></h4>
                     <div>${alertBadge}</div>
                 </div>
 
@@ -187,7 +187,7 @@ window.renderOralHarmonisation = function() {
         `;
     });
 
-    cardsGrid.innerHTML = cardsHtml || "<p style='grid-column: 1 / -1; text-align: center; color: #656d70;'>Aucune donnée de jury disponible.</p>";
+    cardsGrid.innerHTML = cardsHtml || "<p style='grid-column: 1 / -1; text-align: center; color:#555c5f;'>Aucune donnée de jury disponible.</p>";
 };
 
 /**
@@ -205,7 +205,7 @@ window.renderOralDataViz = function() {
     const cohortStats = calculateGradeStats(students);
 
     if (cohortStats.count === 0) {
-        kpiBanner.innerHTML = "<p style='color: #656d70;'>Aucune donnée saisie pour le moment.</p>";
+        kpiBanner.innerHTML = "<p style='color:#555c5f;'>Aucune donnée saisie pour le moment.</p>";
         demoCharts.innerHTML = ""; parcoursCharts.innerHTML = "";
         return;
     }
@@ -213,15 +213,15 @@ window.renderOralDataViz = function() {
     // --- 1. BANDEAU KPI (Indicateurs clés) ---
     kpiBanner.innerHTML = `
         <div style="flex: 1; background: #fff; padding: 20px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); border-left: 5px solid var(--primary);">
-            <div style="font-size: 0.9rem; color: #656d70; text-transform: uppercase;">Moyenne Globale</div>
-            <div style="font-size: 2.5rem; font-weight: bold; color: var(--primary);">${cohortStats.avg} <span style="font-size: 1.2rem; color: #c9c4b6;">/ 20</span></div>
+            <div style="font-size: 0.9rem; color:#555c5f; text-transform: uppercase;">Moyenne Globale</div>
+            <div style="font-size: 2.5rem; font-weight: bold; color: var(--primary);">${cohortStats.avg} <span style="font-size: 1.2rem; color: #5c6366;">/ 20</span></div>
         </div>
         <div style="flex: 1; background: #fff; padding: 20px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); border-left: 5px solid #2f6f5e;">
-            <div style="font-size: 0.9rem; color: #656d70; text-transform: uppercase;">Note Maximale</div>
+            <div style="font-size: 0.9rem; color:#555c5f; text-transform: uppercase;">Note Maximale</div>
             <div style="font-size: 2.5rem; font-weight: bold; color: #2f6f5e;">${cohortStats.max}</div>
         </div>
         <div style="flex: 1; background: #fff; padding: 20px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); border-left: 5px solid #9a4a2e;">
-            <div style="font-size: 0.9rem; color: #656d70; text-transform: uppercase;">Note Minimale</div>
+            <div style="font-size: 0.9rem; color:#555c5f; text-transform: uppercase;">Note Minimale</div>
             <div style="font-size: 2.5rem; font-weight: bold; color: #9a4a2e;">${cohortStats.min}</div>
         </div>
     `;
@@ -241,7 +241,7 @@ window.renderOralDataViz = function() {
         return `
             <div style="margin-bottom: 20px;">
                 <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
-                    <span style="font-weight: bold; color: #161541;">${label} <span style="font-size: 0.8rem; color: #656d70; font-weight: normal;">(${stats.count})</span></span>
+                    <span style="font-weight: bold; color: #161541;">${label} <span style="font-size: 0.8rem; color:#555c5f; font-weight: normal;">(${stats.count})</span></span>
                     <span style="font-weight: bold; color: ${barColor};">${stats.avg}</span>
                 </div>
                 <!-- Jauge accessible RGAA -->
@@ -250,7 +250,7 @@ window.renderOralDataViz = function() {
                          role="progressbar" aria-valuenow="${avgNum}" aria-valuemin="0" aria-valuemax="20" aria-label="Moyenne ${label}">
                         <div style="width: ${percentage}%; background: ${barColor}; height: 100%; border-radius: 6px; transition: width 0.8s ease-out;"></div>
                     </div>
-                    <div style="font-size: 0.75rem; color: #9aa0a2; width: 85px; text-align: right; font-family: monospace;">
+                    <div style="font-size: 0.75rem; color:#5c6366; width: 85px; text-align: right; font-family: monospace;">
                         ${stats.min} <span style="color:#c3c8ec;">↔</span> ${stats.max}
                     </div>
                 </div>
@@ -282,7 +282,7 @@ window.renderOralDataViz = function() {
         const parcoursStudents = students.filter(s => (s.parcours || "Général") === p);
         htmlParcours += createVisualBar(`📍 ${p}`, calculateGradeStats(parcoursStudents));
     });
-    parcoursCharts.innerHTML = htmlParcours || "<p style='color: #656d70;'>Aucun parcours défini.</p>";
+    parcoursCharts.innerHTML = htmlParcours || "<p style='color:#555c5f;'>Aucun parcours défini.</p>";
 };
 
 /**

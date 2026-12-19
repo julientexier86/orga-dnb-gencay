@@ -396,7 +396,7 @@ function renderOralStudentsTable() {
             tr.innerHTML = `
                 <td style="padding: 12px;"><b>${escapeHTML(s.nom.toUpperCase())}</b> ${escapeHTML(s.prenom)}</td>
                 <td style="padding: 12px;"><span style="background:#d5d9f3; padding:2px 6px; border-radius:4px; font-size:0.85em;">${escapeHTML(s.classe)}</span></td>
-                <td style="padding: 12px; font-weight: bold; color: #656d70;">${s.sexe || '?'}</td>
+                <td style="padding: 12px; font-weight: bold; color:#555c5f;">${s.sexe || '?'}</td>
 				<td style="padding: 12px; text-align:center; font-size: 1.2rem;"><span onclick="event.stopPropagation(); togglePriority('${s.id}')" style="cursor:pointer; filter: ${s.isPriority ? 'none' : 'grayscale(1) opacity(0.2)'};" title="${s.isPriority ? 'Prioritaire' : 'Cliquer pour rendre prioritaire'}">⭐</span></td>
                 <td style="padding: 12px;">${escapeHTML(s.langue || '-')}</td>
                 <td style="padding: 12px;">${s.groupId ? '👥 <small>En groupe</small>' : '👤 <small>Individuel</small>'}</td>
@@ -491,7 +491,7 @@ function refreshGroupDisplay(student) {
             list.appendChild(span);
         });
     } else {
-        list.innerHTML = '<span style="color:#9aa0a2; font-size:0.9em; padding:5px;">Individuel</span>';
+        list.innerHTML = '<span style="color:#5c6366; font-size:0.9em; padding:5px;">Individuel</span>';
     }
 
     const addSelect = document.getElementById('add-to-group-select');

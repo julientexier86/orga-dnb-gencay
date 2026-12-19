@@ -104,8 +104,8 @@ function openMappingModal(headers, mapping, fields, data) {
 
     let html = `<table style="width:100%; border-collapse: collapse;">
         <thead><tr style="border-bottom:2px solid #d5d9f3; text-align:left;">
-            <th style="padding:8px; font-size:0.9em; color:#9aa0a2;">Champ Logiciel</th>
-            <th style="padding:8px; font-size:0.9em; color:#9aa0a2;">Colonne Excel</th>
+            <th style="padding:8px; font-size:0.9em; color:#5c6366;">Champ Logiciel</th>
+            <th style="padding:8px; font-size:0.9em; color:#5c6366;">Colonne Excel</th>
         </tr></thead><tbody>`;
 
     fields.forEach(f => {
@@ -122,7 +122,7 @@ function openMappingModal(headers, mapping, fields, data) {
     });
     html += `</tbody></table>`;
     html += `<div style="margin-top:20px; padding-top:10px; border-top:1px dashed #d5d9f3;">
-        <div style="font-size:0.8em; font-weight:bold; color:#656d70; margin-bottom:5px;">Aperçu (Ligne 1) :</div>
+        <div style="font-size:0.8em; font-weight:bold; color:#555c5f; margin-bottom:5px;">Aperçu (Ligne 1) :</div>
         <div style="overflow-x:auto; font-size:0.75em; background:#f7f8ff; padding:5px; border-radius:4px;">
             <code>${escapeHTML(Object.values(data[0]).join(' | ').substring(0, 100))}...</code>
         </div></div>`;

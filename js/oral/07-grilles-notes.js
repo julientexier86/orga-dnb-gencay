@@ -161,7 +161,7 @@ function initOralNotesMenu() {
             <div class="jury-item" onclick="selectJuryForNotes('${juryId}')"
                  style="padding: 12px; margin-bottom: 8px; background: white; border: 1px solid #d5d9f3; border-radius: 6px; cursor: pointer; transition: 0.2s;">
                 <div style="font-weight: bold; color: var(--secondary);">Jury ${juryId}</div>
-                <div style="font-size: 0.75rem; color: #656d70; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${profs || 'Membres non définis'}</div>
+                <div style="font-size: 0.75rem; color:#555c5f; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${profs || 'Membres non définis'}</div>
             </div>
         `;
     });
@@ -223,7 +223,7 @@ window.selectJuryForNotes = function(juryId) {
                     <td style="font-family: monospace; vertical-align: middle;">${timeDisplay}</td>
                     <td style="vertical-align: middle;">
                         <b>${escapeHTML(student.nom.toUpperCase())}</b> ${escapeHTML(student.prenom)}
-                        <br><small style="color:#656d70;">${escapeHTML(student.parcours || student.sujet || 'Individuel')}</small>
+                        <br><small style="color:#555c5f;">${escapeHTML(student.parcours || student.sujet || 'Individuel')}</small>
                     </td>
                     <td style="text-align: center; vertical-align: middle;">
                         <input type="number" step="0.5" min="0" max="20"

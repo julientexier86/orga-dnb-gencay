@@ -129,7 +129,7 @@ function openReleveOptions() {
         card.innerHTML = `
                 <div style="font-size:40px; margin-bottom:10px;">${emoji}</div>
                 <div style="font-weight:bold; color:${color}; font-size:16px;">${title}</div>
-                <div style="font-size:12px; color:#656d70; margin-top:5px;">${desc}</div>
+                <div style="font-size:12px; color:#555c5f; margin-top:5px;">${desc}</div>
             `;
 
         // Effet de survol
@@ -184,7 +184,7 @@ function openReleveOptions() {
     const btnCancel = document.createElement('div');
     btnCancel.innerText = "Annuler";
     Object.assign(btnCancel.style, {
-        marginTop: "25px", color: "#9aa0a2", cursor: "pointer",
+        marginTop: "25px", color: "#5c6366", cursor: "pointer",
         fontSize: "14px", textDecoration: "underline"
     });
     btnCancel.onclick = () => document.body.removeChild(overlay);

@@ -157,7 +157,7 @@ window.renderTeachers = function () {
         // Sécurisation des valeurs
         const noHSE = t.noHSE ? 'checked' : '';
         // Si refus HSE, on grise légèrement la ligne, sinon blanc
-        const rowStyle = t.noHSE ? 'background-color: #d5d9f3; color: #9aa0a2;' : '';
+        const rowStyle = t.noHSE ? 'background-color: #d5d9f3; color:#5c6366;' : '';
 
         // Style de la matière : Fond Sombre + Texte Blanc pour le contraste
         const matStyle = "background-color: #161541; color: white; padding: 5px 8px; border-radius: 4px; font-weight: normal;";
@@ -186,7 +186,7 @@ window.renderTeachers = function () {
     html += `</tbody></table>`;
 
     // Ajout d'un compteur
-    html += `<div style="margin-top:10px; text-align:right; color:#656d70;">
+    html += `<div style="margin-top:10px; text-align:right; color:#555c5f;">
                 Total : <b>${DB.teachers.length}</b> professeurs 
                 (dont <b>${DB.teachers.filter(t => t.noHSE).length}</b> sans HSE)
              </div>`;

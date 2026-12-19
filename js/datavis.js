@@ -456,7 +456,7 @@ function buildMentionsHtml(students) {
         html += `<div style="flex:1; min-width:120px; padding:15px; border-radius:10px; text-align:center; ${borderStyle} ${bgStyle}">
             <div style="font-size:2rem; font-weight:bold; color:${d.color};">${pct(d.count)}%</div>
             <div style="font-size:0.85rem; font-weight:bold; color:${d.color};">${escapeHTML(d.label)}</div>
-            <div style="font-size:0.8rem; color:${isRefuse ? '#9a4a2e' : '#9aa0a2'}; font-weight:${isRefuse ? 'bold' : 'normal'};">${d.count} élève${d.count > 1 ? 's' : ''}</div>
+            <div style="font-size:0.8rem; color:${isRefuse ? '#9a4a2e' : '#5c6366'}; font-weight:${isRefuse ? 'bold' : 'normal'};">${d.count} élève${d.count > 1 ? 's' : ''}</div>
         </div>`;
     });
 
@@ -537,7 +537,7 @@ function renderDatavisStats() {
         const container = document.getElementById('res-datavis')?.querySelector('.card');
         if (container) {
             container.innerHTML = `${buildResultsWorkspaceNav(workspace)}<h3>Tableau de Bord Statistiques</h3>
-                <p style="color:#656d70;">Aucune donnée disponible pour ${getDatavisSourceLabel()}.</p>
+                <p style="color:#555c5f;">Aucune donnée disponible pour ${getDatavisSourceLabel()}.</p>
                 <button class="btn btn-secondary" onclick="DB.config.datavisSource='blank'; renderDatavisStats();">Voir DNB blanc</button>
                 <button class="btn btn-primary" onclick="DB.config.datavisSource='official'; renderDatavisStats();" style="margin-left:8px;">Voir DNB officiel</button>`;
         }
@@ -565,7 +565,7 @@ function renderDatavisStats() {
                     </div>
                 </div>
                 <div style="display:${workspace === 'annual' ? 'none' : 'flex'}; gap:8px; align-items:center; flex-wrap:wrap;">
-                    <select id="datavisSourceSelect" onchange="DB.config.datavisSource=this.value; if(typeof autoSave==='function') autoSave(); renderDatavisStats();" style="padding:8px; border:1px solid #c3c8ec; border-radius:6px; font-weight:bold;">
+                    <select id="datavisSourceSelect" aria-label="Source des résultats" onchange="DB.config.datavisSource=this.value; if(typeof autoSave==='function') autoSave(); renderDatavisStats();" style="padding:8px; border:1px solid #c3c8ec; border-radius:6px; font-weight:bold;">
                         <option value="blank" ${getDatavisSource() === 'blank' ? 'selected' : ''}>DNB blanc</option>
                         <option value="official" ${getDatavisSource() === 'official' ? 'selected' : ''}>DNB officiel</option>
                     </select>
@@ -685,12 +685,12 @@ function renderDatavisStats() {
         viewTableHtml += `
             <tr>
                 <td class="row-header" style="font-weight:bold;">${escapeHTML(g.name)}</td>
-                <td>${stats.total.min}</td><td style="font-weight:bold">${stats.total.moy}</td><td>${stats.total.max}</td><td>${stats.total.med}</td><td style="color:#656d70">${stats.total.ecart}</td>
-                <td>${stats.fr.min}</td><td style="font-weight:bold">${stats.fr.moy}</td><td>${stats.fr.max}</td><td>${stats.fr.med}</td><td style="color:#656d70">${stats.fr.ecart}</td>
-                <td>${stats.math.min}</td><td style="font-weight:bold">${stats.math.moy}</td><td>${stats.math.max}</td><td>${stats.math.med}</td><td style="color:#656d70">${stats.math.ecart}</td>
-                <td>${stats.hg.min}</td><td style="font-weight:bold">${stats.hg.moy}</td><td>${stats.hg.max}</td><td>${stats.hg.med}</td><td style="color:#656d70">${stats.hg.ecart}</td>
-                <td>${stats.sci.min}</td><td style="font-weight:bold">${stats.sci.moy}</td><td>${stats.sci.max}</td><td>${stats.sci.med}</td><td style="color:#656d70">${stats.sci.ecart}</td>
-                <td>${stats.oral.min}</td><td style="font-weight:bold">${stats.oral.moy}</td><td>${stats.oral.max}</td><td>${stats.oral.med}</td><td style="color:#656d70">${stats.oral.ecart}</td>
+                <td>${stats.total.min}</td><td style="font-weight:bold">${stats.total.moy}</td><td>${stats.total.max}</td><td>${stats.total.med}</td><td style="color:#555c5f">${stats.total.ecart}</td>
+                <td>${stats.fr.min}</td><td style="font-weight:bold">${stats.fr.moy}</td><td>${stats.fr.max}</td><td>${stats.fr.med}</td><td style="color:#555c5f">${stats.fr.ecart}</td>
+                <td>${stats.math.min}</td><td style="font-weight:bold">${stats.math.moy}</td><td>${stats.math.max}</td><td>${stats.math.med}</td><td style="color:#555c5f">${stats.math.ecart}</td>
+                <td>${stats.hg.min}</td><td style="font-weight:bold">${stats.hg.moy}</td><td>${stats.hg.max}</td><td>${stats.hg.med}</td><td style="color:#555c5f">${stats.hg.ecart}</td>
+                <td>${stats.sci.min}</td><td style="font-weight:bold">${stats.sci.moy}</td><td>${stats.sci.max}</td><td>${stats.sci.med}</td><td style="color:#555c5f">${stats.sci.ecart}</td>
+                <td>${stats.oral.min}</td><td style="font-weight:bold">${stats.oral.moy}</td><td>${stats.oral.max}</td><td>${stats.oral.med}</td><td style="color:#555c5f">${stats.oral.ecart}</td>
             </tr>`;
     });
     viewTableHtml += `</tbody></table></div>`;
@@ -720,7 +720,7 @@ function renderDatavisStats() {
         const pct = (n) => gTotal > 0 ? (n / gTotal * 100).toFixed(1) : '0';
         const mentionCell = (n, isRefuse) => {
             const style = isRefuse ? 'color:#9a4a2e; font-weight:bold;' : '';
-            return `<td style="text-align:center; ${style}">${n} <span style="font-size:0.8rem; color:${isRefuse ? '#9a4a2e' : '#9aa0a2'};">(${pct(n)}%)</span></td>`;
+            return `<td style="text-align:center; ${style}">${n} <span style="font-size:0.8rem; color:${isRefuse ? '#9a4a2e' : '#5c6366'};">(${pct(n)}%)</span></td>`;
         };
         viewTableHtml += `
             <tr>
@@ -758,7 +758,7 @@ function buildOfficialComparisonHtml() {
     const rows = getComparisonRows();
     if ((DB.officialResults || []).length === 0) {
         return `<div id="view-comparison" class="datavis-view">
-            <p style="color:#656d70;">Importez les résultats officiels pour activer la comparaison.</p>
+            <p style="color:#555c5f;">Importez les résultats officiels pour activer la comparaison.</p>
         </div>`;
     }
     const comparable = rows.filter(row => row.blankAvg !== null && row.officialAvg !== null);
@@ -778,7 +778,7 @@ function buildOfficialComparisonHtml() {
             <div class="stat-card"><h4>Progressions</h4><div class="stat-footer" style="color:#2f6f5e;">${positive}</div></div>
             <div class="stat-card"><h4>Baisses</h4><div class="stat-footer" style="color:#9a4a2e;">${negative}</div></div>
         </div>
-        <div style="color:#656d70; margin-bottom:10px;">
+        <div style="color:#555c5f; margin-bottom:10px;">
             Stables : ${stable}. Non rapprochés : ${officialOnly} officiel(s) uniquement, ${blankOnly} DNB blanc uniquement.
             Les écarts sont calculés sur la moyenne finale /20.
         </div>
