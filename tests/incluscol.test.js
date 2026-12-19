@@ -49,3 +49,8 @@ test('rapprochement : accents, majuscules, homonymes départagés par la date de
     assert.equal(r[3].eleve, null);
     assert.equal(r[3].homonymes, false);
 });
+
+test('chaque code fréquent dit ce qu\'il faut prévoir', () => {
+    const { INCLUSCOL_A_PREVOIR } = require('../js/incluscol.js');
+    for (const c of ['MH102', 'MH421', 'MH513', 'MH533', 'MH611', 'MH665', 'MH402', 'MH310', 'MH529']) assert.ok(INCLUSCOL_A_PREVOIR[c], c);
+});

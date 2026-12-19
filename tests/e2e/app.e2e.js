@@ -432,6 +432,10 @@ test('aménagements : import INCLUSCOL, filtre et tri par type, PDF groupé', as
 
     const [dl] = await Promise.all([page.waitForEvent('download'), page.evaluate(() => exportAmenagPDF('type'))]);
     assert.equal(dl.suggestedFilename(), 'Liste_Amenagements_type.pdf');
+    const [fiches] = await Promise.all([page.waitForEvent('download'), page.evaluate(() => exportFichesAmenagementsPDF())]);
+    assert.equal(fiches.suggestedFilename(), 'Amenagements_par_eleve.pdf');
+    const detail = await page.evaluate(() => incluscolDetailEleve(DB.students.find(s => s.id === 'I1')).map(l => l.code + ':' + (l.prevoir ? 'P' : '-')));
+    assert.deepEqual(detail, ['MH102:P', 'MH611:P', 'MH665:P']);
     assert.deepEqual(erreurs, []);
     await ctx.close();
 });

@@ -239,6 +239,7 @@ function incluscolApercu(lu, rapproches) {
         <p class="incluscol-aide">Les aménagements sont <b>ajoutés</b> à ceux déjà saisis. Seuls les noms, prénoms et codes sont utilisés : téléphones, mails et type de plan ne sont pas enregistrés.</p>
         <div class="incluscol-boutons">
           <button type="button" class="btn btn-secondary" data-act="annuler">Annuler</button>
+          <button type="button" class="btn btn-secondary" data-act="ok-pdf" ${trouves.length ? "" : "disabled"}>Ajouter et télécharger les fiches PDF</button>
           <button type="button" class="btn btn-primary" data-act="ok" ${trouves.length ? "" : "disabled"}>Ajouter les aménagements</button>
         </div>
       </div>`;
@@ -246,15 +247,176 @@ function incluscolApercu(lu, rapproches) {
     const fermer = () => overlay.remove();
     overlay.querySelector('[data-act="annuler"]').onclick = fermer;
     overlay.addEventListener("keydown", e => { if (e.key === "Escape") fermer(); });
-    overlay.querySelector('[data-act="ok"]').onclick = () => {
+    const valider = (avecPdf) => {
         const { crees, poses } = incluscolAppliquer(rapproches);
         fermer();
         if (typeof renderLabels === "function") renderLabels();
         if (typeof renderAmenagements === "function") renderAmenagements();
         if (typeof renderStudents === "function") renderStudents();
         showToast(`${poses} aménagement(s) ajouté(s) à ${trouves.length} élève(s)${crees.length ? ", " + crees.length + " nouveau(x) code(s)" : ""}.`, "success");
+        if (avecPdf) exportFichesAmenagementsPDF(trouves.map(r => r.eleve));
     };
+    overlay.querySelector('[data-act="ok"]').onclick = () => valider(false);
+    overlay.querySelector('[data-act="ok-pdf"]').onclick = () => valider(true);
     overlay.querySelector('[data-act="ok"]').focus();
 }
 
-if (typeof module !== "undefined") module.exports = { INCLUSCOL_CATALOGUE, incluscolNorm, incluscolDate, incluscolLabelPour, incluscolRapprocher };
+// Ce qu'il faut concrètement prévoir le jour de l'épreuve, pour les codes les plus fréquents
+const INCLUSCOL_A_PREVOIR = {
+    MH102: "Horaires tiers-temps : salle et surveillance prolongées d'un tiers de la durée de chaque épreuve écrite.",
+    MH101: "Horaires mi-temps : salle et surveillance prolongées de la moitié de la durée.",
+    MH135: "Horaires mi-temps : salle et surveillance prolongées de la moitié de la durée.",
+    MH103: "Tiers-temps à l'oral : allonger le créneau de passage.",
+    MH121: "L'élève peut sortir avant la fin de la première heure.",
+    MH139: "Sorties pour soins, accompagnées ; temps compensé dans la limite d'un tiers-temps.",
+    MH118: "Pauses possibles avec temps compensé.",
+    MH126: "Pauses possibles avec temps compensé, dans la limite d'un tiers-temps.",
+    MH201: "Placer l'élève dans une salle proche des sanitaires.",
+    MH202: "Placer l'élève dans une salle proche de l'infirmerie.",
+    MH212: "Salle individuelle et surveillant dédié.",
+    MH220: "Salle individuelle et surveillant dédié.",
+    MH214: "Salle à faible effectif.",
+    MH221: "Salle à faible effectif.",
+    MH303: "Commander les sujets en caractères agrandis (Arial 20).",
+    MH304: "Commander les sujets agrandis au format A3.",
+    MH310: "Commander les sujets en caractères agrandis (Arial 16).",
+    MH316: "Commander les sujets en caractères agrandis (Arial 24).",
+    MH306: "Commander le sujet au format numérique.",
+    MH317: "Commander le sujet au format numérique non modifiable.",
+    MH402: "Calculatrice simple, non programmable et sans mémoire, autorisée : la vérifier.",
+    MH404: "Correcteur d'orthographe autorisé, sauf réécriture et dictée, hors connexion.",
+    MH405: "Logiciels habituels autorisés, hors connexion : les vérifier sur le poste avant l'épreuve.",
+    MH413: "L'élève vient avec son ordinateur ou sa tablette, hors connexion.",
+    MH414: "Préparer un ordinateur du centre, hors connexion.",
+    MH421: "L'élève vient avec son ordinateur ou sa tablette, hors connexion ; table près d'une prise.",
+    MH422: "Préparer un ordinateur du centre, hors connexion ; table près d'une prise.",
+    MH513: "Secrétaire scripteur à prévoir (sauf pour la dictée), en salle individuelle.",
+    MH512: "Secrétaire lecteur à prévoir, en salle individuelle.",
+    MH524: "Secrétaire lecteur à prévoir, en salle individuelle.",
+    MH514: "Présence de l'AESH de l'élève (convocation AESH).",
+    MH533: "Présence de l'AESH de l'élève (convocation AESH).",
+    MH528: "Aide à l'installation matérielle avant le début de l'épreuve.",
+    MH529: "Assistant pour reformuler le sujet et les consignes, à la demande de l'élève ; salle à part.",
+    MH534: "Assistant pour séquencer les consignes complexes, à la demande de l'élève ; salle à part.",
+    MH523: "Assistant pour expliciter les sens second et métaphorique ; salle à part.",
+    MH611: "Dictée aménagée : prévoir le texte à trous fourni avec les sujets.",
+    MH665: "Signaler l'aménagement au correcteur (coupon joint à la copie).",
+    MH605: "Pas d'évaluation de LV2.",
+    MH606: "Dispense de la tâche cartographique : le signaler au correcteur.",
+    MH627: "Exercice d'algorithmique adapté : vérifier le sujet reçu.",
+    MH628: "Exercice d'algorithmique neutralisé : le signaler au correcteur.",
+    MH632: "Passage en priorité à l'oral.",
+};
+const INCLUSCOL_RUBRIQUES = ["Temps", "Locaux", "Sujets", "Aides techniques", "Aides humaines", "Adaptations", "Dispenses", "Autre"];
+
+// Aménagements d'un élève, détaillés : codes MH importés, puis aménagements saisis à la main
+function incluscolDetailEleve(s) {
+    const lignes = [];
+    const codes = (s.incluscol && s.incluscol.codes) || [];
+    const couverts = new Set();
+    codes.forEach(code => {
+        const def = INCLUSCOL_CATALOGUE[code] || { nom: "Code inconnu de la nomenclature", rubrique: "Autre" };
+        lignes.push({ rubrique: def.rubrique, code, nom: def.nom, prevoir: INCLUSCOL_A_PREVOIR[code] || "" });
+        couverts.add(incluscolLabelPour(code));
+    });
+    (s.labels || []).forEach(lab => {
+        if (couverts.has(lab)) return;
+        const def = ((DB.config && DB.config.labels) || []).find(l => l.code === lab);
+        const cat = INCLUSCOL_CATALOGUE[lab];
+        lignes.push({ rubrique: cat ? cat.rubrique : "Autre", code: lab, nom: (def && def.name) || (cat && cat.nom) || lab,
+            prevoir: INCLUSCOL_A_PREVOIR[lab] || (lab === "TTEMPS" ? INCLUSCOL_A_PREVOIR.MH102 : "") });
+    });
+    lignes.sort((a, b) => INCLUSCOL_RUBRIQUES.indexOf(a.rubrique) - INCLUSCOL_RUBRIQUES.indexOf(b.rubrique) || a.code.localeCompare(b.code));
+    return lignes;
+}
+
+// PDF : une fiche par élève, avec chaque aménagement attendu et ce qu'il faut prévoir
+function exportFichesAmenagementsPDF(eleves) {
+    const liste = (eleves || DB.students || []).filter(s => (s.labels || []).length || (s.incluscol && s.incluscol.codes && s.incluscol.codes.length))
+        .sort((a, b) => String(a.classe || "").localeCompare(String(b.classe || ""), "fr", { numeric: true }) || String(a.nom).localeCompare(String(b.nom), "fr") || String(a.prenom).localeCompare(String(b.prenom), "fr"));
+    if (!liste.length) return showToast("Aucun élève avec aménagement.", "warning");
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF("p", "mm", "a4");
+    const C = (typeof PDF_CHARTE !== "undefined") ? PDF_CHARTE.couleurs : { bleu: [0, 0, 145], bleuClair: [227, 227, 253], bleuFond: [245, 245, 254], texte: [58, 58, 58], gris: [102, 102, 102], filet: [221, 221, 221] };
+    const W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight();
+    const M = 14, bas = H - 16, larg = W - 2 * M;
+    const salleDe = {};
+    if (DB.distribution) Object.keys(DB.distribution).forEach(r => (DB.distribution[r] || []).forEach(x => { salleDe[normalizeStudentId(x.id)] = r; }));
+    const demandes = liste.some(s => s.incluscol);
+    const entete = () => drawExamPdfHeader(doc, {
+        title: `Aménagements par élève — ${typeof getExamDisplayName === "function" ? getExamDisplayName() : "DNB"}`,
+        subtitle: `${liste.length} élève${liste.length > 1 ? "s" : ""}${demandes ? " · d'après l'extraction INCLUSCOL : à confirmer avec les décisions du recteur" : ""}`,
+        y: 8, compact: true
+    });
+    let y = entete();
+
+    // Hauteur d'une fiche, pour ne jamais la couper entre deux pages
+    const mesurer = lignes => {
+        let h = 14;
+        let rub = null;
+        lignes.forEach(l => {
+            if (l.rubrique !== rub) { h += 6; rub = l.rubrique; }
+            doc.setFontSize(9.5);
+            h += doc.splitTextToSize(`${l.nom}`, larg - 30).length * 4.2;
+            if (l.prevoir) { doc.setFontSize(8.5); h += doc.splitTextToSize(l.prevoir, larg - 34).length * 3.8; }
+            h += 1.5;
+        });
+        return h + 3;
+    };
+
+    liste.forEach(s => {
+        const lignes = incluscolDetailEleve(s);
+        const h = mesurer(lignes);
+        if (y + h > bas) { doc.addPage(); y = entete(); }
+        // Bandeau de l'élève
+        doc.setFillColor(...C.bleuClair);
+        doc.setDrawColor(...C.bleu);
+        doc.setLineWidth(0.4);
+        doc.roundedRect(M, y, larg, 10, 1.5, 1.5, "FD");
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(11.5);
+        doc.setTextColor(...C.bleu);
+        doc.text(`${String(s.nom || "").toUpperCase()} ${s.prenom || ""}`.trim(), M + 3, y + 6.6);
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(9);
+        const infos = [s.classe ? `Classe ${s.classe}` : "", salleDe[normalizeStudentId(s.id)] ? PDF_CHARTE.salle(salleDe[normalizeStudentId(s.id)]) : "", s.tt ? "Tiers-temps" : ""].filter(Boolean).join(" · ");
+        if (infos) doc.text(infos, W - M - 3, y + 6.6, { align: "right" });
+        y += 14;
+        let rub = null;
+        lignes.forEach(l => {
+            if (l.rubrique !== rub) {
+                rub = l.rubrique;
+                doc.setFont("helvetica", "bold");
+                doc.setFontSize(8.5);
+                doc.setTextColor(...C.gris);
+                doc.text(rub.toUpperCase(), M + 2, y + 3);
+                y += 6;
+            }
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(8.5);
+            doc.setTextColor(...C.bleu);
+            doc.text(l.code, M + 4, y + 3);
+            doc.setFont("helvetica", "normal");
+            doc.setFontSize(9.5);
+            doc.setTextColor(...C.texte);
+            const nom = doc.splitTextToSize(l.nom, larg - 30);
+            doc.text(nom, M + 24, y + 3);
+            y += nom.length * 4.2;
+            if (l.prevoir) {
+                doc.setFontSize(8.5);
+                doc.setTextColor(...C.gris);
+                const p = doc.splitTextToSize("→ " + l.prevoir, larg - 34);
+                doc.text(p, M + 28, y + 2.6);
+                y += p.length * 3.8;
+            }
+            y += 1.5;
+        });
+        doc.setDrawColor(...C.filet);
+        doc.setLineWidth(0.3);
+        doc.line(M, y + 1, W - M, y + 1);
+        y += 4;
+    });
+    doc.save(`Amenagements_par_eleve.pdf`);
+}
+
+if (typeof module !== "undefined") module.exports = { INCLUSCOL_A_PREVOIR, INCLUSCOL_CATALOGUE, incluscolNorm, incluscolDate, incluscolLabelPour, incluscolRapprocher };

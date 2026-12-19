@@ -97,6 +97,9 @@ Le détail mois par mois est dans le **[calendrier d'utilisation](CALENDRIER_UTI
     - Les aménagements sont ajoutés à ceux déjà saisis, sans en retirer.
     - Les codes qui ont déjà un équivalent reprennent son comportement : MH102 → `TTEMPS`, MH513 → `SCRIPT`, MH533 → `AESH`, MH421 → `ORDI`, MH611 → `DICT`… Les autres sont créés sous leur code MH, avec leur libellé officiel (nomenclature DNB, session 2027).
     - Téléphones, mails et type de plan (PAP, PPS, PAI) ne sont ni lus ni conservés.
+  - **Fiche PDF par élève** : elle s'obtient au moment de l'import (« Ajouter et télécharger les fiches PDF ») ou par « Imprimer la liste » → « Fiche par élève ».
+    - Pour chaque élève, avec sa classe et sa salle, chaque aménagement est rangé par rubrique (temps, locaux, sujets, aides techniques, aides humaines, adaptations, dispenses), avec son code MH et son libellé officiel.
+    - Sous chaque aménagement figure ce qu'il faut prévoir : horaires tiers-temps, ordinateur près d'une prise, sujets agrandis à commander, secrétaire, AESH, coupon pour le correcteur…
   - **Par type d'aménagement** : un clic sur un code (« Codes & Couleurs ») filtre les élèves. Le compteur indique combien d'élèves ont chaque aménagement. « Trier par type d'aménagement » regroupe la liste par aménagement, et la liste imprimable propose la même vue en PDF.
 
 ### Répartition et surveillances

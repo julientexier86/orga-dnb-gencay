@@ -1,4 +1,4 @@
-// Les 58 générateurs PDF de l'application et la façon de les déclencher (tests/e2e/pdf.e2e.js).
+// Les 59 générateurs PDF de l'application et la façon de les déclencher (tests/e2e/pdf.e2e.js).
 // Fichier .js et non .json : le .gitignore écarte les .json pour ne jamais publier de données.
 module.exports = [
     { id: "01_listes_affichage", js: "exportDisplayPDF()" },
@@ -59,4 +59,5 @@ module.exports = [
     { id: "57_oral_emargement_convoc", js: "exportOralConvocSignSheet()" },
     { id: "58_oral_rotation_jurys_classe", js: "(function(){ if (!oralModeClasse()) jppChangerMode('classe'); const c = jppConfig(); jppClasses().forEach((cl, i) => { c.pp[cl] = DB.teachers[i].id; c.salles[cl] = String(301 + i); }); const P = DB.teachers.map(t => t.civ + ' ' + t.nom + ' ' + t.prenom[0] + '.'); const L = []; ['3A','3B','3C','3D'].forEach((cl, ci) => ['08h30','09h30','10h30','11h30','13h30','14h30','15h30'].forEach((h, hi) => { if ((ci + hi) % 6 !== 5) L.push({ Jour: '20/05/2027', 'Heure début': h, 'Durée': '1h00', Professeur: P[(ci * 3 + hi) % 10], Classe: '3ème ' + cl[1] }); })); c.cours = OralJuryPP.lireCoursDuJour(L, { dateOral: '2027-05-20' }).cours; DB.teachers.push({ id: 'TX1', civ: 'Mme', nom: 'LAMBERT', prenom: 'Claire' }, { id: 'TX2', civ: 'M.', nom: 'COLIN', prenom: 'Yves' }); c.complementaires = [{ nom: 'C1', president: 'TX1', membre: 'TX2', salle: 'CDI', debut: '08:30', fin: '12:00' }]; jppSynchroniserJurys(); runOralAlgorithm(); exportOralRotationPDF(); })()" },
     { id: "59_oral_convocations_seconds_membres", js: "exportOralSecondsMembresPDF();" },
+    { id: "60_amenagements_par_eleve", js: "DB.students.slice(0, 12).forEach((s, i) => { s.incluscol = { codes: i % 2 ? ['MH102', 'MH421', 'MH402', 'MH665'] : ['MH102', 'MH513', 'MH533', 'MH611', 'MH529', 'MH310'] }; s.labels = [...new Set([...(s.labels || []), ...s.incluscol.codes.map(incluscolLabelPour)])]; }); exportFichesAmenagementsPDF()" },
 ];

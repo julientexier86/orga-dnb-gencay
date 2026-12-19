@@ -324,21 +324,21 @@ function openAmenagOptions() {
     Object.assign(modal.style, {
         backgroundColor: 'white', padding: '30px', borderRadius: '12px',
         boxShadow: '0 10px 25px rgba(0,0,0,0.2)', textAlign: 'center',
-        maxWidth: '600px', width: '90%', fontFamily: 'Helvetica, sans-serif'
+        maxWidth: '820px', width: '94%', fontFamily: 'Helvetica, sans-serif'
     });
 
     modal.innerHTML = `<h3 style="color:#161541; margin-top:0;">♿ Liste des Aménagements</h3>`;
 
     const btnContainer = document.createElement('div');
     Object.assign(btnContainer.style, {
-        display: 'flex', gap: '20px', marginTop: '25px', justifyContent: 'center'
+        display: 'flex', flexWrap: 'wrap', gap: '16px', marginTop: '25px', justifyContent: 'center'
     });
 
     // Fonction Helper pour les Cartes
     function createCard(emoji, title, desc, color, action) {
         const card = document.createElement('div');
         Object.assign(card.style, {
-            flex: '1', padding: '20px', border: '2px solid #d5d9f3', borderRadius: '10px',
+            flex: '1 1 160px', padding: '20px', border: '2px solid #d5d9f3', borderRadius: '10px',
             cursor: 'pointer', transition: 'all 0.2s', backgroundColor: '#f7f8ff'
         });
 
@@ -387,8 +387,17 @@ function openAmenagOptions() {
         () => exportAmenagPDF('type')
     );
 
+    const btnFiche = createCard(
+        "🧾",
+        "Fiche par élève",
+        "Chaque aménagement attendu et ce qu'il faut prévoir",
+        "#9a4a2e",
+        () => exportFichesAmenagementsPDF()
+    );
+
     btnContainer.appendChild(btnAlpha);
     btnContainer.appendChild(btnType);
+    btnContainer.appendChild(btnFiche);
     btnContainer.appendChild(btnRoom);
     modal.appendChild(btnContainer);
 

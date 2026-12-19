@@ -1,5 +1,5 @@
 // Garde-fou des PDF de sortie (npm run test:e2e).
-// Génère les 58 documents PDF de l'application sur un projet fictif complet et vérifie :
+// Génère les 59 documents PDF de l'application sur un projet fictif complet et vérifie :
 //   - aucun générateur ne plante ni ne reste muet ;
 //   - aucun texte « undefined », « NaN », « [object … » ni date au format américain ;
 //   - l'année de session affichée est toujours celle du projet ;
@@ -51,7 +51,7 @@ test.before(async () => {
 });
 test.after(async () => { await browser.close(); server.close(); });
 
-test('PDF : les 58 documents sont complets, homogènes et conformes à la charte', { timeout: 600000 }, async () => {
+test('PDF : les 59 documents sont complets, homogènes et conformes à la charte', { timeout: 600000 }, async () => {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
     const page = await ctx.newPage();
     const erreurs = [];
