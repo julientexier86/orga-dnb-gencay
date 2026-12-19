@@ -452,6 +452,56 @@ const INCLUSCOL_A_PREVOIR = {
     MH627: "Exercice d'algorithmique adapté : vérifier le sujet reçu.",
     MH628: "Exercice d'algorithmique neutralisé : le signaler au correcteur.",
     MH632: "Passage en priorité à l'oral.",
+    // Temps
+    MH130: "Oral : allonger le créneau de passage de la moitié de sa durée.",
+    MH136: "Oral : allonger le créneau de passage de la moitié de sa durée.",
+    MH119: "Sorties pour soins possibles, temps compensé : noter les heures de sortie et de retour sur le procès-verbal.",
+    MH120: "L'élève peut se lever ou faire une pause, sans temps supplémentaire : prévenir les surveillants.",
+    // Locaux
+    MH204: "Salle au rez-de-chaussée ou desservie par un ascenseur.",
+    MH205: "Salle au rez-de-chaussée ou desservie par un ascenseur.",
+    MH206: "Salle et circulations accessibles en fauteuil roulant (sanitaires compris).",
+    MH207: "Table près d'une prise de courant.",
+    MH208: "Placer l'élève face au surveillant, pour la lecture labiale ; consignes données de face, sans masque.",
+    MH209: "Éclairage adapté : place près d'une fenêtre ou lampe d'appoint, selon le besoin indiqué.",
+    MH210: "Table à hauteur réglable ou adaptée au fauteuil roulant.",
+    MH211: "Mobilier ou poste de travail adapté : le vérifier dans la salle avant l'épreuve.",
+    MH219: "Salle et circulations accessibles (PMR), sanitaires compris.",
+    // Sujets
+    MH301: "Commander les sujets en braille intégral.",
+    MH302: "Commander les sujets en braille abrégé.",
+    // Aides techniques
+    MH401: "Le surveillant porte le micro du système haute fréquence fourni par l'élève.",
+    MH403: "Matériel spécifique de l'élève autorisé : le vérifier avant l'épreuve.",
+    MH415: "Ne concerne pas le DNB : à vérifier avec la décision.",
+    MH419: "L'élève apporte son matériel : le vérifier avant l'épreuve.",
+    MH420: "Matériel pour déficience visuelle (loupe, plage braille…) : le vérifier ; table près d'une prise si besoin.",
+    // Aides humaines
+    MH502: "Assistant spécialisé (lecture labiale) à prévoir.",
+    MH503: "Interprète en langue des signes à prévoir pour l'oral.",
+    MH504: "Codeur LfPC à prévoir.",
+    MH505: "Aide à l'installation du matériel avant le début de l'épreuve.",
+    MH506: "Accompagnement aux toilettes à prévoir (AESH ou personnel désigné).",
+    MH507: "Lecteur pour lire le sujet à voix haute et le reformuler ; salle de reformulation.",
+    MH508: "Le surveillant lit les consignes à voix haute, face à l'élève.",
+    MH516: "Secrétaire lecteur-scripteur à prévoir (sauf pour la dictée), en salle individuelle.",
+    MH521: "Assistant pour reformuler les consignes ; salle de reformulation.",
+    MH522: "Assistant pour découper les consignes complexes ; salle de reformulation.",
+    MH525: "Assistant spécialisé (déficience visuelle) à prévoir.",
+    MH526: "Interprète en langue des signes à prévoir pour l'oral.",
+    MH527: "Codeur LfPC à prévoir.",
+    MH530: "Le surveillant lit les consignes en articulant, face à l'élève.",
+    // Adaptations
+    MH601: "Remettre par écrit les consignes données à l'oral (annonces de début et de fin comprises).",
+    MH602: "Oral : l'élève peut communiquer par écrit avec le jury ; prévenir le jury.",
+    MH670: "Remettre par écrit les consignes données à l'oral (annonces de début et de fin comprises).",
+    MH671: "Oral : l'élève peut communiquer par écrit avec le jury ; prévenir le jury.",
+    MH624: "Oral de soutenance adapté : prévenir le jury et lui transmettre la décision.",
+    MH631: "Épreuves passées en milieu hospitalier : organisation avec la division des examens.",
+    // Dispenses
+    MH609: "Notes conservées d'une session précédente : rien à prévoir le jour de l'épreuve.",
+    MH610: "Épreuves étalées sur plusieurs sessions : vérifier les épreuves à passer cette année.",
+    MH621: "Pas d'épreuve de langue vivante.",
 };
 const INCLUSCOL_RUBRIQUES = ["Temps", "Locaux", "Sujets", "Aides techniques", "Aides humaines", "Adaptations", "Dispenses", "Autre"];
 

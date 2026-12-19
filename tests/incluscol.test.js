@@ -82,3 +82,12 @@ test("exceptions : un nouvel import conserve les ajouts et retraits de l'établi
     assert.ok(s.labels.includes("ORDI"));
     assert.ok(!s.labels.includes("DICT"));
 });
+
+test('chaque code de la nomenclature a une consigne pratique, cohérente avec la règle des salles', () => {
+    const { INCLUSCOL_A_PREVOIR, INCLUSCOL_CATALOGUE } = require('../js/incluscol.js');
+    for (const [code, def] of Object.entries(INCLUSCOL_CATALOGUE)) {
+        assert.ok(INCLUSCOL_A_PREVOIR[code], 'consigne manquante : ' + code);
+        if (def.reformulation) assert.match(INCLUSCOL_A_PREVOIR[code], /salle de reformulation/, code);
+        if (def.isole) assert.match(INCLUSCOL_A_PREVOIR[code], /salle individuelle/i, code);
+    }
+});
