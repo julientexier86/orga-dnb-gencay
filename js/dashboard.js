@@ -52,10 +52,6 @@ function getDashboardActionTarget(action) {
     return map[action] || 'dashboard';
 }
 
-function goDashboardAction(action) {
-    const targetId = getDashboardActionTarget(action);
-    goDashboardTarget(targetId);
-}
 
 function goDashboardTarget(targetId) {
     const target = document.getElementById(targetId);

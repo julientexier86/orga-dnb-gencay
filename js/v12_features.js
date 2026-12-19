@@ -183,33 +183,8 @@ window.resetSelectedExamProfileToDefault = function() {
     showConfirm(message, reset);
 };
 
-// Fonction appelee quand le menu deroulant change
-window.handleExamTypeChange = function(value) {
-    if (!DB.config) DB.config = {};
-    ensureExamProfiles();
-    saveActiveExamProfile();
+// handleExamTypeChange : voir plus bas dans ce fichier (seule version active).
 
-    DB.config.examType = value || "DNB Blanc";
-    const customContainer = document.getElementById('customExamContainer');
-    const customInput = document.getElementById('customExamInput');
-
-    if (value === 'CUSTOM') {
-        if (customContainer) {
-            customContainer.style.display = 'block';
-            customContainer.setAttribute('aria-hidden', 'false');
-        }
-        if (customInput) customInput.focus();
-    } else {
-        if (customContainer) {
-            customContainer.style.display = 'none';
-            customContainer.setAttribute('aria-hidden', 'true');
-        }
-    }
-
-    loadExamProfile(getExamProfileKey());
-    refreshExamDependentViews();
-    if (typeof autoSave === 'function') autoSave();
-};
 
 // Helper appele par TOUS les exports PDF pour recuperer le bon titre
 window.getExamTitle = function() {
@@ -1093,11 +1068,6 @@ window.renderAnalyseCorrections = function() {
 // === FONCTIONS MANQUANTES POUR L'ANALYSE ===
 // =========================================================
 
-function importMissingLabels() {
-    if (!DB.config.labels || DB.config.labels.length === 0) {
-        DB.config.labels = JSON.parse(JSON.stringify(DEFAULT_LABELS));
-    }
-}
 
 // =========================================================
 // === EXPORT POCHETTES CORRECTEURS (A3 PDF) ===
@@ -1752,31 +1722,6 @@ function getGlobalComparisonHtml() {
     return html;
 }
 
-function getComparisonTableHtml(subj) {
-    const students = DB.students.filter(s => s.grades && s.grades[subj]);
-    if (students.length === 0) return "<p>Aucune donnée de comparaison disponible.</p>";
-
-    let html = `<table class='table'><thead><tr>
-                <th>Élève</th><th>Classe</th><th>${getExamTitle()}</th><th>Moy. Annuelle</th><th>Écart</th>
-                </tr></thead><tbody>`;
-
-    students.forEach(s => {
-        const dnb = s.grades[subj] || 0;
-        const annuel = (s.annualGrades && s.annualGrades[subj]) ? s.annualGrades[subj] : null;
-        const ecart = annuel !== null ? (dnb - annuel).toFixed(1) : "-";
-        const color = ecart > 2 ? 'text-danger' : (ecart < -2 ? 'text-primary' : 'text-success');
-
-        html += `<tr>
-            <td>${escapeHTML(s.nom)} ${escapeHTML(s.prenom)}</td>
-            <td>${escapeHTML(s.classe)}</td>
-            <td><b>${dnb}</b></td>
-            <td>${annuel || '-'}</td>
-            <td class="${color}"><b>${ecart}</b></td>
-        </tr>`;
-    });
-    html += "</tbody></table>";
-    return html;
-}
 
 // ============================================================================
 // FONCTIONS D'EXPORTATION (EXCEL & PDF) - Tableau comparatif
@@ -1865,29 +1810,6 @@ window.exportTableToPDF = function() {
 // === REINITIALISATION DES LOTS ===
 // =========================================================
 
-function resetLots(subjectKey) {
-    if (!subjectKey) return;
-
-    const confirmMessage = `Êtes-vous sûr de vouloir effacer la répartition des lots pour la matière "${subjectKey.toUpperCase()}" ? \n\nLes correcteurs seront conservés, mais les listes d'élèves seront vidées.`;
-
-    showConfirm(confirmMessage, () => {
-        try {
-            if (typeof createActionBackup === 'function') createActionBackup(`Avant reset lots ${subjectKey.toUpperCase()}`);
-            DB.corrections.lots[subjectKey] = [];
-
-            if (typeof saveDB === 'function') {
-                saveDB();
-            }
-
-            renderLotsResult(subjectKey);
-
-            console.log(`[Reset] Lots réinitialisés pour : ${subjectKey}`);
-        } catch (error) {
-            console.error("Erreur lors du reset des lots :", error);
-            alert("Une erreur est survenue lors de la réinitialisation.");
-        }
-    });
-}
 
 // ============================================================================
 // MODULE : REPARTITION MANUELLE ASSISTEE (DRAG & DROP)

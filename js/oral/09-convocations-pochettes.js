@@ -32,11 +32,8 @@ function getStudentOralSchedule(studentId) {
 /**
  * @why Trouve le nom de la salle affectée à un jury.
  */
-function getJuryRoomName(juryId) {
-    if (!DB.oralConfig.rooms) return "Non assignée";
-    const room = DB.oralConfig.rooms.find(r => r.jury == juryId);
-    return room ? (room.nom || room.name || `Salle ${room.id}`) : "Non assignée";
-}
+// getJuryRoomName : voir js/oral/10-imports-utilitaires.js (seule version active).
+
 
 /**
  * @why Construit l'en-tête officiel standardisé pour tous les documents.

@@ -105,32 +105,8 @@ function saveExamSlots() {
 }
 
 
-// --- 2. SURCHARGE : TABLEAU DE CONFIGURATION ---
-// On remplace la fonction existante pour ajouter le bouton "Découper"
-// --- Mise à jour pour élargir les cases durées ---
-window.renderExamTable = function () {
-    const b = document.getElementById('examTable');
-    b.innerHTML = '';
-    DB.exams.forEach((e, i) => {
-        // Vérifie si "découpé"
-        const hasSlots = e.slots && (e.slots.std.length > 1 || e.slots.tt.length > 1);
-        const btnStyle = hasSlots ? "background:#2f6f5e; color:white;" : "background:#5c6366; color:white;";
-        const btnText = hasSlots ? "✅ Découpé" : "✂️ Découper";
+// renderExamTable : voir js/labels_engine.js (seule version active).
 
-        b.innerHTML += `
-        <tr>
-            <td>${escapeHTML(e.name)}<br>
-                <button class="btn btn-sm" style="${btnStyle}; font-size:0.75rem; padding:2px 6px; margin-top:3px;" onclick="openSlotConfig(${i})">${btnText}</button>
-            </td>
-            <td><input type="date" value="${e.date}" onchange="updateExam(${i},'date',this.value)"></td>
-            <td><input type="time" value="${e.time}" onchange="updateExam(${i},'time',this.value)"></td>
-            <td><input type="time" value="${e.timeTT || e.time}" style="background-color:#fbf6ef;" onchange="updateExam(${i},'timeTT',this.value)"></td>
-
-            <td><input type="number" value="${e.durStd}" style="width:90px; text-align:center" onchange="updateExam(${i},'durStd',this.value)"></td>
-            <td style="color:var(--tt-color)"><input type="number" value="${e.durTT}" style="width:90px; text-align:center" onchange="updateExam(${i},'durTT',this.value)"></td>
-        </tr>`;
-    });
-};
 
 
 
@@ -2979,102 +2955,7 @@ function addSmartLogo(doc, x, y, size) {
 // === EXTENSION : GESTION DYNAMIQUE DES ÉPREUVES (ADD/EDIT/DEL) ===
 // ============================================================
 
-// 1. Nouvelle fonction pour AJOUTER une épreuve
-window.addExam = function () {
-    // On prend la date de la dernière épreuve pour pré-remplir, ou la date du jour
-    let defaultDate = DB.exams.length > 0 ? DB.exams[DB.exams.length - 1].date : "2026-06-01";
-
-    DB.exams.push({
-        name: "Nouvelle Épreuve",
-        date: defaultDate,
-        time: "09:00",
-        timeTT: "09:00",
-        durStd: 60,
-        durTT: 80,
-        slots: { std: [], tt: [] } // Important pour le découpage
-    });
-
-    renderExamTable();
-    if (typeof saveActiveExamProfile === 'function') saveActiveExamProfile();
-    if (typeof renderDashboard === 'function') renderDashboard();
-    if (typeof autoSave === 'function') autoSave();
-};
-
-// 2. Nouvelle fonction pour SUPPRIMER une épreuve
-window.removeExam = function (index) {
-    const examName = DB.exams[index].name;
-
-    // Alerte de sécurité car cela impacte le planning
-    showConfirm(`⚠️ Supprimer l'épreuve "${examName}" ?\n\nAttention : Si vous avez déjà fait un planning ou une répartition pour cette épreuve, les données associées seront décalées ou perdues.`, () => {
-
-        // Suppression de l'épreuve
-        DB.exams.splice(index, 1);
-
-        // Nettoyage du planning pour éviter les clés orphelines (Optionnel mais propre)
-        // On supprime les entrées de planning qui commençaient par cet index
-        Object.keys(DB.planning).forEach(key => {
-            if (key.startsWith(index + "_")) {
-                delete DB.planning[key];
-            }
-        });
-
-        if (typeof saveActiveExamProfile === 'function') saveActiveExamProfile();
-        if (typeof renderDashboard === 'function') renderDashboard();
-        renderExamTable();
-        if (typeof autoSave === 'function') autoSave();
-    });
-};
-
-// 3. Surcharge de la fonction d'affichage du tableau (RENDER)
-// Cette version remplace la version précédente pour inclure les boutons et les inputs
-window.renderExamTable = function () {
-    const tbody = document.getElementById('examTable');
-    if (!tbody) return;
-    tbody.innerHTML = '';
-
-    DB.exams.forEach((e, i) => {
-        // Logique du bouton "Découpage" (conservée)
-        const hasSlots = e.slots && (e.slots.std.length > 1 || e.slots.tt.length > 1);
-        const btnStyle = hasSlots ? "background:#2f6f5e; color:white;" : "background:#5c6366; color:white;";
-        const btnText = hasSlots ? "✅ Découpé" : "✂️ Découper";
-
-        // Construction de la ligne
-        const row = document.createElement('tr');
-        row.innerHTML = `
-        <td>
-            <div style="display:flex; gap:5px; margin-bottom:4px;">
-                <input type="text" value="${escapeHTML(e.name)}"
-                       style="font-weight:bold; width:100%; border:1px solid #c3c8ec; padding:4px;"
-                       onchange="updateExam(${i},'name',this.value)">
-
-                <button class="btn btn-danger btn-sm" onclick="removeExam(${i})"
-                        style="padding:2px 8px; font-size:1rem;" title="Supprimer">🗑️</button>
-            </div>
-            <button class="btn btn-sm" style="${btnStyle}; font-size:0.75rem; padding:2px 6px; width:100%;"
-                    onclick="openSlotConfig(${i})">${btnText}</button>
-        </td>
-        <td style="vertical-align:top"><input type="date" value="${e.date}" onchange="updateExam(${i},'date',this.value)"></td>
-        <td style="vertical-align:top"><input type="time" value="${e.time}" onchange="updateExam(${i},'time',this.value)"></td>
-        <td style="vertical-align:top"><input type="time" value="${e.timeTT || e.time}" style="background-color:#fbf6ef;" onchange="updateExam(${i},'timeTT',this.value)"></td>
-
-        <td style="vertical-align:top"><input type="number" value="${e.durStd}" style="width:70px; text-align:center" onchange="updateExam(${i},'durStd',this.value)"></td>
-        <td style="vertical-align:top; color:var(--tt-color)"><input type="number" value="${e.durTT}" style="width:70px; text-align:center" onchange="updateExam(${i},'durTT',this.value)"></td>
-        `;
-        tbody.appendChild(row);
-    });
-
-    // Ajout de la ligne "Ajouter une épreuve"
-    const addRow = document.createElement('tr');
-    addRow.innerHTML = `
-        <td colspan="6" style="text-align:center; background-color:#f7f8ff; padding:10px;">
-            <button class="btn btn-success" onclick="addExam()" style="border-style:dashed;">➕ Ajouter une épreuve</button>
-        </td>
-    `;
-    tbody.appendChild(addRow);
-};
-
-// On force le rafraichissement immédiat pour voir les changements
-renderExamTable();
+// addExam, removeExam, renderExamTable : voir js/labels_engine.js (seules versions actives).
 
 // Sécurité anti-fermeture accidentelle
 window.addEventListener('beforeunload', function (e) {

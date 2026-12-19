@@ -104,13 +104,6 @@ function findKey(row, keywords) {
     return null; 
 }
 
-function parseGrade(val) { 
-    if (val === undefined || val === null || val === "") return null; 
-    if (typeof val === 'number') return val; 
-    let vStr = val.toString().replace(',', '.').trim(); 
-    let num = parseFloat(vStr); 
-    return isNaN(num) ? null : num; 
-}
 
 function cleanNumber(val) {
     if (val === undefined || val === null || val === "") return null;

@@ -93,11 +93,6 @@ function parseOfficialNumber(value) {
     return Number.isFinite(num) ? num : null;
 }
 
-function asNumberOrNull(value) {
-    if (value === undefined || value === null || value === '') return null;
-    const num = parseFloat(String(value).replace(',', '.'));
-    return Number.isFinite(num) ? num : null;
-}
 
 function getScienceScore(student) {
     if (!student || !student.grades) return null;

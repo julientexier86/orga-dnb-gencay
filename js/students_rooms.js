@@ -356,7 +356,7 @@ function createRoomCard(name, list, roomData, isBuffer) {
 
     return card;
 }
-function handleDragStart(e, student, roomName) { draggedStudent = student; sourceRoomName = roomName; e.dataTransfer.effectAllowed = 'move'; }
+
 function handleDragOver(e, bodyElement, currentCount, maxCap) { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; const card = bodyElement.parentElement; card.classList.remove('drag-over-green', 'drag-over-red'); if (currentCount < maxCap) card.classList.add('drag-over-green'); else card.classList.add('drag-over-red'); }
 function handleDragLeave(e, card) { card.classList.remove('drag-over-green', 'drag-over-red'); }
 function handleDrop(e, targetRoomName) {
@@ -592,6 +592,5 @@ function executeDistribution() {
 
 
 
-function getTakenTeachersForExam(examIdx) { let taken = []; const nbSurv = DB.config.nbSurv || 1; DB.rooms.forEach(room => { for (let i = 0; i < nbSurv; i++) { const val = DB.planning[`${examIdx}_${room.nom}_${i}`]; if (val) taken.push(val); } }); return taken; }
-function countOccurrences(arr, val) { return arr.filter((v) => (v === val)).length; }
+
 function addMinutes(time, mins) { if (!time) return "??:??"; const [h, m] = time.split(':').map(Number); const date = new Date(); date.setHours(h, m + mins); return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); }

@@ -1,29 +1,4 @@
 // === MODULE: grades_extended ===
-// --- NOTES MANUELLES : OUVRIR MODAL ---
-function openManualGradeModal(studentId) {
-    const s = DB.students.find(st => st.id == studentId);
-    if(!s) return;
-    document.getElementById('manualGradeStudentId').value = s.id;
-    document.getElementById('manualGradeTitle').innerText = `Notes de ${s.nom} ${s.prenom}`;
-    const g = s.grades || {};
-    document.getElementById('mGradeFr').value = g.fr ?? "";
-    document.getElementById('mGradeMath').value = g.math ?? "";
-    document.getElementById('mGradeHg').value = g.hg ?? "";
-    document.getElementById('mGradeSvt').value = g.svt ?? "";
-    document.getElementById('mGradePc').value = g.pc ?? "";
-    document.getElementById('mGradeTech').value = g.tech ?? "";
-    const emcCont = document.getElementById('containerMGradeEmc');
-    const labelHg = document.getElementById('labelHg');
-    if (DB.config.splitHGEMC) {
-        labelHg.innerText = "Hist-Géo";
-        emcCont.style.display = "block";
-        document.getElementById('mGradeEmc').value = g.emc ?? "";
-    } else {
-        labelHg.innerText = "HG / EMC";
-        emcCont.style.display = "none";
-    }
-    document.getElementById('manualGradeModal').style.display = 'flex';
-}
 
 // --- NOTES MANUELLES : SAUVEGARDER ---
 function saveManualGrades() {
@@ -47,86 +22,7 @@ function saveManualGrades() {
     if(typeof showToast === 'function') showToast("Modifications enregistrées");
 }
 
-// --- SIMULATION : MODAL ÉDITION ---
-function openSimuGradeModal(studentId) {
-    const student = DB.students.find(s => s.id === studentId);
-    if (!student) return;
-    const g = student.grades || {};
 
-    const overlay = document.createElement('div');
-    overlay.id = 'simu-modal-overlay';
-    Object.assign(overlay.style, {
-        position: 'fixed', top: '0', left: '0', width: '100%', height: '100%',
-        backgroundColor: 'rgba(0,0,0,0.6)', zIndex: '9999',
-        display: 'flex', alignItems: 'center', justifyContent: 'center'
-    });
-    overlay.innerHTML = `
-        <div style="background:white; border-radius:8px; width:450px; max-width:95%; box-shadow:0 10px 30px rgba(0,0,0,0.3);">
-            <div style="background:#161541; color:white; padding:15px; border-radius:8px 8px 0 0; display:flex; justify-content:space-between; align-items:center;">
-                <h5 style="margin:0;">Édition : ${escapeHTML(student.nom)} ${escapeHTML(student.prenom)}</h5>
-                <span style="cursor:pointer; font-size:1.5rem;" onclick="closeSimuGradeModal()">×</span>
-            </div>
-            <div style="padding:20px;">
-                <p style="background:#dbeafe; padding:10px; border-radius:5px; font-size:0.9rem;">Saisissez les notes. Laissez vide pour effacer.</p>
-                <div style="margin-bottom:15px;">
-                    <label style="font-weight:bold; display:block; margin-bottom:5px;">Note d'Oral (sur 20)</label>
-                    <input type="number" id="modal-edit-oral" style="width:100%; padding:8px; border:1px solid #c3c8ec; border-radius:4px;"
-                           value="${g.oral !== undefined ? g.oral : ''}" min="0" max="20" step="0.01">
-                </div>
-                <div style="margin-bottom:20px;">
-                    <label style="font-weight:bold; display:block; margin-bottom:5px;">Moyenne Générale (sur 20)</label>
-                    <input type="number" id="modal-edit-gen" style="width:100%; padding:8px; border:1px solid #c3c8ec; border-radius:4px;"
-                           value="${g.genAvg !== undefined ? g.genAvg : ''}" min="0" max="400" step="0.01">
-                </div>
-                <div style="text-align:right; display:flex; gap:10px; justify-content:flex-end;">
-                    <button class="btn btn-secondary" onclick="closeSimuGradeModal()">Annuler</button>
-                    <button class="btn btn-success" onclick="saveSimuGradeModal(${student.id})">💾 Enregistrer</button>
-                </div>
-            </div>
-        </div>`;
-    document.body.appendChild(overlay);
-    document.getElementById('modal-edit-oral').focus();
-    overlay.addEventListener('keydown', function(e) {
-        if (e.key === 'Escape') closeSimuGradeModal();
-        if (e.key === 'Enter') saveSimuGradeModal(student.id);
-    });
-}
-
-function closeSimuGradeModal() {
-    const overlay = document.getElementById('simu-modal-overlay');
-    if (overlay) overlay.remove();
-}
-
-function saveSimuGradeModal(studentId) {
-    const student = DB.students.find(s => s.id === studentId);
-    if (!student) return;
-    const valOral = document.getElementById('modal-edit-oral').value.trim();
-    const valGen = document.getElementById('modal-edit-gen').value.trim();
-    if (!student.grades) student.grades = {};
-    if (valOral === '') delete student.grades.oral;
-    else student.grades.oral = parseFloat(valOral);
-    if (valGen === '') delete student.grades.genAvg;
-    else student.grades.genAvg = parseFloat(valGen);
-    if (typeof saveDB === 'function') saveDB();
-    closeSimuGradeModal();
-    renderSimulation();
-}
-
-// --- CALCUL HG/EMC PONDÉRÉ ---
-function getNoteHGEMC(student) {
-    if (!student || !student.grades) return null;
-    return CalculsDNB.noteHGEMC(student.grades, !!DB.config.splitHGEMC);
-}
-
-function getDetailSciences(student) {
-    if (!student || !student.grades) return { average: null, detail: "" };
-    const g = student.grades;
-    const parts = [['SVT', g.svt], ['PC', g.pc], ['Tech', g.tech]].filter(([, v]) => CalculsDNB.validNum(v) !== null);
-    if (!parts.length) return { average: null, detail: "" };
-    // Corrige l'ancien calcul qui concaténait les notes saisies en texte ("12" + "14")
-    const average = CalculsDNB.moyenne(parts.map(([, v]) => CalculsDNB.validNum(v)));
-    return { average, detail: parts.length > 1 ? parts.map(([k, v]) => `${k}: ${v}`).join(" | ") : "" };
-}
 
 function getDetailHGEMC(student) {
     if (!student || !student.grades) return { average: null, detail: "" };

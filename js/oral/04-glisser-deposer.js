@@ -1,14 +1,4 @@
 // === Oral DNB V2 — 04-glisser-deposer ===
-// (découpage de l’ancien js/oral_dnb.js, ordre de chargement significatif)
-// --- LOGIQUE DRAG & DROP ORAL ---
-function handleOralDragOver(e) {
-    e.preventDefault();
-    e.currentTarget.style.backgroundColor = "#dcebe4"; // Feedback visuel vert
-}
-
-function handleOralDragLeave(e) {
-    e.currentTarget.style.backgroundColor = ""; // Reset
-}
 
 /**
  * @why Génère le planning PDF de l'épreuve orale au format paysage.

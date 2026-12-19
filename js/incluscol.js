@@ -271,8 +271,6 @@ function incluscolLireFichier(f) {
     reader.readAsArrayBuffer(f);
 }
 
-// Compatibilité : ancien nom du bouton
-function incluscolOuvrirFichier() { incluscolOuvrirPanneau(); }
 
 // Aperçu dans le panneau : rien n'est modifié tant que l'utilisateur n'a pas validé
 function incluscolApercu(lu, rapproches) {

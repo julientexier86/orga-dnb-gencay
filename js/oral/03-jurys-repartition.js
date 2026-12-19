@@ -405,36 +405,6 @@ function addManualTeacher(e) {
  * @why Centralise la mise à jour de l'interface de configuration de l'oral
  * pour garantir que la vue correspond toujours aux données importées.
  */
-function renderOralConfig() {
-    // 1. Restauration des champs de saisie simples (Modalités et Temps)
-    // On vérifie l'existence des éléments du DOM avant de leur assigner une valeur pour éviter les erreurs
-    const nameInput = document.getElementById('oral-name');
-    const dateInput = document.getElementById('oral-date');
-    const startInput = document.getElementById('oral-start');
-    const endInput = document.getElementById('oral-end');
-
-    // Note : Adapte "DB.oral" selon la structure exacte de ton objet de sauvegarde
-    if (DB.oral) {
-        if (nameInput) nameInput.value = DB.oral.name || "";
-        if (dateInput) dateInput.value = DB.oral.date || "";
-        if (startInput) startInput.value = DB.oral.startTime || "";
-        if (endInput) endInput.value = DB.oral.endTime || "";
-    }
-
-    // 2. Restauration des listes dynamiques (Pauses, Langues, Thématiques)
-    // On appelle les fonctions de rendu spécifiques à l'oral si elles existent
-    if (typeof renderPauses === 'function') {
-        renderPauses();
-    }
-
-    if (typeof renderLanguages === 'function') {
-        renderLanguages();
-    }
-
-    if (typeof renderThemes === 'function') {
-        renderThemes();
-    }
-}
 
 /**
  * @why Regénère l'interface des thématiques et sujets pour garantir
@@ -506,12 +476,8 @@ function openOralDistribWizard() {
 /**
  * @why Vide la répartition existante.
  */
-function clearOralDistribution() {
-    showConfirm("⚠️ Voulez-vous vraiment effacer la répartition actuelle ?", () => {
-        DB.oralDistribution = {};
-        renderOralVisualDistribution();
-    });
-}
+// clearOralDistribution : voir js/oral/04-glisser-deposer.js (seule version active).
+
 
 /**
  * @why Audit de faisabilité linguistique. Vérifie que les compétences linguistiques

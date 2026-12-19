@@ -27,35 +27,6 @@ function generateSecureID() {
 // 🛠️ 2. FONCTION DE RÉPARATION DE BACKUP (À remplacer, vers la ligne 140)
 // ============================================================================
 
-function sanitizeBackupIDs() {
-    if (!DB.students || DB.students.length === 0) return;
-
-    const seenIds = new Set();
-    const idChanges = {};
-
-    DB.students.forEach(student => {
-        if (!student.id || seenIds.has(student.id)) {
-            const oldId = student.id;
-            const newId = generateSecureID(); // Appel sécurisé hors ligne
-            student.id = newId;
-            idChanges[`${oldId}_${student.nom}_${student.prenom}`] = newId;
-        }
-        seenIds.add(student.id);
-    });
-
-    if (DB.corrections && DB.corrections.lots) {
-        Object.keys(DB.corrections.lots).forEach(subject => {
-            DB.corrections.lots[subject].forEach(lot => {
-                if (lot.copies) {
-                    lot.copies.forEach(copy => {
-                        const changeKey = `${copy.id}_${copy.nom}_${copy.prenom}`;
-                        if (idChanges[changeKey]) copy.id = idChanges[changeKey];
-                    });
-                }
-            });
-        });
-    }
-}
 
 // ============================================================================
 // 🛠️ 3. MODULE ÉLÈVES - Création et Import (À remplacer, vers la ligne 475 et 1500)

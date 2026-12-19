@@ -218,6 +218,38 @@ test('accessibilité sur téléphone : écrans remplis sans violation ni débord
     assert.deepEqual(debordements, []);
 });
 
+test('aucune fonction n\'est définie deux fois (seules les enveloppes connues remplacent une fonction)', async () => {
+    // Chaque script signale, après son chargement, les fonctions globales qu'il a remplacées.
+    const ctx = await browser.newContext();
+    await ctx.route('**/js/**/*.js', async route => {
+        const url = new URL(route.request().url());
+        if (url.pathname.includes('/vendor/')) return route.continue();
+        const r = await route.fetch();
+        await route.fulfill({ response: r, body: (await r.text()) + `\n;window.__snap && window.__snap(${JSON.stringify(url.pathname)});` });
+    });
+    await ctx.addInitScript(() => {
+        const vus = new Map();
+        window.__remplacees = [];
+        window.__snap = f => {
+            for (const k of Object.getOwnPropertyNames(window)) {
+                let v; try { v = window[k]; } catch { continue; }
+                if (typeof v !== 'function' || k.startsWith('__')) continue;
+                const prec = vus.get(k);
+                if (prec && prec.fn !== v) window.__remplacees.push(`${k} : ${prec.f} -> ${f}`);
+                if (!prec || prec.fn !== v) vus.set(k, { fn: v, f });
+            }
+        };
+    });
+    const page = await ctx.newPage();
+    await page.goto(base);
+    await page.waitForFunction(() => typeof window.cleanDB === 'function');
+    // Enveloppes voulues : elles appellent la version précédente
+    const ENVELOPPES = /^(parseFloat|parseInt|alert|handleFileSelect|nav|renderDashboard|renderOralTeachersTable) |-> \/js\/securite\.js$/;
+    const remplacees = (await page.evaluate(() => window.__remplacees)).filter(x => !ENVELOPPES.test(x));
+    assert.deepEqual(remplacees, []);
+    await ctx.close();
+});
+
 test('politique de sécurité : aucune donnée ne peut partir vers un site extérieur', async () => {
     const { ctx, page, externes } = await ouvrir();
     const r = await page.evaluate(async () => {
