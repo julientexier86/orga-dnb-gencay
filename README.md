@@ -254,7 +254,7 @@ js/ui.js                        Navigation et rafraîchissements
 js/securite.js                  Nettoyage avant affichage, effacement des données, menu mobile
 js/pdf_charte.js                Socle commun des PDF : charte de l'État (voir ci-dessous)
 
-js/vendor/                      jsPDF, SheetJS, Chart.js, PptxGenJS, ExcelJS, Font Awesome
+js/vendor/                      jsPDF, SheetJS 0.20.3 (cdn.sheetjs.com), Chart.js, PptxGenJS, ExcelJS, Font Awesome
 js/vendor/charte-etat-ressources.js   Police Marianne et image du bloc-marque
 
 tests/                          Tests automatiques (npm test)
