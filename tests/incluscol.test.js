@@ -18,7 +18,10 @@ test('la nomenclature couvre les codes du DNB courants', () => {
         assert.ok(INCLUSCOL_CATALOGUE[c] && INCLUSCOL_CATALOGUE[c].nom, c);
     }
     assert.equal(INCLUSCOL_CATALOGUE.MH220.isole, true, 'seul en salle');
-    assert.equal(INCLUSCOL_CATALOGUE.MH529.isole, true, 'reformulation à voix haute');
+    assert.equal(INCLUSCOL_CATALOGUE.MH529.reformulation, true, 'reformulation : salle commune');
+    assert.equal(INCLUSCOL_CATALOGUE.MH529.isole, undefined, 'reformulation : pas de salle individuelle');
+    assert.equal(INCLUSCOL_CATALOGUE.MH513.isole, true, 'scripteur : salle individuelle');
+    assert.equal(INCLUSCOL_CATALOGUE.MH611.isole, undefined, 'dictée aménagée : pas de salle individuelle');
 });
 
 test('noms et dates normalisés', () => {

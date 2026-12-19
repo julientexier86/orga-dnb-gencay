@@ -91,6 +91,10 @@ Le détail mois par mois est dans le **[calendrier d'utilisation](CALENDRIER_UTI
 ### Données
 - **Élèves, salles, professeurs** : import depuis Pronote, EDT ou un tableur, avec reconnaissance automatique des colonnes.
 - **Aménagements** : tiers-temps, ordinateur, lecteur, scripteur, AESH, salles dédiées et salles individuelles.
+  - **Règle des salles** appliquée par l'assistant de répartition (modifiable aménagement par aménagement, dans « Codes & Couleurs ») :
+    - salle individuelle : seulement les élèves avec secrétaire scripteur (cochez « Salle individuelle » et, pour un tiers-temps, « Tiers Temps ») ;
+    - salle de reformulation, commune : tout ce qui relève d'une aide orale (reformulation, séquençage, explicitation, lecture à voix haute), dans les salles cochées « Reformulation » ;
+    - tiers-temps dans leurs salles ; la dictée aménagée n'impose pas de salle particulière.
   - **Import INCLUSCOL** : le bouton « Importer INCLUSCOL » lit l'extraction Excel d'INCLUSCOL, avec les codes `MH…` séparés par des virgules.
     - Chaque candidat est retrouvé par nom et prénom, avec la date de naissance pour départager les homonymes.
     - Un aperçu montre les élèves retrouvés, ceux qui manquent et les codes inconnus. Il signale aussi quand le fichier contient les demandes plutôt que les décisions.

@@ -67,8 +67,10 @@ function editLabel(oldCode) {
             { id: 'code', label: 'Code (court)', value: label.code, required: true },
             { id: 'name', label: 'Description', value: label.name || '' },
             { id: 'color', label: 'Couleur', type: 'color', value: /^#[0-9a-f]{6}$/i.test(label.color || '') ? label.color : '#5b3df5' },
-            { id: 'isole', label: 'Exige une salle individuelle (lecteur, scripteur, dictée…)', type: 'checkbox', value: labelExigeSalleIndividuelle(label.code),
-              aide: "L'assistant de répartition place alors l'élève seul, dans une salle marquée « salle individuelle »." }
+            { id: 'isole', label: 'Exige une salle individuelle (secrétaire scripteur)', type: 'checkbox', value: labelExigeSalleIndividuelle(label.code),
+              aide: "L'assistant de répartition place alors l'élève seul, dans une salle marquée « salle individuelle »." },
+            { id: 'reformulation', label: 'Regroupé en salle de reformulation (aides orales)', type: 'checkbox', value: labelSalleReformulation(label.code),
+              aide: "L'assistant place ces élèves ensemble dans les salles cochées « Reformulation »." }
         ],
         valider: v => {
             const newCode = v.code.toUpperCase();
@@ -82,6 +84,7 @@ function editLabel(oldCode) {
             label.name = v.name;
             label.color = v.color;
             label.isole = v.isole;
+            label.reformulation = v.isole ? false : v.reformulation;
             saveDB();
             renderLabels();
         }
@@ -148,6 +151,7 @@ function renderLabels() {
                 <strong>${escapeHTML(l.code)}</strong>
                 <span class="amen-code-nom">${escapeHTML(l.name || '')}</span>
                 ${labelExigeSalleIndividuelle(l.code) ? '<span class="badge-solo" title="Exige une salle individuelle">salle individuelle</span>' : ''}
+                ${!labelExigeSalleIndividuelle(l.code) && labelSalleReformulation(l.code) ? '<span class="badge-solo" title="Regroupé en salle de reformulation">reformulation</span>' : ''}
                 <span class="amen-code-nb" title="Nombre d'élèves">${n}</span>
             </button>
             <div class="amen-code-actions">
@@ -291,7 +295,7 @@ window.renderAmenagements = function () {
         codes.forEach(l => {
             const groupe = filtered.filter(s => (s.labels || []).includes(l.code));
             if (!groupe.length) return;
-            html += `<tr class="amen-groupe"><th colspan="4" scope="colgroup" style="border-left:6px solid ${escapeHTML(l.color)}">${escapeHTML(l.code)} — ${escapeHTML(l.name || '')} <span>${groupe.length} élève(s)${labelExigeSalleIndividuelle(l.code) ? ' · salle individuelle' : ''}</span></th></tr>`;
+            html += `<tr class="amen-groupe"><th colspan="4" scope="colgroup" style="border-left:6px solid ${escapeHTML(l.color)}">${escapeHTML(l.code)} — ${escapeHTML(l.name || '')} <span>${groupe.length} élève(s)${labelExigeSalleIndividuelle(l.code) ? ' · salle individuelle' : (labelSalleReformulation(l.code) ? ' · salle de reformulation' : '')}</span></th></tr>`;
             html += groupe.map(ligneAmenagement).join('');
         });
         const sans = filtered.filter(s => !(s.labels || []).length);

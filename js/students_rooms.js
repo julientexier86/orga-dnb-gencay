@@ -124,6 +124,7 @@ function renderRooms() {
         <td><input type="number" value="${r.capacite}" style="width:60px" ${l ? 'disabled' : ''} onchange="DB.rooms[${i}].capacite=parseInt(this.value)"></td>
         <td style="text-align:center"><input type="checkbox" ${r.isTT ? 'checked' : ''} ${l ? 'disabled' : ''} onchange="DB.rooms[${i}].isTT=this.checked; renderRooms()"></td>
         <td style="text-align:center"><input type="checkbox" ${r.isAmen ? 'checked' : ''} ${l ? 'disabled' : ''} onchange="DB.rooms[${i}].isAmen=this.checked; renderRooms()"></td>
+        <td style="text-align:center"><input type="checkbox" aria-label="Salle de reformulation ${escapeHTML(r.nom)}" ${r.isReform ? 'checked' : ''} ${l ? 'disabled' : ''} onchange="DB.rooms[${i}].isReform=this.checked; renderRooms()"></td>
         <td style="text-align:center"><input type="checkbox" aria-label="Salle individuelle ${escapeHTML(r.nom)}" ${r.isSolo || r.isSpecial ? 'checked' : ''} ${l ? 'disabled' : ''} onchange="DB.rooms[${i}].isSolo=this.checked; if(!this.checked) DB.rooms[${i}].isSpecial=false; renderRooms()"></td>
         <td style="text-align:center">${!l ? `<button class="btn btn-danger btn-sm" onclick="DB.rooms.splice(${i},1);renderRooms()">X</button>` : ''}</td>
     </tr>`).join('');
@@ -244,7 +245,8 @@ function saveNewRoom() {
             nom: n,
             capacite: parseInt(document.getElementById('modalRoomCap').value),
             isTT: document.getElementById('modalRoomTT').checked,
-            isAmen: document.getElementById('modalRoomAmen').checked // AJOUT
+            isAmen: document.getElementById('modalRoomAmen').checked,
+            isReform: document.getElementById('modalRoomReform').checked
         });
         renderRooms();
         closeRoomModal();
@@ -491,7 +493,15 @@ function executeDistribution() {
     });
     const dejaPlaces = new Set(elevesSeuls.map(s => s.id));
 
-    // On prépare les 4 listes d'élèves
+    // ETAPE 0 bis : tout ce qui relève d'une aide orale (reformulation, séquençage, explicitation,
+    // lecture à voix haute) → regroupé dans la ou les « salles de reformulation »
+    const sallesReform = DB.rooms.filter(r => r.isReform && !(r.isSolo || r.isSpecial));
+    const vaEnReformulation = (s) => !dejaPlaces.has(s.id) && (s.labels || []).some(l => labelSalleReformulation(l));
+    const elevesReform = DB.students.filter(vaEnReformulation).sort((a, b) => (isTT(b) - isTT(a)) || a.nom.localeCompare(b.nom));
+    const restReform = distribute(elevesReform, sallesReform, 'max');
+    elevesReform.filter(s => !restReform.includes(s)).forEach(s => dejaPlaces.add(s.id));
+
+    // On prépare les 4 listes d'élèves (les élèves de reformulation sans place rejoignent leur groupe habituel)
     const aPlacer = DB.students.filter(s => !dejaPlaces.has(s.id));
     let pool_TTAmen = aPlacer.filter(s => isTT(s) && hasAmen(s));    // TT + Aménagement
     let pool_TTOnly = aPlacer.filter(s => isTT(s) && !hasAmen(s));   // TT Seul
@@ -512,7 +522,7 @@ function executeDistribution() {
     pool_Standard.sort(sortFn);
 
     // 5. Identification des Salles
-    const collectives = DB.rooms.filter(r => !(r.isSolo || r.isSpecial)); // les salles individuelles sont réservées à l'étape 0
+    const collectives = DB.rooms.filter(r => !(r.isSolo || r.isSpecial) && !r.isReform); // salles individuelles et de reformulation : réservées aux étapes 0
     const r_TTAmen = collectives.filter(r => r.isTT && r.isAmen);    // Salles TT + Aménagement
     const r_TTOnly = collectives.filter(r => r.isTT && !r.isAmen);   // Salles TT "Pures"
     const r_AmenOnly = collectives.filter(r => !r.isTT && r.isAmen); // Salles Aménagement "Pures"
@@ -572,10 +582,11 @@ function executeDistribution() {
         msg += `⚠️ ${allRest.length} élèves en Zone Tampon (Salles pleines pour leur catégorie).`;
         const nbTT = allRest.filter(s => isTT(s)).length;
         if (nbTT > 0) msg += `\n- Dont ${nbTT} élèves Tiers-Temps non placés.`;
-        if (restSeuls.length > 0) msg += `\n- Dont ${restSeuls.length} élève(s) à isoler (lecteur, scripteur…) sans salle individuelle libre : ajoutez des salles individuelles.`;
+        if (restSeuls.length > 0) msg += `\n- Dont ${restSeuls.length} élève(s) avec secrétaire scripteur sans salle individuelle libre : ajoutez des salles individuelles.`;
     } else {
         msg += "✅ Tous les élèves ont trouvé une place correspondante.";
     }
+    if (restReform.length > 0) msg += `\n⚠️ ${restReform.length} élève(s) relevant de la reformulation placé(s) hors salle de reformulation : ${sallesReform.length ? 'capacité insuffisante' : 'aucune salle cochée « Reformulation »'} (onglet Salles).`;
     showAlertModal(msg, msg.includes('⚠️') ? 'warning' : 'success');
 }
 

@@ -23,20 +23,44 @@ const DEFAULT_LABELS = [
     { code: "SEGPA", color: "#0f31f1", name: "SEGPA" },
     { code: "ULIS", color: "#e6f10f", name: "ULIS" },
     { code: "ORDI", color: "#7d6224", name: "Ordinateur" },
-    { code: "LECT", color: "#2f6f5e", name: "Assistant Lecteur", isole: true },
+    { code: "LECT", color: "#2f6f5e", name: "Assistant Lecteur", reformulation: true },
     { code: "AESH", color: "#9a4a2e", name: "Présence AESH" },
-    { code: "DICT", color: "#7d6224", name: "Dictée Aménagée", isole: true },
+    { code: "DICT", color: "#7d6224", name: "Dictée Aménagée" },
     { code: "SCRIPT", color: "#2f6f5e", name: "Scripteur", isole: true },
     { code: "SORT", color: "#9aa0a2", name: "Sortie 1ère Heure" },
     { code: "TPSDECOMP", color: "#161541", name: "Temps Décompté" }
 ];
 
-// Aménagements qui exigent une salle individuelle (l'élève entend ou dicte à voix haute)
-const LABELS_ISOLES_PAR_DEFAUT = new Set(['LECT', 'SCRIPT', 'DICT']);
+// Organisation des salles (règle du collège) :
+// - salle individuelle : uniquement le secrétaire scripteur (l'élève dicte sa copie) ;
+// - salle de reformulation, commune : tout ce qui relève d'une aide orale (reformulation, séquençage,
+//   explicitation, lecture à voix haute) ;
+// - les tiers-temps dans leurs salles ; la dictée aménagée n'impose pas de salle particulière.
+const LABELS_ISOLES_PAR_DEFAUT = new Set(['SCRIPT', 'MH513', 'MH516']);
+const LABELS_REFORMULATION_PAR_DEFAUT = new Set(['LECT', 'MH507', 'MH512', 'MH521', 'MH522', 'MH523', 'MH524', 'MH529', 'MH534']);
+function definitionLabel(code) {
+    return (typeof DB !== 'undefined' && DB && DB.config && DB.config.labels || []).find(l => l.code === code) || null;
+}
 function labelExigeSalleIndividuelle(code) {
-    const def = (typeof DB !== 'undefined' && DB && DB.config && DB.config.labels || []).find(l => l.code === code);
+    const def = definitionLabel(code);
     if (def && typeof def.isole === 'boolean') return def.isole;
     return LABELS_ISOLES_PAR_DEFAUT.has(code);
+}
+function labelSalleReformulation(code) {
+    const def = definitionLabel(code);
+    if (def && typeof def.reformulation === 'boolean') return def.reformulation;
+    return LABELS_REFORMULATION_PAR_DEFAUT.has(code);
+}
+// Mise à jour unique des projets existants vers cette règle (les choix faits ensuite sont respectés)
+function appliquerRegleSalles(db) {
+    if (!db || !db.config || db.config.regleSalles === 2) return db;
+    (db.config.labels || []).forEach(l => {
+        if (LABELS_ISOLES_PAR_DEFAUT.has(l.code)) { l.isole = true; l.reformulation = false; }
+        else if (LABELS_REFORMULATION_PAR_DEFAUT.has(l.code)) { l.isole = false; l.reformulation = true; }
+        else if (l.isole === true && (l.code === 'DICT' || l.code === 'LECT')) l.isole = false;
+    });
+    db.config.regleSalles = 2;
+    return db;
 }
 
 var DB = {
@@ -160,7 +184,7 @@ function normalizeDB(raw) {
     ['students', 'rooms', 'teachers'].forEach(k => {
         out[k] = out[k].filter(item => item && typeof item === 'object');
     });
-    return relinkDistribution(sanitizeDB(out));
+    return appliquerRegleSalles(relinkDistribution(sanitizeDB(out)));
 }
 
 var charts = {}; // Pour Stocker les instances de Chart.js

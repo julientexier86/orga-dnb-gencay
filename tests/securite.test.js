@@ -92,9 +92,25 @@ test('import Cyclades : UTF-8 et Windows-1252 décodés correctement', () => {
     assert.equal(ctx.decodeTexteImport(latin).encodage, 'Windows-1252');
 });
 
-test('aménagements à voix haute : salle individuelle par défaut', () => {
+test('règle des salles : scripteur seul, aides orales en salle de reformulation, dictée aménagée sans contrainte', () => {
     assert.equal(ctx.labelExigeSalleIndividuelle('SCRIPT'), true);
     assert.equal(ctx.labelExigeSalleIndividuelle('ORDI'), false);
+    assert.equal(ctx.labelExigeSalleIndividuelle('LECT'), false);
+    assert.equal(ctx.labelExigeSalleIndividuelle('DICT'), false);
+    assert.equal(ctx.labelSalleReformulation('LECT'), true);
+    assert.equal(ctx.labelSalleReformulation('MH529'), true);
+    assert.equal(ctx.labelSalleReformulation('SCRIPT'), false);
+    // un projet existant (anciens réglages : lecteur et dictée isolés) est mis à jour une seule fois
+    const db = { config: { labels: [{ code: 'LECT', isole: true }, { code: 'DICT', isole: true }, { code: 'SCRIPT', isole: true }, { code: 'MH529', isole: true }] } };
+    ctx.appliquerRegleSalles(db);
+    const parCode = Object.fromEntries(db.config.labels.map(l => [l.code, l]));
+    assert.equal(parCode.LECT.isole, false); assert.equal(parCode.LECT.reformulation, true);
+    assert.equal(parCode.DICT.isole, false);
+    assert.equal(parCode.SCRIPT.isole, true);
+    assert.equal(parCode.MH529.isole, false); assert.equal(parCode.MH529.reformulation, true);
+    parCode.DICT.isole = true;            // choix fait ensuite par l'utilisateur : respecté
+    ctx.appliquerRegleSalles(db);
+    assert.equal(parCode.DICT.isole, true);
 });
 
 test('index.html déclare une politique de sécurité de contenu stricte sur le réseau', () => {

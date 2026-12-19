@@ -77,21 +77,28 @@ test('un fichier qui n\'est pas un projet est refusé sans perdre le projet en c
     await ctx.close();
 });
 
-test('répartition : 600 élèves placés, lecteur et scripteur seuls en salle individuelle', async () => {
+test('répartition : 600 élèves placés, scripteur seul, aides orales regroupées, tiers-temps à part', async () => {
     const { ctx, page, erreurs } = await ouvrir();
     const r = await page.evaluate(() => {
-        for (let i = 0; i < 600; i++) DB.students.push({ id: 'S' + i, nom: 'NOM' + String(i).padStart(3, '0'), prenom: 'P', classe: '3' + 'ABCDEFGH'[i % 8], tt: i % 25 === 0, labels: i === 5 ? ['SCRIPT'] : i === 7 ? ['LECT'] : i % 40 === 0 ? ['ORDI'] : [] });
+        // 5 : scripteur ; 7, 9, 11 : aides orales (lecteur, reformulation, séquençage) ; 13 : dictée aménagée
+        const lab = i => i === 5 ? ['SCRIPT', 'TTEMPS'] : i === 7 ? ['LECT'] : i === 9 ? ['MH529', 'TTEMPS'] : i === 11 ? ['MH534'] : i === 13 ? ['DICT', 'TTEMPS'] : i % 40 === 0 ? ['ORDI'] : [];
+        for (let i = 0; i < 600; i++) DB.students.push({ id: 'S' + i, nom: 'NOM' + String(i).padStart(3, '0'), prenom: 'P', classe: '3' + 'ABCDEFGH'[i % 8], tt: i % 25 === 0 || [5, 9, 13].includes(i), labels: lab(i) });
         for (let i = 0; i < 25; i++) DB.rooms.push({ id: 'R' + i, nom: 'Salle ' + (100 + i), capacite: 26, isTT: i < 2, isAmen: i === 1 || i === 2 });
-        DB.rooms.push({ id: 'I1', nom: 'Bureau A', capacite: 1, isSolo: true }, { id: 'I2', nom: 'Bureau B', capacite: 1, isSolo: true });
+        DB.rooms.push({ id: 'I1', nom: 'Bureau A', capacite: 1, isSolo: true, isTT: true }, { id: 'I2', nom: 'Bureau B', capacite: 1, isSolo: true });
+        DB.rooms.push({ id: 'F1', nom: 'Salle reformulation', capacite: 8, isTT: true, isReform: true });
         wizData.selectedTTIds = DB.students.filter(s => s.tt).map(s => normalizeStudentId(s.id));
         document.body.insertAdjacentHTML('beforeend', '<div hidden><input type=radio name=wizSortMode value=alpha checked><input type=radio name=wizFillTT value=balanced checked><input type=radio name=wizFillStd value=balanced checked></div>');
         const t = performance.now(); executeDistribution(); const ms = performance.now() - t;
         const places = Object.entries(DB.distribution).filter(([k]) => k !== 'Zone Tampon').reduce((n, [, l]) => n + l.length, 0);
-        return { ms, places, a: DB.distribution['Bureau A'].map(s => s.labels[0]), b: DB.distribution['Bureau B'].map(s => s.labels[0]) };
+        const salleDe = id => Object.keys(DB.distribution).find(k => DB.distribution[k].some(s => s.id === id));
+        return { ms, places, solo: [...DB.distribution['Bureau A'], ...DB.distribution['Bureau B']].map(s => s.id),
+            tampon: (DB.distribution['Zone Tampon'] || []).map(s => s.id + ':' + s.labels.join('+') + ':' + s.tt), reform: DB.distribution['Salle reformulation'].map(s => s.id).sort(), dict: salleDe('S13'), ttDict: DB.rooms.find(x => x.nom === salleDe('S13')).isTT };
     });
     assert.ok(r.ms < 1000, `${r.ms} ms`);
-    assert.equal(r.places, 600);
-    assert.deepEqual([...r.a, ...r.b].sort(), ['LECT', 'SCRIPT']);
+    assert.equal(r.places, 600, JSON.stringify(r.tampon));
+    assert.deepEqual(r.solo, ['S5'], 'seul le scripteur est en salle individuelle');
+    assert.deepEqual(r.reform, ['S11', 'S7', 'S9'], 'aides orales regroupées');
+    assert.ok(r.dict !== 'Salle reformulation' && !/Bureau/.test(r.dict) && r.ttDict, 'dictée aménagée en salle tiers-temps');
     assert.deepEqual(erreurs, []);
     await ctx.close();
 });
