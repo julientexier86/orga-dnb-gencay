@@ -95,12 +95,16 @@ Le détail mois par mois est dans le **[calendrier d'utilisation](CALENDRIER_UTI
     - salle individuelle : seulement les élèves avec secrétaire scripteur (cochez « Salle individuelle » et, pour un tiers-temps, « Tiers Temps ») ;
     - salle de reformulation, commune : tout ce qui relève d'une aide orale (reformulation, séquençage, explicitation, lecture à voix haute), dans les salles cochées « Reformulation » ;
     - tiers-temps dans leurs salles ; la dictée aménagée n'impose pas de salle particulière.
-  - **Import INCLUSCOL** : le bouton « Importer INCLUSCOL » lit l'extraction Excel d'INCLUSCOL, avec les codes `MH…` séparés par des virgules.
+  - **Import INCLUSCOL** : le bouton « Importer INCLUSCOL » ouvre un panneau dans l'onglet, sans quitter l'écran. On y dépose (ou choisit) l'extraction Excel d'INCLUSCOL, avec les codes `MH…` séparés par des virgules.
     - Chaque candidat est retrouvé par nom et prénom, avec la date de naissance pour départager les homonymes.
     - Un aperçu montre les élèves retrouvés, ceux qui manquent et les codes inconnus. Il signale aussi quand le fichier contient les demandes plutôt que les décisions.
-    - Les aménagements sont ajoutés à ceux déjà saisis, sans en retirer.
+    - Les aménagements sont ajoutés à ceux déjà saisis, sans en retirer. Un nouvel import conserve les exceptions décidées par l'établissement.
     - Les codes qui ont déjà un équivalent reprennent son comportement : MH102 → `TTEMPS`, MH513 → `SCRIPT`, MH533 → `AESH`, MH421 → `ORDI`, MH611 → `DICT`… Les autres sont créés sous leur code MH, avec leur libellé officiel (nomenclature DNB, session 2027).
     - Téléphones, mails et type de plan (PAP, PPS, PAI) ne sont ni lus ni conservés.
+  - **Exceptions** : le bouton ✏️ devant chaque élève déplie le détail de ses aménagements.
+    - On peut y retirer un aménagement prévu, en ajouter un autre choisi dans la nomenclature, et noter un motif ou une précision.
+    - Les élèves modifiés portent la mention « exception » ; les codes retirés restent visibles (« Non retenus par l'établissement ») et « Revenir à l'import » annule les changements.
+    - La fiche PDF signale les ajouts, les retraits et le motif.
   - **Fiche PDF par élève** : elle s'obtient au moment de l'import (« Ajouter et télécharger les fiches PDF ») ou par « Imprimer la liste » → « Fiche par élève ».
     - Pour chaque élève, avec sa classe et sa salle, chaque aménagement est rangé par rubrique (temps, locaux, sujets, aides techniques, aides humaines, adaptations, dispenses), avec son code MH et son libellé officiel.
     - Sous chaque aménagement figure ce qu'il faut prévoir : horaires tiers-temps, ordinateur près d'une prise, sujets agrandis à commander, secrétaire, AESH, coupon pour le correcteur…

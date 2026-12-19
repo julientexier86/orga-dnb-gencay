@@ -410,13 +410,23 @@ test('aménagements : import INCLUSCOL, filtre et tri par type, PDF groupé', as
         ]);
         const wb = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(wb, ws, 'Sheet1');
-        const lu = incluscolLire(wb);
-        incluscolApercu(lu, incluscolRapprocher(lu.lignes, DB.students));
+        window.__xlsxTest = XLSX.write(wb, { type: 'base64', bookType: 'xlsx' });
     });
-    assert.match(await page.textContent('.incluscol-boite h3'), /2 élève\(s\) retrouvé\(s\) sur 3/);
-    assert.match(await page.textContent('.incluscol-boite'), /INCONNU Personne/);
-    assert.match(await page.textContent('.incluscol-boite'), /demandes/);
-    await page.click('.incluscol-boite [data-act="ok"]');
+    const fichier = { name: 'extraction.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer: Buffer.from(await page.evaluate(() => window.__xlsxTest), 'base64') };
+
+    // L'import se fait dans l'onglet, sans quitter l'interface
+    await page.evaluate(() => nav('data-amenagements', document.querySelector("[onclick*=\"'data-amenagements'\"]")));
+    await page.click('text=Importer INCLUSCOL');
+    assert.equal(await page.isVisible('#incluscolZone .incluscol-depot'), true);
+    assert.equal(await page.isVisible('#data-amenagements'), true);
+    await page.setInputFiles('#incluscolFichier', fichier);
+    await page.waitForSelector('#incluscolZone [data-act="ok"]');
+    assert.match(await page.textContent('#incluscolZone h3'), /2 élève\(s\) retrouvé\(s\) sur 3/);
+    assert.match(await page.textContent('#incluscolZone'), /INCONNU Personne/);
+    assert.match(await page.textContent('#incluscolZone'), /demandes/);
+    assert.equal(await page.$$eval('.incluscol-voile', v => v.length), 0, 'pas de fenêtre par-dessus');
+    await page.click('#incluscolZone [data-act="ok"]');
+    assert.equal(await page.isHidden('#incluscolZone'), true);
     const res = await page.evaluate(() => ({
         a: DB.students.find(s => s.id === 'I1'), b: DB.students.find(s => s.id === 'I2'),
         nouveaux: DB.config.labels.filter(l => /^MH/.test(l.code)).map(l => l.code).sort(),
@@ -428,7 +438,6 @@ test('aménagements : import INCLUSCOL, filtre et tri par type, PDF groupé', as
     assert.equal(JSON.stringify(res).includes('example.org'), false, 'mails non conservés');
 
     // Filtre par type et tri par type dans l'onglet Aménagements
-    await page.evaluate(() => nav('data-amenagements', document.querySelector("[onclick*=\"'data-amenagements'\"]")));
     await page.evaluate(() => basculerFiltreAmen('TTEMPS'));
     assert.equal(await page.$$eval('#amenBody tr', t => t.length), 1);
     await page.evaluate(() => viderFiltreAmen());
@@ -443,6 +452,31 @@ test('aménagements : import INCLUSCOL, filtre et tri par type, PDF groupé', as
     assert.equal(fiches.suggestedFilename(), 'Amenagements_par_eleve.pdf');
     const detail = await page.evaluate(() => incluscolDetailEleve(DB.students.find(s => s.id === 'I1')).map(l => l.code + ':' + (l.prevoir ? 'P' : '-')));
     assert.deepEqual(detail, ['MH102:P', 'MH611:P', 'MH665:P']);
+
+    // Exceptions : retirer un aménagement, en ajouter un autre, préciser le motif
+    await page.selectOption('#amenTri', 'nom');
+    await page.click('button[aria-label^="Détail des aménagements de FICTIF"]');
+    await page.waitForSelector('.incluscol-editeur');
+    await page.click('.incluscol-editeur button[aria-label="Retirer MH611"]');
+    await page.selectOption('#incluscolAjout_I1', 'MH507');
+    await page.click('.incluscol-editeur .incluscol-ajout button');
+    await page.fill('#incluscolMotif_I1', 'Décision du chef de centre');
+    await page.dispatchEvent('#incluscolMotif_I1', 'change');
+    const exc = await page.evaluate(() => { const s = DB.students.find(x => x.id === 'I1'); return { labels: s.labels.slice().sort(), codes: s.incluscol.codes, motif: s.incluscol.motif }; });
+    assert.deepEqual(exc.labels, ['MH507', 'MH665', 'TTEMPS']);
+    assert.deepEqual(exc.codes, ['MH102', 'MH507', 'MH665']);
+    assert.equal(exc.motif, 'Décision du chef de centre');
+    assert.match(await page.textContent('.incluscol-editeur'), /Non retenus par l'établissement/);
+    assert.match(await page.textContent('#amenBody'), /exception/);
+
+    // Un nouvel import ne défait pas les exceptions
+    await page.click('text=Importer INCLUSCOL');
+    await page.setInputFiles('#incluscolFichier', fichier);
+    await page.click('#incluscolZone [data-act="ok"]');
+    const apres = await page.evaluate(() => DB.students.find(x => x.id === 'I1').labels.slice().sort());
+    assert.deepEqual(apres, ['MH507', 'MH665', 'TTEMPS']);
+    const [fiche] = await Promise.all([page.waitForEvent('download'), page.click('.incluscol-editeur button:has-text("Fiche PDF de cet élève")')]);
+    assert.equal(fiche.suggestedFilename(), 'Amenagements_par_eleve.pdf');
     assert.deepEqual(erreurs, []);
     await ctx.close();
 });

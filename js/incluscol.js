@@ -169,96 +169,242 @@ function incluscolRapprocher(lignes, eleves) {
     });
 }
 
-// Applique les codes : ajoute les aménagements (sans retirer ceux déjà posés à la main)
-function incluscolAppliquer(rapproches) {
+// Crée au besoin l'aménagement de l'application qui correspond à un code MH ; renvoie son code
+function incluscolAssurerLabel(code, crees) {
     if (!DB.config) DB.config = {};
     if (!DB.config.labels) DB.config.labels = [];
+    const lab = incluscolLabelPour(code);
+    if (!DB.config.labels.some(l => l.code === lab)) {
+        const def = INCLUSCOL_CATALOGUE[code] || { nom: "Aménagement " + code + " (code inconnu de la nomenclature)", rubrique: "Autre" };
+        DB.config.labels.push({ id: generateUniqueId(), code: lab, name: def.nom, color: INCLUSCOL_COULEURS[def.rubrique] || "#161541", isole: !!def.isole, reformulation: !!def.reformulation, rubrique: def.rubrique });
+        if (crees) crees.push(lab);
+    }
+    return lab;
+}
+
+// Remet les aménagements de l'application d'accord avec les codes MH d'un élève
+function incluscolSynchroniser(s, avant) {
+    if (!s.labels) s.labels = [];
+    const apres = (s.incluscol && s.incluscol.codes) || [];
+    const gardes = new Set(apres.map(incluscolLabelPour));
+    (avant || []).forEach(c => {
+        const lab = incluscolLabelPour(c);
+        if (!gardes.has(lab)) s.labels = s.labels.filter(l => l !== lab);
+    });
+    apres.forEach(c => { const lab = incluscolAssurerLabel(c); if (!s.labels.includes(lab)) s.labels.push(lab); });
+    s.tt = s.labels.includes("TTEMPS");
+}
+
+// Applique l'import. Les exceptions déjà décidées par l'établissement (ajouts, retraits) sont conservées.
+function incluscolAppliquer(rapproches) {
     const crees = [];
     let poses = 0;
     rapproches.filter(r => r.eleve).forEach(r => {
         const s = r.eleve;
-        if (!s.labels) s.labels = [];
-        r.codes.forEach(code => {
-            const lab = incluscolLabelPour(code);
-            if (!DB.config.labels.some(l => l.code === lab)) {
-                const def = INCLUSCOL_CATALOGUE[code] || { nom: "Aménagement " + code + " (code inconnu de l'application)", rubrique: "Autre" };
-                DB.config.labels.push({ id: generateUniqueId(), code: lab, name: def.nom, color: INCLUSCOL_COULEURS[def.rubrique] || "#161541", isole: !!def.isole, reformulation: !!def.reformulation, rubrique: def.rubrique });
-                crees.push(lab);
-            }
-            if (!s.labels.includes(lab)) { s.labels.push(lab); poses += 1; }
-            if (lab === "TTEMPS") s.tt = true;
-        });
-        s.incluscol = { codes: r.codes.slice(), importeLe: new Date().toISOString().slice(0, 10) };
+        const prec = s.incluscol || null;
+        const avant = prec ? prec.codes.slice() : [];
+        const ajouts = prec ? prec.codes.filter(c => !(prec.origine || []).includes(c)) : [];
+        const retraits = prec ? (prec.origine || []).filter(c => !prec.codes.includes(c)) : [];
+        const codes = [...new Set([...r.codes.filter(c => !retraits.includes(c)), ...ajouts])].sort();
+        r.codes.forEach(c => incluscolAssurerLabel(c, crees));
+        const nAvant = (s.labels || []).length;
+        s.incluscol = { origine: r.codes.slice(), codes, importeLe: new Date().toISOString().slice(0, 10), motif: prec ? prec.motif || "" : "" };
+        incluscolSynchroniser(s, avant);
+        poses += Math.max(0, s.labels.length - nAvant);
     });
     saveDB();
     return { crees, poses };
 }
 
-function incluscolOuvrirFichier() {
-    if (!DB.students || !DB.students.length) return showToast("Importez d'abord la liste des élèves, puis le fichier INCLUSCOL.", "warning");
-    const input = document.createElement("input");
-    input.type = "file";
-    input.accept = ".xlsx,.xls,.csv";
-    input.onchange = () => {
-        const f = input.files[0];
-        if (!f) return;
-        const reader = new FileReader();
-        reader.onload = e => {
-            try {
-                const wb = XLSX.read(new Uint8Array(e.target.result), { type: "array" });
-                const lu = incluscolLire(wb);
-                incluscolApercu(lu, incluscolRapprocher(lu.lignes, DB.students));
-            } catch (err) {
-                showToast(err.message || "Fichier illisible.", "error");
-            }
-        };
-        reader.readAsArrayBuffer(f);
-    };
-    input.click();
+function incluscolRafraichir() {
+    if (typeof renderLabels === "function") renderLabels();
+    if (typeof renderAmenagements === "function") renderAmenagements();
 }
 
-// Aperçu avant application : rien n'est modifié tant que l'utilisateur n'a pas validé
+// --- Panneau d'import, dans la page (pas de fenêtre à part) ---
+let incluscolEnCours = null;
+
+function incluscolOuvrirPanneau() {
+    const zone = document.getElementById("incluscolZone");
+    if (!zone) return;
+    if (!zone.hidden && !incluscolEnCours) { zone.hidden = true; return; }
+    incluscolEnCours = null;
+    zone.hidden = false;
+    zone.innerHTML = `
+      <div class="incluscol-entete">
+        <h3>Import INCLUSCOL</h3>
+        <button type="button" class="btn btn-sm btn-secondary" onclick="incluscolFermerPanneau()">Fermer</button>
+      </div>
+      ${(DB.students || []).length ? `
+      <label class="incluscol-depot" id="incluscolDepot">
+        <input type="file" id="incluscolFichier" accept=".xlsx,.xls,.csv" hidden>
+        <strong>Déposez ici le fichier d'extraction INCLUSCOL</strong>
+        <span>ou cliquez pour le choisir (fichier Excel, tel qu'exporté)</span>
+      </label>` : `<p class="incluscol-alerte">Importez d'abord la liste des élèves (Données → Élèves) : l'import INCLUSCOL retrouve les candidats parmi eux.</p>`}`;
+    const input = document.getElementById("incluscolFichier");
+    const depot = document.getElementById("incluscolDepot");
+    if (!input) return;
+    input.onchange = () => { if (input.files[0]) incluscolLireFichier(input.files[0]); };
+    ["dragenter", "dragover"].forEach(ev => depot.addEventListener(ev, e => { e.preventDefault(); depot.classList.add("survol"); }));
+    ["dragleave", "drop"].forEach(ev => depot.addEventListener(ev, e => { e.preventDefault(); depot.classList.remove("survol"); }));
+    depot.addEventListener("drop", e => { const f = e.dataTransfer.files[0]; if (f) incluscolLireFichier(f); });
+    zone.scrollIntoView({ block: "nearest" });
+}
+
+function incluscolFermerPanneau() {
+    const zone = document.getElementById("incluscolZone");
+    if (zone) { zone.hidden = true; zone.innerHTML = ""; }
+    incluscolEnCours = null;
+}
+
+function incluscolLireFichier(f) {
+    const reader = new FileReader();
+    reader.onload = e => {
+        try {
+            const wb = XLSX.read(new Uint8Array(e.target.result), { type: "array" });
+            const lu = incluscolLire(wb);
+            incluscolApercu(lu, incluscolRapprocher(lu.lignes, DB.students));
+        } catch (err) {
+            showToast(err.message || "Fichier illisible.", "error");
+        }
+    };
+    reader.readAsArrayBuffer(f);
+}
+
+// Compatibilité : ancien nom du bouton
+function incluscolOuvrirFichier() { incluscolOuvrirPanneau(); }
+
+// Aperçu dans le panneau : rien n'est modifié tant que l'utilisateur n'a pas validé
 function incluscolApercu(lu, rapproches) {
+    const zone = document.getElementById("incluscolZone");
+    if (!zone) return;
+    zone.hidden = false;
+    incluscolEnCours = rapproches;
     const trouves = rapproches.filter(r => r.eleve);
     const manquants = rapproches.filter(r => !r.eleve);
     const inconnus = [...new Set(rapproches.flatMap(r => r.codes).filter(c => !INCLUSCOL_CATALOGUE[c]))];
-    const overlay = document.createElement("div");
-    overlay.className = "incluscol-voile";
-    overlay.innerHTML = `
-      <div class="incluscol-boite" role="dialog" aria-modal="true" aria-labelledby="incluscolTitre">
-        <h3 id="incluscolTitre">Import INCLUSCOL : ${trouves.length} élève(s) retrouvé(s) sur ${rapproches.length}</h3>
-        ${lu.decision ? "" : `<p class="incluscol-alerte"><b>Attention :</b> ce fichier contient les <b>demandes</b> (colonnes ${lu.colonnes.map(c => "« " + escapeHTML(c) + " »").join(" et ")}), pas encore les décisions du recteur. Revérifiez les aménagements à réception des notifications.</p>`}
-        <div class="incluscol-tableau">
-          <table>
-            <thead><tr><th>Élève</th><th>Classe</th><th>Aménagements</th></tr></thead>
-            <tbody>${trouves.map(r => `<tr><td>${escapeHTML(r.eleve.nom)} ${escapeHTML(r.eleve.prenom)}</td><td>${escapeHTML(r.eleve.classe || "")}</td><td>${r.codes.map(c => `<span class="incluscol-code" title="${escapeHTML((INCLUSCOL_CATALOGUE[c] || {}).nom || "Code inconnu")}">${escapeHTML(incluscolLabelPour(c) === c ? c : incluscolLabelPour(c) + " (" + c + ")")}</span>`).join(" ")}</td></tr>`).join("")}</tbody>
-          </table>
-        </div>
-        ${manquants.length ? `<p class="incluscol-alerte"><b>${manquants.length} candidat(s) non retrouvé(s)</b> parmi les élèves importés${manquants.some(r => r.homonymes) ? " (dont des homonymes)" : ""} : ${manquants.map(r => escapeHTML(r.nom + " " + r.prenom) + (r.homonymes ? " (homonymes)" : "")).join(", ")}. Ajoutez-les à la main dans l'onglet Aménagements.</p>` : ""}
-        ${inconnus.length ? `<p class="incluscol-alerte">Codes absents de la nomenclature connue : ${inconnus.map(escapeHTML).join(", ")}. Ils seront créés tels quels ; renommez-les dans « Codes & Couleurs ».</p>` : ""}
-        <p class="incluscol-aide">Les aménagements sont <b>ajoutés</b> à ceux déjà saisis. Seuls les noms, prénoms et codes sont utilisés : téléphones, mails et type de plan ne sont pas enregistrés.</p>
-        <div class="incluscol-boutons">
-          <button type="button" class="btn btn-secondary" data-act="annuler">Annuler</button>
-          <button type="button" class="btn btn-secondary" data-act="ok-pdf" ${trouves.length ? "" : "disabled"}>Ajouter et télécharger les fiches PDF</button>
-          <button type="button" class="btn btn-primary" data-act="ok" ${trouves.length ? "" : "disabled"}>Ajouter les aménagements</button>
-        </div>
+    const puce = c => `<span class="incluscol-code" title="${escapeHTML((INCLUSCOL_CATALOGUE[c] || {}).nom || "Code inconnu")}">${escapeHTML(incluscolLabelPour(c) === c ? c : incluscolLabelPour(c) + " (" + c + ")")}</span>`;
+    zone.innerHTML = `
+      <div class="incluscol-entete">
+        <h3>Import INCLUSCOL : ${trouves.length} élève(s) retrouvé(s) sur ${rapproches.length}</h3>
+        <button type="button" class="btn btn-sm btn-secondary" onclick="incluscolFermerPanneau()">Annuler</button>
+      </div>
+      ${lu.decision ? "" : `<p class="incluscol-alerte"><b>Attention :</b> ce fichier contient les <b>demandes</b> (colonnes ${lu.colonnes.map(c => "« " + escapeHTML(c) + " »").join(" et ")}), pas encore les décisions du recteur. Revérifiez les aménagements à réception des notifications.</p>`}
+      <div class="incluscol-tableau">
+        <table>
+          <thead><tr><th scope="col">Élève</th><th scope="col">Classe</th><th scope="col">Aménagements</th></tr></thead>
+          <tbody>${trouves.map(r => `<tr><td>${escapeHTML(r.eleve.nom)} ${escapeHTML(r.eleve.prenom)}</td><td>${escapeHTML(r.eleve.classe || "")}</td><td>${r.codes.map(puce).join(" ")}</td></tr>`).join("")}</tbody>
+        </table>
+      </div>
+      ${manquants.length ? `<p class="incluscol-alerte"><b>${manquants.length} candidat(s) non retrouvé(s)</b> parmi les élèves importés${manquants.some(r => r.homonymes) ? " (dont des homonymes)" : ""} : ${manquants.map(r => escapeHTML(r.nom + " " + r.prenom) + (r.homonymes ? " (homonymes)" : "")).join(", ")}.</p>` : ""}
+      ${inconnus.length ? `<p class="incluscol-alerte">Codes absents de la nomenclature connue : ${inconnus.map(escapeHTML).join(", ")}. Ils seront créés tels quels.</p>` : ""}
+      <p class="incluscol-aide">Les aménagements sont <b>ajoutés</b> à ceux déjà saisis ; les exceptions décidées par l'établissement sont conservées. Après l'import, le bouton ✏️ de chaque élève permet de retirer ou d'ajouter un aménagement. Téléphones, mails et type de plan ne sont pas enregistrés.</p>
+      <div class="incluscol-boutons">
+        <button type="button" class="btn btn-secondary" data-act="ok-pdf" ${trouves.length ? "" : "disabled"}>Ajouter et télécharger les fiches PDF</button>
+        <button type="button" class="btn btn-primary" data-act="ok" ${trouves.length ? "" : "disabled"}>Ajouter les aménagements</button>
       </div>`;
-    document.body.appendChild(overlay);
-    const fermer = () => overlay.remove();
-    overlay.querySelector('[data-act="annuler"]').onclick = fermer;
-    overlay.addEventListener("keydown", e => { if (e.key === "Escape") fermer(); });
     const valider = (avecPdf) => {
         const { crees, poses } = incluscolAppliquer(rapproches);
-        fermer();
-        if (typeof renderLabels === "function") renderLabels();
-        if (typeof renderAmenagements === "function") renderAmenagements();
-        if (typeof renderStudents === "function") renderStudents();
+        incluscolFermerPanneau();
+        incluscolRafraichir();
         showToast(`${poses} aménagement(s) ajouté(s) à ${trouves.length} élève(s)${crees.length ? ", " + crees.length + " nouveau(x) code(s)" : ""}.`, "success");
         if (avecPdf) exportFichesAmenagementsPDF(trouves.map(r => r.eleve));
     };
-    overlay.querySelector('[data-act="ok"]').onclick = () => valider(false);
-    overlay.querySelector('[data-act="ok-pdf"]').onclick = () => valider(true);
-    overlay.querySelector('[data-act="ok"]').focus();
+    zone.querySelector('[data-act="ok"]').onclick = () => valider(false);
+    zone.querySelector('[data-act="ok-pdf"]').onclick = () => valider(true);
+    zone.querySelector('[data-act="ok"]').focus();
+}
+
+// --- Exceptions : modifier les aménagements d'un élève ---
+function incluscolEleve(id) {
+    return DB.students.find(x => normalizeStudentId(x.id) === normalizeStudentId(id));
+}
+
+function incluscolPreparer(s) {
+    if (!s.incluscol) {
+        // Élève sans import : ses aménagements actuels servent de point de départ
+        const codes = [];
+        (s.labels || []).forEach(l => {
+            const mh = Object.keys(INCLUSCOL_CATALOGUE).find(c => INCLUSCOL_CATALOGUE[c].label === l) || (INCLUSCOL_CATALOGUE[l] ? l : null);
+            if (mh && !codes.includes(mh)) codes.push(mh);
+        });
+        s.incluscol = { origine: [], codes, importeLe: "", motif: "" };
+    }
+    return s.incluscol;
+}
+
+function incluscolRetirerCode(id, code) {
+    const s = incluscolEleve(id);
+    if (!s) return;
+    const inc = incluscolPreparer(s);
+    const avant = inc.codes.slice();
+    inc.codes = inc.codes.filter(c => c !== code);
+    incluscolSynchroniser(s, avant);
+    saveDB();
+    incluscolRafraichir();
+}
+
+function incluscolAjouterCode(id, code) {
+    const s = incluscolEleve(id);
+    if (!s || !/^MH\d{3}$/.test(code)) return;
+    const inc = incluscolPreparer(s);
+    const avant = inc.codes.slice();
+    if (!inc.codes.includes(code)) inc.codes = [...inc.codes, code].sort();
+    incluscolSynchroniser(s, avant);
+    saveDB();
+    incluscolRafraichir();
+}
+
+function incluscolRetablir(id) {
+    const s = incluscolEleve(id);
+    if (!s || !s.incluscol) return;
+    const avant = s.incluscol.codes.slice();
+    s.incluscol.codes = s.incluscol.origine.slice();
+    incluscolSynchroniser(s, avant);
+    saveDB();
+    incluscolRafraichir();
+}
+
+function incluscolMotif(id, texte) {
+    const s = incluscolEleve(id);
+    if (!s) return;
+    incluscolPreparer(s).motif = String(texte || "").slice(0, 400);
+    saveDB();
+}
+
+// Éditeur affiché sous la ligne de l'élève (onglet Aménagements)
+function incluscolEditeurHtml(s) {
+    const inc = s.incluscol || { origine: [], codes: [], motif: "" };
+    const id = jsArg(normalizeStudentId(s.id));
+    const origine = inc.origine || [];
+    const retraits = origine.filter(c => !inc.codes.includes(c));
+    const options = INCLUSCOL_RUBRIQUES.filter(r => r !== "Autre").map(r => `<optgroup label="${escapeHTML(r)}">${Object.keys(INCLUSCOL_CATALOGUE)
+        .filter(c => INCLUSCOL_CATALOGUE[c].rubrique === r && !inc.codes.includes(c))
+        .map(c => `<option value="${c}">${c} — ${escapeHTML(INCLUSCOL_CATALOGUE[c].nom)}</option>`).join("")}</optgroup>`).join("");
+    const ligne = c => {
+        const def = INCLUSCOL_CATALOGUE[c] || { nom: "Code inconnu de la nomenclature" };
+        const ajoute = origine.length && !origine.includes(c);
+        return `<li><span class="incluscol-code">${escapeHTML(c)}</span> ${escapeHTML(def.nom)}${ajoute ? ' <em class="incluscol-exception">ajouté par l\'établissement</em>' : ''}
+            <button type="button" class="btn btn-sm btn-danger" onclick="incluscolRetirerCode(${id}, ${jsArg(c)})" aria-label="Retirer ${escapeHTML(c)}">Retirer</button></li>`;
+    };
+    return `<div class="incluscol-editeur">
+        <div class="incluscol-editeur-col">
+          <h4>Aménagements prévus${inc.importeLe ? ` <small>(import INCLUSCOL du ${escapeHTML(inc.importeLe.split("-").reverse().join("/"))})</small>` : ""}</h4>
+          ${inc.codes.length ? `<ul>${inc.codes.map(ligne).join("")}</ul>` : '<p class="incluscol-aide">Aucun aménagement avec code MH.</p>'}
+          ${retraits.length ? `<p class="incluscol-aide"><b>Non retenus par l'établissement :</b> ${retraits.map(c => `<span class="incluscol-code barre">${escapeHTML(c)}</span>`).join(" ")}
+            <button type="button" class="btn btn-sm btn-secondary" onclick="incluscolRetablir(${id})">Revenir à l'import</button></p>` : ""}
+        </div>
+        <div class="incluscol-editeur-col">
+          <label for="incluscolAjout_${escapeHTML(normalizeStudentId(s.id))}"><b>Ajouter exceptionnellement</b></label>
+          <div class="incluscol-ajout">
+            <select id="incluscolAjout_${escapeHTML(normalizeStudentId(s.id))}"><option value="">Choisir dans la nomenclature…</option>${options}</select>
+            <button type="button" class="btn btn-sm btn-primary" onclick="incluscolAjouterCode(${id}, document.getElementById('incluscolAjout_' + ${jsArg(normalizeStudentId(s.id))}).value)">Ajouter</button>
+          </div>
+          <label for="incluscolMotif_${escapeHTML(normalizeStudentId(s.id))}"><b>Motif ou précision</b> (figure sur la fiche)</label>
+          <textarea id="incluscolMotif_${escapeHTML(normalizeStudentId(s.id))}" rows="2" maxlength="400" onchange="incluscolMotif(${id}, this.value)" placeholder="ex. décision du chef de centre, logiciel autorisé…">${escapeHTML(inc.motif || "")}</textarea>
+          <button type="button" class="btn btn-sm btn-dark" onclick="exportFichesAmenagementsPDF([incluscolEleve(${id})])">🧾 Fiche PDF de cet élève</button>
+        </div>
+      </div>`;
 }
 
 // Ce qu'il faut concrètement prévoir le jour de l'épreuve, pour les codes les plus fréquents
@@ -326,8 +472,17 @@ function incluscolDetailEleve(s) {
         lignes.push({ rubrique: cat ? cat.rubrique : "Autre", code: lab, nom: (def && def.name) || (cat && cat.nom) || lab,
             prevoir: INCLUSCOL_A_PREVOIR[lab] || (lab === "TTEMPS" ? INCLUSCOL_A_PREVOIR.MH102 : "") });
     });
+    const origine = (s.incluscol && s.incluscol.origine) || [];
+    if (origine.length) lignes.forEach(l => { if (/^MH\d{3}$/.test(l.code) && !origine.includes(l.code)) l.ajoute = true; });
     lignes.sort((a, b) => INCLUSCOL_RUBRIQUES.indexOf(a.rubrique) - INCLUSCOL_RUBRIQUES.indexOf(b.rubrique) || a.code.localeCompare(b.code));
     return lignes;
+}
+
+// Codes présents dans INCLUSCOL mais non retenus par l'établissement
+function incluscolNonRetenus(s) {
+    const inc = s.incluscol;
+    if (!inc) return [];
+    return (inc.origine || []).filter(c => !inc.codes.includes(c));
 }
 
 // PDF : une fiche par élève, avec chaque aménagement attendu et ce qu'il faut prévoir
@@ -350,23 +505,33 @@ function exportFichesAmenagementsPDF(eleves) {
     });
     let y = entete();
 
+    // Exceptions décidées par l'établissement
+    const notes = s => {
+        const n = [];
+        const retraits = incluscolNonRetenus(s);
+        if (retraits.length) n.push("Non retenu par l'établissement : " + retraits.map(c => c + " " + ((INCLUSCOL_CATALOGUE[c] || {}).nom || "")).join(" ; "));
+        if (s.incluscol && s.incluscol.motif) n.push("Précision : " + s.incluscol.motif);
+        return n;
+    };
+
     // Hauteur d'une fiche, pour ne jamais la couper entre deux pages
-    const mesurer = lignes => {
+    const mesurer = (lignes, s) => {
         let h = 14;
         let rub = null;
         lignes.forEach(l => {
             if (l.rubrique !== rub) { h += 6; rub = l.rubrique; }
             doc.setFontSize(9.5);
-            h += doc.splitTextToSize(`${l.nom}`, larg - 30).length * 4.2;
+            h += doc.splitTextToSize(l.nom + (l.ajoute ? " (ajouté par l'établissement)" : ""), larg - 30).length * 4.2;
             if (l.prevoir) { doc.setFontSize(8.5); h += doc.splitTextToSize(l.prevoir, larg - 34).length * 3.8; }
             h += 1.5;
         });
+        notes(s).forEach(t => { doc.setFontSize(8.5); h += doc.splitTextToSize(t, larg - 8).length * 3.8 + 1.5; });
         return h + 3;
     };
 
     liste.forEach(s => {
         const lignes = incluscolDetailEleve(s);
-        const h = mesurer(lignes);
+        const h = mesurer(lignes, s);
         if (y + h > bas) { doc.addPage(); y = entete(); }
         // Bandeau de l'élève
         doc.setFillColor(...C.bleuClair);
@@ -399,7 +564,7 @@ function exportFichesAmenagementsPDF(eleves) {
             doc.setFont("helvetica", "normal");
             doc.setFontSize(9.5);
             doc.setTextColor(...C.texte);
-            const nom = doc.splitTextToSize(l.nom, larg - 30);
+            const nom = doc.splitTextToSize(l.nom + (l.ajoute ? " (ajouté par l'établissement)" : ""), larg - 30);
             doc.text(nom, M + 24, y + 3);
             y += nom.length * 4.2;
             if (l.prevoir) {
@@ -411,6 +576,14 @@ function exportFichesAmenagementsPDF(eleves) {
             }
             y += 1.5;
         });
+        notes(s).forEach(t => {
+            doc.setFont("helvetica", "italic");
+            doc.setFontSize(8.5);
+            doc.setTextColor(...C.texte);
+            const lt = doc.splitTextToSize(t, larg - 8);
+            doc.text(lt, M + 4, y + 2.6);
+            y += lt.length * 3.8 + 1.5;
+        });
         doc.setDrawColor(...C.filet);
         doc.setLineWidth(0.3);
         doc.line(M, y + 1, W - M, y + 1);
@@ -419,4 +592,4 @@ function exportFichesAmenagementsPDF(eleves) {
     doc.save(`Amenagements_par_eleve.pdf`);
 }
 
-if (typeof module !== "undefined") module.exports = { INCLUSCOL_A_PREVOIR, INCLUSCOL_CATALOGUE, incluscolNorm, incluscolDate, incluscolLabelPour, incluscolRapprocher };
+if (typeof module !== "undefined") module.exports = { incluscolSynchroniser, incluscolAppliquer, incluscolNonRetenus, INCLUSCOL_A_PREVOIR, INCLUSCOL_CATALOGUE, incluscolNorm, incluscolDate, incluscolLabelPour, incluscolRapprocher };

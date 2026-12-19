@@ -57,3 +57,28 @@ test('chaque code fréquent dit ce qu\'il faut prévoir', () => {
     const { INCLUSCOL_A_PREVOIR } = require('../js/incluscol.js');
     for (const c of ['MH102', 'MH421', 'MH513', 'MH533', 'MH611', 'MH665', 'MH402', 'MH310', 'MH529']) assert.ok(INCLUSCOL_A_PREVOIR[c], c);
 });
+
+test("exceptions : un nouvel import conserve les ajouts et retraits de l'établissement", () => {
+    global.DB = { config: { labels: [{ code: "TTEMPS" }, { code: "DICT" }] }, students: [] };
+    global.saveDB = () => {};
+    global.generateUniqueId = () => "x" + Math.random();
+    const { incluscolAppliquer, incluscolSynchroniser, incluscolNonRetenus } = require("../js/incluscol.js");
+    const s = { id: "1", nom: "A", prenom: "B", labels: [] };
+    DB.students.push(s);
+    incluscolAppliquer([{ eleve: s, codes: ["MH102", "MH611"] }]);
+    assert.deepEqual(s.labels.sort(), ["DICT", "TTEMPS"]);
+    // L'établissement retire la dictée et ajoute un séquençage
+    const avant = s.incluscol.codes.slice();
+    s.incluscol.codes = ["MH102", "MH529"];
+    incluscolSynchroniser(s, avant);
+    assert.deepEqual(s.labels.sort(), ["MH529", "TTEMPS"]);
+    assert.deepEqual(incluscolNonRetenus(s), ["MH611"]);
+    // Réimport du même fichier
+    incluscolAppliquer([{ eleve: s, codes: ["MH102", "MH611"] }]);
+    assert.deepEqual(s.labels.sort(), ["MH529", "TTEMPS"]);
+    assert.equal(s.tt, true);
+    // Un code nouveau dans INCLUSCOL est bien ajouté
+    incluscolAppliquer([{ eleve: s, codes: ["MH102", "MH611", "MH413"] }]);
+    assert.ok(s.labels.includes("ORDI"));
+    assert.ok(!s.labels.includes("DICT"));
+});

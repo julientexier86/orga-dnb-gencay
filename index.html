@@ -696,10 +696,11 @@
                                     <option value="type">par type d'aménagement</option>
                                 </select>
                             </label>
-                            <button type="button" class="btn btn-primary" onclick="incluscolOuvrirFichier()"
+                            <button type="button" class="btn btn-primary" onclick="incluscolOuvrirPanneau()" aria-controls="incluscolZone"
                                 title="Fichier Excel exporté d'INCLUSCOL (codes MH…)">⬆ Importer INCLUSCOL</button>
                             <button type="button" class="btn btn-dark" onclick="openAmenagOptions()">🖨️ Imprimer la liste</button>
                         </div>
+                        <div id="incluscolZone" class="incluscol-panneau" hidden></div>
                         <div id="amenFiltreInfo" class="amen-filtre-info" role="status" hidden></div>
 
                         <div style="flex-grow:1 !important; overflow-y:auto !important;">
@@ -714,7 +715,7 @@
                                         <th style="width:90px !important; text-align:center !important;">MEF</th>
                                         <th
                                             style="width:auto !important; text-align:left !important; padding-left:15px !important;">
-                                            Aménagements (Cliquer pour activer)</th>
+                                            Aménagements (cliquer pour activer · ✏️ pour le détail et les exceptions)</th>
                                     </tr>
                                 </thead>
                                 <tbody id="amenBody">

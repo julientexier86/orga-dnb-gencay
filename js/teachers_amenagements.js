@@ -196,9 +196,19 @@ function toggleStudentLabel(studentId, code, btnElement) {
         setTimeout(() => btnElement.style.transform = "scale(1)", 100);
     }
 
+    // Les codes MH de l'élève suivent le clic (sinon un nouvel import remettrait ce qui a été retiré)
+    if (s.incluscol && typeof incluscolLabelPour === 'function') {
+        if (isActive) {
+            if (/^MH\d{3}$/.test(code) && !s.incluscol.codes.includes(code)) s.incluscol.codes = [...s.incluscol.codes, code].sort();
+        } else {
+            s.incluscol.codes = s.incluscol.codes.filter(c => incluscolLabelPour(c) !== code);
+        }
+    }
+
     // On NE relance PAS renderAmenagements() ici (latence) : seuls les compteurs sont mis à jour.
     saveDB();
     renderLabels();
+    if (amenEditeursOuverts.has(normalizeStudentId(s.id))) renderAmenagements();
 }
 
 // --- FONCTION DE GÉNÉRATION DES FILTRES MEF (ALIGNEMENT GAUCHE FORCÉ) ---
@@ -245,13 +255,38 @@ function badgesAmenagement(s) {
     }).join('');
 }
 
+// Élèves dont le détail (exceptions) est déplié
+const amenEditeursOuverts = new Set();
+
+function basculerEditeurAmen(id) {
+    const k = normalizeStudentId(id);
+    if (amenEditeursOuverts.has(k)) amenEditeursOuverts.delete(k); else amenEditeursOuverts.add(k);
+    renderAmenagements();
+}
+
+function marqueExceptions(s) {
+    const inc = s.incluscol;
+    if (!inc || !(inc.origine || []).length) return '';
+    const modif = inc.codes.some(c => !inc.origine.includes(c)) || inc.origine.some(c => !inc.codes.includes(c));
+    return modif ? ' <span class="amen-exception" title="Aménagements modifiés par rapport à INCLUSCOL">exception</span>' : '';
+}
+
 function ligneAmenagement(s) {
-    return `<tr>
-        <td style="font-weight:600;">${escapeHTML(s.nom)} <span style="font-weight:normal; font-size:0.9em">${escapeHTML(s.prenom)}</span></td>
+    const k = normalizeStudentId(s.id);
+    const ouvert = amenEditeursOuverts.has(k);
+    let html = `<tr>
+        <td style="font-weight:600;">
+          <button type="button" class="amen-editer" aria-expanded="${ouvert}" title="Détail et exceptions"
+                  aria-label="Détail des aménagements de ${escapeHTML(s.nom)} ${escapeHTML(s.prenom)}" onclick="basculerEditeurAmen(${jsArg(k)})">✏️</button>
+          ${escapeHTML(s.nom)} <span style="font-weight:normal; font-size:0.9em">${escapeHTML(s.prenom)}</span>${marqueExceptions(s)}</td>
         <td style="text-align:center; font-size:0.85rem;">${escapeHTML(s.classe || '')}</td>
         <td style="text-align:center; font-size:0.8rem; color:#161541;">${escapeHTML(s.mef || '-')}</td>
         <td>${badgesAmenagement(s)}</td>
     </tr>`;
+    if (ouvert && typeof incluscolEditeurHtml === 'function') {
+        html += `<tr class="amen-detail"><td colspan="4">${incluscolEditeurHtml(s)}</td></tr>`;
+    }
+    return html;
 }
 
 window.renderAmenagements = function () {
