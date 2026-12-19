@@ -250,6 +250,23 @@ test('aucune fonction n\'est définie deux fois (seules les enveloppes connues r
     await ctx.close();
 });
 
+test('effectifs par salle et bordereaux vierges : accessibles par un bouton', async () => {
+    const { ctx, page, erreurs } = await ouvrir();
+    await page.evaluate(`(() => { ${PROJET_COMPLET} })()`);
+    // Le jeu d'essai laisse ouvertes des fenêtres de paramétrage : on les ferme comme un utilisateur
+    await page.evaluate(() => [...document.body.children].forEach(o => { const c = getComputedStyle(o); if (c.position === 'fixed' && +c.zIndex >= 9999 && o.offsetWidth >= innerWidth) o.remove(); }));
+    await aller(page, 'organization');
+    const [pdf] = await Promise.all([page.waitForEvent('download'), page.click('#organization button:has-text("Effectifs par salle")')]);
+    assert.match(pdf.suggestedFilename(), /\.pdf$/);
+    await aller(page, 'res-import');
+    const [xlsx] = await Promise.all([page.waitForEvent('download'), page.click('#res-import button:has-text("Bordereaux vierges")')]);
+    assert.match(xlsx.suggestedFilename(), /\.xlsx$/);
+    // PowerPoint n'est pas chargé au démarrage, seulement au premier export
+    assert.equal(await page.evaluate(() => typeof window.PptxGenJS), 'undefined');
+    assert.deepEqual(erreurs, []);
+    await ctx.close();
+});
+
 test('politique de sécurité : aucune donnée ne peut partir vers un site extérieur', async () => {
     const { ctx, page, externes } = await ouvrir();
     const r = await page.evaluate(async () => {

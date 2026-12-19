@@ -20,7 +20,6 @@
     <script src="js/pdf_charte.js"></script>
     <script src="js/vendor/xlsx.full.min.js"></script>
     <script src="js/vendor/chart.umd.min.js"></script>
-    <script src="js/vendor/pptxgen.bundle.js"></script>
     <link rel="stylesheet" href="js/vendor/fontawesome/css/all.min.css">
     <link rel="stylesheet" href="style.css">
 </head>
@@ -882,7 +881,9 @@ Aucune sortie anticipée n'est autorisée. Vous devez rester assis et silencieux
                                 class="fas fa-signature"></i>
                             Émargement</button><button class="btn btn-success" onclick="exportSignXLSX()"><i
                                 class="fas fa-save"></i>
-                            Émargement (Excel)</button><button class="btn btn-danger" id="btnResetDistrib"
+                            Émargement (Excel)</button><button class="btn btn-dark" onclick="exportRoomStatsPDF()"
+                            title="Nombre d'élèves par salle, tiers-temps compris"><i class="fas fa-table"></i>
+                            Effectifs par salle</button><button class="btn btn-danger" id="btnResetDistrib"
                             onclick="resetDistribution()"><i class="fas fa-trash-alt"></i> Reset</button></div>
                     <div id="visualDistrib" class="dd-container"></div>
                 </div>
@@ -1069,7 +1070,10 @@ Aucune sortie anticipée n'est autorisée. Vous devez rester assis et silencieux
                             <!-- Colonne 2 : Bordereaux anonymés -->
                             <div style="flex: 2; display: flex; flex-direction: column; justify-content: space-around; padding: 20px; background: #eef3f0; border: 1px solid #2f6f5e; border-radius: 8px; box-sizing: border-box;">
                                 <h4 style="margin-top: 0; color: #2f6f5e;">📥 Importer les bordereaux de saisie anonymés</h4>
-                                <p style="font-size: 0.9rem; color: #4b5254; margin-bottom: 15px;">Sélectionnez la matière, puis importez les fichiers remplis par les correcteurs.</p>
+                                <p style="font-size: 0.9rem; color: #4b5254; margin-bottom: 10px;">Donnez aux correcteurs les bordereaux vierges (un onglet par matière, codes d'anonymat seuls), puis importez les fichiers remplis en choisissant la matière.</p>
+                                <button type="button" class="btn btn-secondary" onclick="exportAnonymousGradeSheet()" style="align-self:flex-start; margin-bottom: 12px;">
+                                    ⬇ Bordereaux vierges (Excel)
+                                </button>
                                 <div style="display: flex; gap: 15px; align-items: center;">
                                     <select id="importBordereauSubject" style="padding: 10px; border-radius: 5px; border: 1px solid #c3c8ec; font-weight: bold; color: #161541; flex: 1;">
                                         <option value="fr">Français</option>

@@ -581,8 +581,12 @@ window.exportDatavisPDFv2 = exportDatavisPDFv2;
 // ============================================================
 
 function exportDatavisPPTXv2() {
+    // PptxGenJS (480 Ko) n'est chargé qu'au premier export PowerPoint
+    if (!(window.PptxGenJS || window.pptxgen)) {
+        chargerBibliotheque('js/vendor/pptxgen.bundle.js').then(() => (window.PptxGenJS || window.pptxgen) ? exportDatavisPPTXv2() : showToast("❌ Impossible de charger le module PowerPoint (js/vendor/pptxgen.bundle.js).", 'error'));
+        return;
+    }
     const PptxCtor = window.PptxGenJS || window.pptxgen;
-    if (!PptxCtor) return showToast('Librairie PowerPoint non chargée.', 'error');
     const dataStudents = getActiveDatavisStudents();
     if (dataStudents.length === 0) return showToast('Aucune donnée à exporter pour ' + getDatavisSourceLabel(), 'error');
 

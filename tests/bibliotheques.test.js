@@ -29,3 +29,14 @@ test("un fichier qui n'est pas un classeur est refusé sans bloquer", () => {
     assert.ok(Date.now() - debut < 3000, 'lecture trop longue');
     if (lu) assert.ok(Array.isArray(lu.SheetNames));
 });
+
+test('jsPDF est en 3.0.1 ou plus (CVE-2025-29907 corrigée)', () => {
+    const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'js', 'vendor', 'jspdf.umd.min.js'), 'utf8');
+    const v = (src.match(/version="(\d+)\.(\d+)\.(\d+)"/) || []).slice(1).map(Number);
+    assert.ok(v.length === 3 && (v[0] > 3 || (v[0] === 3 && (v[1] > 0 || v[2] >= 1))), 'version ' + v.join('.'));
+});
+
+test('PowerPoint et ExcelJS ne sont pas chargés au démarrage', () => {
+    const html = require('fs').readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8');
+    assert.equal(/pptxgen|exceljs/i.test(html), false);
+});

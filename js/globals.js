@@ -17,6 +17,21 @@ function normalizeStudentId(id) {
     return String(id ?? "");
 }
 
+// Charge à la demande une bibliothèque livrée dans js/vendor/ (pas de réseau) ; renvoie une promesse de réussite.
+const bibliothequesChargees = {};
+function chargerBibliotheque(src) {
+    if (!bibliothequesChargees[src]) {
+        bibliothequesChargees[src] = new Promise(resolve => {
+            const script = document.createElement('script');
+            script.src = src;
+            script.onload = () => resolve(true);
+            script.onerror = () => { delete bibliothequesChargees[src]; resolve(false); };
+            document.head.appendChild(script);
+        });
+    }
+    return bibliothequesChargees[src];
+}
+
 // Couleur de texte lisible (encre ou blanc) sur un fond de couleur choisi par l'utilisateur
 function texteSurFond(hex) {
     const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || "").trim());

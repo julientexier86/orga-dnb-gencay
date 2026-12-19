@@ -713,16 +713,13 @@ function loadGlobalData() {
 // --- EXPORT : FEUILLES DE SAISIE ANONYMES PAR MATIÈRE ---
 async function exportAnonymousGradeSheet() {
     if (!DB.students || DB.students.length === 0) return showToast("❌ Aucun élève dans la base.", 'error');
+    // ExcelJS est livré dans js/vendor/ et chargé seulement ici, sans réseau.
+    // Son « regenerator-runtime » s'enregistre par affectation globale ; sans propriété existante,
+    // il retombe sur Function(), interdit par la politique de sécurité de la page.
+    if (!('regeneratorRuntime' in window)) window.regeneratorRuntime = undefined;
+    if (typeof ExcelJS === 'undefined') await chargerBibliotheque('js/vendor/exceljs.min.js');
     if (typeof ExcelJS === 'undefined') {
-        // ExcelJS est vendorisé (js/vendor/) : chargé à la demande, sans réseau.
-        const script = document.createElement('script');
-        script.src = 'js/vendor/exceljs.min.js';
-        const loaded = await new Promise(resolve => {
-            script.onload = () => resolve(true);
-            script.onerror = () => resolve(false);
-            document.head.appendChild(script);
-        });
-        if (!loaded || typeof ExcelJS === 'undefined') return showToast("❌ Impossible de charger le module Excel (js/vendor/exceljs.min.js).", 'error');
+        return showToast("❌ Impossible de charger le module Excel (js/vendor/exceljs.min.js).", 'error');
     }
     const workbook = new ExcelJS.Workbook();
     let subjects = ["Français", "Mathématiques", "HG", "EMC"];
