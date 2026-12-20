@@ -56,7 +56,7 @@ window.renderStudents = function () {
             <td style="color:#161541; font-size:0.9rem;">${escapeHTML(s.mef || "-")}</td> <td>${codeDisplay}</td>
             <td>${labelsHtml}</td> 
             <td style="text-align:center">
-                <input type="checkbox" ${s.tt ? 'checked' : ''} ${l ? 'disabled' : ''} onchange="toggleStudentTT(${i}, this.checked)">
+                <input type="checkbox" aria-label="Tiers-temps ${escapeHTML(s.nom)} ${escapeHTML(s.prenom)}" ${s.tt ? 'checked' : ''} ${l ? 'disabled' : ''} onchange="toggleStudentTT(${i}, this.checked)">
             </td>
             <td style="text-align:center">${!l ? `<button class="btn btn-danger btn-sm" onclick="DB.students.splice(${i},1);renderStudents()">X</button>` : ''}</td>
         </tr>`;
