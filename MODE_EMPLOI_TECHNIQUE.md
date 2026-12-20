@@ -93,6 +93,19 @@ C'est l'import le plus technique. Objectif : dire à l'application, pour chaque 
 1. **Cours annulés** (zone verte) : les cours que les enseignants auraient dû assurer avec les classes libérées par l'examen (les 3e, et toute classe libérée).
 2. **Cours maintenus** : les cours qui ont lieu quand même avec les autres classes pendant les jours d'épreuves.
 
+### Récupération directe depuis PRONOTE (sans fichier)
+
+Le bouton **⚡ Récupérer depuis PRONOTE** (Planning, et étape 1 de l'oral « un jury par classe ») lit les emplois du temps de toutes les classes dans l'**Espace Direction**, en lecture seule, et remplit d'un coup les cours annulés, les cours maintenus et les cours du jour de l'oral.
+
+- **Prérequis, une seule fois par ordinateur** : le relais local « Pont PRONOTE » (`installer-relais.command`). PRONOTE n'accepte pas d'être interrogé directement par une page web : le relais, qui n'écoute que l'ordinateur lui-même (`127.0.0.1:47800`), fait le lien. C'est la seule adresse autorisée par la politique de sécurité de l'application, en plus d'elle-même.
+- **Dates** : celles des épreuves configurées et la date de l'oral (Configuration de l'oral) — à renseigner avant.
+- **Classes libérées** : proposées à partir des classes des candidats ; vide = toutes les 3e de PRONOTE.
+- **Connexion** : identifiant, mot de passe et, si PRONOTE le demande, code PIN. Rien n'est enregistré, ni par l'application ni par le relais ; l'appareil n'est pas enregistré dans PRONOTE.
+- **Règles** : un cours d'une classe libérée compte comme dû même s'il est déjà annulé dans PRONOTE ; un cours annulé d'une autre classe rend le professeur libre ; les cours dont la matière ressemble à l'examen (DNB, BREVET, EXAMEN, EPREUVE), « professeur absent » et les retenues sont écartés.
+- Au premier usage, le navigateur peut demander l'autorisation d'**accéder aux applications de cet appareil** : l'accepter (c'est le relais).
+
+Si le relais n'est pas installé, la fenêtre l'explique et l'import par fichier ci-dessous reste disponible.
+
 ### Comment produire ces fichiers
 
 Depuis **EDT (Index Éducation)** ou **Pronote** :

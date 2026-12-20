@@ -2024,3 +2024,18 @@ tr.amen-detail > td { background: #f5f6ff !important; padding: 10px 12px !import
 .incluscol-editeur li .btn { padding: 3px 10px !important; font-size: .78rem !important; min-height: 0 !important; }
 .incluscol-editeur .btn-secondary { padding: 4px 12px !important; font-size: .8rem !important; }
 #view-charts .stat-card { flex: 1 1 170px; min-width: 150px; }
+
+/* === Pont PRONOTE (récupération directe des emplois du temps) === */
+.btn-pont-pronote { background: var(--ink, #161541); color: #fff; border: 2px solid var(--ink, #161541); font-weight: 700; display: inline-flex; align-items: center; gap: 6px; margin-right: 10px; }
+.btn-pont-pronote:hover, .btn-pont-pronote:focus-visible { filter: brightness(1.15); }
+.pont-box { width: min(560px, 100%); }
+.pont-form { display: grid; gap: 12px; margin-top: 8px; }
+.pont-form label { display: grid; gap: 4px; font-weight: 600; font-size: .95rem; }
+.pont-form input[type="text"], .pont-form input[type="password"] { font: inherit; padding: 8px 10px; border: 1.5px solid #b9b6c9; border-radius: 8px; }
+.pont-form .pont-demo { display: flex; gap: 8px; align-items: center; font-weight: 400; }
+.pont-dates { margin: 6px 0 0; padding-left: 20px; }
+.pont-note { font-size: .85rem; color: #555c5f; }
+.pont-etat { min-height: 1.2em; margin: 0; font-weight: 600; }
+.pont-alerte { color: #9a4a2e; }
+body.dark-mode .pont-note { color: #c8c6d8; }
+body.dark-mode .pont-alerte { color: #f0a58a; }

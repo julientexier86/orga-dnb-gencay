@@ -120,5 +120,8 @@ test('index.html déclare une politique de sécurité de contenu stricte sur le 
     assert.match(m[1], /connect-src 'self' file: data: blob:/);
     assert.match(m[1], /object-src 'none'/);
     assert.match(m[1], /form-action 'none'/);
-    assert.ok(!/https?:/.test(m[1]), 'aucun domaine extérieur autorisé');
+    // Seule exception : le relais local « Pont PRONOTE » sur cet ordinateur (127.0.0.1:47800), jamais Internet.
+    const sansRelais = m[1].replace(/ http:\/\/127\.0\.0\.1:47800(?=;)/, '');
+    assert.ok(!/https?:/.test(sansRelais), 'aucun domaine extérieur autorisé');
+    assert.equal((m[1].match(/https?:\/\/[^\s;]+/g) || []).join(' '), 'http://127.0.0.1:47800', 'seul le relais local est autorisé');
 });

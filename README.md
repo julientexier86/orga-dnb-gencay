@@ -114,6 +114,7 @@ Le détail mois par mois est dans le **[calendrier d'utilisation](CALENDRIER_UTI
 - **Répartition** : assistant automatique (alphabétique, par classe, salles tiers-temps), glisser-déposer, verrouillage, contrôle des capacités.
 - **Anonymat** : codes uniques et aléatoires, listes globales ou par classe.
 - **Planning des surveillances** : automatique ou manuel, vue par salle ou par professeur, import de l'emploi du temps (cours dus, maintenus ou en heures supplémentaires) et bilan des heures par enseignant.
+- **Récupération directe depuis PRONOTE** : bouton « ⚡ Récupérer depuis PRONOTE » (planning et oral), via le relais local « Pont PRONOTE » installé une fois sur l'ordinateur — lecture seule, rien n'est enregistré ([détails](MODE_EMPLOI_TECHNIQUE.md#récupération-directe-depuis-pronote-sans-fichier)).
 
 ### Convocations et secrétariat
 - **Convocations** : élèves (écrit et oral sur le même document), professeurs (surveillances seules ou avec l'oral), AESH individuelles, émargement de remise.
@@ -230,6 +231,8 @@ js/config.js                    Configuration de l'établissement et des examens
 js/exam_foundations.js          Profils d'examen, sauvegardes nommées, en-tête des PDF
 js/data_import.js               Import de données
 js/import_extended.js           Reconnaissance des colonnes Excel/CSV
+js/pont_pronote_core.js         Cours PRONOTE → lignes des imports EDT (testé)
+js/pont_pronote.js              Fenêtre « Récupérer depuis PRONOTE » (relais local 127.0.0.1:47800)
 js/data_management.js           Élèves, salles et professeurs
 js/teachers_amenagements.js     Aménagements
 js/students_rooms.js            Répartition et affichage des salles

@@ -282,6 +282,7 @@ function renderOralJuryClasse() {
         <h4>1. Cours du jour de l'oral${dateOral ? ' (' + e(PDF_CHARTE.dateFR(dateOral + 'T12:00:00')) + ')' : ''}</h4>
         <p class="jpp-aide">Export des cours depuis EDT ou Pronote pour toute la journée, toutes classes : colonnes <b>professeur</b>, <b>classe</b>, <b>jour</b>, <b>heure de début</b> et <b>durée</b> (ou heure de fin), <b>matière</b> si possible. Les cours des autres classes servent à savoir qui est libre.</p>
         <div class="jpp-ligne">
+          <button type="button" class="btn btn-pont-pronote" data-pont-pronote="oral">⚡ Récupérer depuis PRONOTE</button>
           <label class="btn btn-primary jpp-fichier">Importer les cours (.xlsx, .csv)<input type="file" accept=".xlsx,.xls,.csv" data-jpp="import" hidden></label>
           <span class="jpp-etat">${imp ? `✅ ${imp.retenus} cours lus dans « ${e(imp.fichier)} »${imp.autreJour ? ` · ${imp.autreJour} d'un autre jour écartés` : ''}${imp.illisibles ? ` · ${imp.illisibles} lignes illisibles` : ''}` : (c.cours.length ? `${c.cours.length} cours en mémoire` : '⚠️ Aucun cours importé : tous les seconds membres sont à pourvoir.')}</span>
         </div>
