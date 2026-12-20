@@ -301,7 +301,7 @@ function renderOralJuryClasse() {
       </div>
       <div class="jpp-etape">
         <h4>3. Seconds membres, heure par heure</h4>
-        <p class="jpp-aide"><span class="jpp-pastille edt"></span> d'après l'emploi du temps · <span class="jpp-pastille choix"></span> désigné à la main · <span class="jpp-pastille vide"></span> à pourvoir · <span class="jpp-pastille muet"></span> pause ou aucun passage. Pour une heure à pourvoir, les professeurs <b>libérés</b> (leur classe de 3e est à l'oral) sont proposés avant les professeurs <b>libres</b> (sans cours : heures supplémentaires).</p>
+        <p class="jpp-aide"><span class="jpp-pastille edt"></span> d'après l'emploi du temps (même choisi à la main, s'il a la classe à cette heure) · <span class="jpp-pastille choix"></span> désigné à la main hors de son heure de cours · <span class="jpp-pastille vide"></span> à pourvoir · <span class="jpp-pastille muet"></span> pause ou aucun passage. La liste présente tous les enseignants avec leur situation : libéré, trou, pas là de la journée, en cours avec une autre classe.</p>
         ${rot.aPourvoir ? `<p class="jpp-alerte">⚠️ ${rot.aPourvoir} heure(s) à pourvoir.</p>` : (c.cours.length ? '<p class="jpp-ok">✅ Toutes les heures ont un second membre.</p>' : '')}
         ${c.cours.length ? `<div class="jpp-ligne">
           <button type="button" class="btn btn-primary" data-jpr="rationaliser" title="Repérer les chevauchements et limiter les changements de salle des seconds membres">🧭 Rationaliser les jurys</button>
@@ -410,7 +410,7 @@ function jppLigneClasse(classe, rot) {
         const horaire = `${jppH(t.debut)}–${jppH(t.fin)}`;
         if (t.pause) return `<div class="jpp-case muet"><span class="jpp-h">${horaire}</span><span>Pause</span></div>`;
         const cle = `${classe}|${jppH(t.debut)}`;
-        const etat = t.membre ? (t.source === 'choix' ? 'choix' : 'edt') : (t.sansPassage ? 'muet' : 'vide');
+        const etat = t.membre ? (t.source === 'choix' && !t.duCours ? 'choix' : 'edt') : (t.sansPassage ? 'muet' : 'vide');
         const sit = OralJuryPP.situationProfs({ profs: DB.teachers || [], cours: c.cours, classesOral: classes, rotation: rot, presidents, debut: t.debut, fin: t.fin, occupes });
         const val = t.membre ? (t.membre.id != null ? 'id:' + t.membre.id : 'nom:' + t.membre.nom) : '';
         const opt = (v, txt) => `<option value="${e(v)}" ${v === val ? 'selected' : ''}>${e(txt)}</option>`;

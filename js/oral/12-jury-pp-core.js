@@ -273,7 +273,11 @@
                     if (!r.candidats.some(x => x.nom === id.nom)) r.candidats.push({ ...id, matiere: c.matiere });
                 });
                 const designe = choixPour(choix, classe, t);
-                if (designe) { r.membre = designe; r.source = 'choix'; }
+                if (designe) {
+                    r.membre = designe; r.source = 'choix';
+                    // Désigné à la main, mais c'est un professeur qui a la classe à cette heure : conforme à l'emploi du temps.
+                    r.duCours = r.candidats.some(x => (x.id != null && designe.id != null) ? String(x.id) === String(designe.id) : x.nom === designe.nom);
+                }
                 else if (r.candidats.length) {
                     r.membre = { id: r.candidats[0].id, nom: r.candidats[0].nom };
                     r.source = 'edt';

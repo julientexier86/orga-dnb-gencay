@@ -148,3 +148,13 @@ test('choix du second membre : tous les enseignants, avec leur situation à l\'h
     assert.match(s.find(x => x.id === 5).detail, /cours avec 4B · SVT/);
     assert.equal(s.find(x => x.id === 6).detail, 'président 3A');
 });
+
+test('désignation à la main d\'un professeur qui a la classe à cette heure : reste « emploi du temps »', () => {
+    const profs = [{ id: 1, nom: 'PP', prenom: 'P.' }, { id: 2, nom: 'UN', prenom: 'U.' }, { id: 3, nom: 'DEUX', prenom: 'D.' }];
+    const cours = [{ prof: 'UN U.', classe: '3A', debut: 480, fin: 540 }, { prof: 'DEUX D.', classe: '3A', debut: 480, fin: 540 }];
+    const base = { classes: [{ classe: '3A', pp: profs[0] }], cours, profs, debut: 480, fin: 540, pauses: [] };
+    const a = J.calculerRotation({ ...base, choix: { '3A|08:00': { id: 3, nom: 'DEUX D.' } } }).jurys['3A'][0];
+    assert.equal(a.source, 'choix'); assert.equal(a.duCours, true);
+    const b = J.calculerRotation({ ...base, cours: cours.slice(0, 1), choix: { '3A|08:00': { id: 3, nom: 'DEUX D.' } } }).jurys['3A'][0];
+    assert.equal(b.duCours, false);
+});
