@@ -46,7 +46,11 @@ test.before(async () => {
     await new Promise(r => relais.listen(47800, '127.0.0.1', r));
     browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH, args: ['--no-sandbox'] } : {});
 });
-test.after(async () => { await browser.close(); site.close(); relais.close(); });
+test.after(async () => {
+    await browser.close();
+    await new Promise(r => site.close(r));
+    if (relais.listening) await new Promise(r => relais.close(r));
+});
 
 test('Récupérer depuis PRONOTE : PIN demandé, planning et oral alimentés, mot de passe effacé', async () => {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
@@ -102,5 +106,4 @@ test('relais absent : explication et repli sur l\'import par fichier', async () 
     assert.ok(await page.isVisible('text=installer-relais.command'));
     assert.match(await page.getAttribute('a[href$="Pont-PRONOTE.zip"]', 'href'), /pont-pronote\/Pont-PRONOTE\.zip$/);
     await ctx.close();
-    relais.listen(47800, '127.0.0.1');
 });
