@@ -1,0 +1,9 @@
+{
+  "compilerOptions": {
+    "lib": ["ESNext", "DOM", "DOM.Iterable"], "target": "ESNext", "module": "Preserve", "moduleDetection": "force",
+    "moduleResolution": "bundler", "allowImportingTsExtensions": true, "verbatimModuleSyntax": false,
+    "noEmit": true, "strict": true, "skipLibCheck": true, "types": ["node", "bun"],
+    "baseUrl": ".", "paths": { "@/*": ["vendor/blocksnote/src/*"] }
+  },
+  "include": ["src", "vendor/blocksnote/src", "tests"]
+}

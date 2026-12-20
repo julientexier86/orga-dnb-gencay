@@ -63,10 +63,10 @@ Les dates viennent de la configuration : dates des épreuves et date de l'oral. 
 
 ### Comment s'en servir
 
-1. **Une seule fois par ordinateur** : installer le relais *Pont PRONOTE*, en double-cliquant `installer-relais.command` (kit Pont PRONOTE). Il redémarre ensuite tout seul à chaque ouverture de session.
+1. **Une seule fois par ordinateur** : 👉 **[télécharger le kit Pont PRONOTE](https://github.com/julientexier86/orga-dnb-gencay/raw/main/pont-pronote/Pont-PRONOTE.zip)**, le décompresser, puis double-cliquer `installer-relais.command`. Le relais redémarre ensuite tout seul à chaque ouverture de session. Mode d'emploi complet : [`pont-pronote/`](pont-pronote/).
 2. Renseigner les **dates des épreuves** et la **date de l'oral**.
 3. Cliquer **⚡ Récupérer depuis PRONOTE**, dans le Planning ou à l'étape 1 de l'oral « un jury par classe ».
-4. Saisir l'identifiant et le mot de passe de l'Espace Direction, et le **code PIN** si PRONOTE le demande.
+4. Saisir le **code UAI** de l'établissement (prérempli avec le RNE de la configuration), l'identifiant et le mot de passe de l'Espace Direction, et le **code PIN** si PRONOTE le demande.
 5. Au premier usage, le navigateur peut demander l'accès aux **appareils du réseau local** ou aux **applications de cet appareil** : **Autoriser**, c'est le relais.
 6. Vérifier dans le planning les statuts 🟢 / 🔴 / ⚪ des professeurs.
 
@@ -98,7 +98,7 @@ PRONOTE n'accepte pas qu'une page web l'interroge directement : son serveur refu
 
 - **Accès non officiel.** Le relais dialogue avec PRONOTE comme le fait l'application mobile ; ce n'est pas un connecteur fourni par Index Éducation. Il agit avec les identifiants de la personne connectée, qui en reste responsable. À utiliser avec l'accord du chef d'établissement, responsable du traitement.
 - **Espace Direction en connexion directe.** Si, dans un établissement, l'Espace Direction passe par l'ENT, la connexion directe est impossible : utiliser l'import par fichier.
-- **Pour l'instant sur Mac**, avec Node.js installé. Safari peut refuser l'accès au relais : utiliser alors Chrome, Edge ou Firefox.
+- **Pour tous les collèges dont PRONOTE est hébergé par Index Éducation**, le code UAI suffit. **Pour l'instant sur Mac**, avec Node.js installé. Safari peut refuser l'accès au relais : utiliser alors Chrome, Edge ou Firefox.
 - **Journal** du relais : `~/Library/Logs/Pont-PRONOTE/journal.log`. Il contient le nom des fonctions appelées, jamais un identifiant ni un contenu.
 
 ---
@@ -261,7 +261,7 @@ Pour reprendre un projet ou changer d'ordinateur : **Ouvrir un projet (.data)** 
 | Les résultats officiels ne s'affichent pas | Utiliser le CSV Cyclades d'origine, contrôler le nombre d'élèves importés et non rapprochés |
 | Totaux statistiques étonnants | Chercher les élèves sans sexe, sans notes ou en double |
 | Problème d'import (colonnes, EDT, heures à zéro…) | Voir le [dépannage des imports](MODE_EMPLOI_TECHNIQUE.md#11-dépannage-des-imports) |
-| ⚡ « Le relais ne répond pas » | Installer ou relancer `installer-relais.command` ; accepter l'accès au réseau local dans le navigateur ; sous Safari, essayer Chrome. En attendant : **import par fichier** |
+| ⚡ « Le relais ne répond pas » | Installer ([kit](https://github.com/julientexier86/orga-dnb-gencay/raw/main/pont-pronote/Pont-PRONOTE.zip)) ou relancer `installer-relais.command` ; accepter l'accès au réseau local dans le navigateur ; sous Safari, essayer Chrome. En attendant : **import par fichier** |
 | ⚡ « PRONOTE a refusé l'identifiant ou le mot de passe » | Vérifier les identifiants de l'**Espace Direction** (pas ceux de l'ENT) ; ne pas insister : pause de sécurité après 3 refus |
 | ⚡ Un professeur sans statut 🟢/🔴/⚪ après récupération | Son nom diffère entre PRONOTE et la liste des professeurs : harmoniser l'orthographe |
 
@@ -371,6 +371,8 @@ Chaque envoi sur la branche `main` lance GitHub Actions : tests, puis tests de b
 ## Licence et mentions
 
 Usage interne à l'établissement. Le projet n'est pas destiné à une diffusion publique sans adaptation de la gestion des données et des responsabilités associées.
+
+Le kit **Pont PRONOTE** (dossier `pont-pronote/`) est publié sous licence MIT ; il inclut la bibliothèque Blocksnote (MIT). Il n'est ni édité ni approuvé par Index Éducation ; PRONOTE est une marque d'Index Éducation.
 
 La police Marianne et le bloc-marque de la République française sont réservés aux services de l'État et aux établissements publics, dans le respect de la charte graphique de l'État. La devise utilise la police Spectral (licence SIL Open Font License).
 

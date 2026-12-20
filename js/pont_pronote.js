@@ -9,6 +9,8 @@
 (function () {
     'use strict';
     const P = window.PontPronote;
+    const KIT = 'https://github.com/julientexier86/orga-dnb-gencay/raw/main/pont-pronote/Pont-PRONOTE.zip';
+    const UAI_RE = /^\d{7}[A-Za-z]$/;
     const e = s => (typeof escapeHTML === 'function' ? escapeHTML(String(s == null ? '' : s)) : String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])));
     const dateFR = d => new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
 
@@ -58,7 +60,7 @@
             <p><b>Le relais « Pont PRONOTE » ne répond pas sur cet ordinateur.</b></p>
             <p>PRONOTE n'accepte pas qu'une page web l'interroge directement. Un petit relais, installé une seule fois sur l'ordinateur, fait le lien en lecture seule ; vos identifiants ne quittent pas l'ordinateur, sauf vers PRONOTE.</p>
             <ol>
-              <li>Ouvrir le dossier <b>ppms-direct</b> (Applications-locales) ;</li>
+              <li>Télécharger le <a href="${KIT}" target="_blank" rel="noopener"><b>kit Pont PRONOTE</b></a> (Mac, Node.js nécessaire) et le décompresser ;</li>
               <li>double-cliquer <b>installer-relais.command</b> (une seule fois : le relais redémarre ensuite tout seul) ;</li>
               <li>revenir ici et cliquer « Réessayer ».</li>
             </ol>
@@ -89,6 +91,9 @@
             </ul>
           </div>
           <form class="pont-form" autocomplete="on" novalidate>
+            <label>Code UAI de l'établissement
+              <input type="text" name="uai" value="${e(String((DB.config || {}).rne || '').trim().toUpperCase())}" placeholder="ex. 0860016A" maxlength="8" autocapitalize="characters" spellcheck="false">
+            </label>
             <label>Classes qui composent (libérées)
               <input type="text" name="liberees" value="${e(classes.join(', '))}" placeholder="vide = toutes les 3e de PRONOTE">
             </label>
@@ -118,11 +123,13 @@
             ev.preventDefault();
             const f = form.elements;
             if (!f.identifiant.value.trim() || !f.motDePasse.value) { etat.textContent = 'Identifiant et mot de passe sont nécessaires.'; return; }
+            const uai = f.uai.value.trim().toUpperCase();
+            if (!f.demo.checked && !UAI_RE.test(uai)) { etat.className = 'pont-etat pont-alerte'; etat.textContent = 'Code UAI invalide : 7 chiffres et une lettre (ex. 0860016A).'; f.uai.focus(); return; }
             const bouton = form.querySelector('[type="submit"]');
             bouton.disabled = true;
             etat.className = 'pont-etat';
             etat.textContent = 'Connexion à PRONOTE et lecture des emplois du temps… (une vingtaine de secondes)';
-            const corps = { identifiant: f.identifiant.value.trim(), motDePasse: f.motDePasse.value, pin: f.pin.value.trim(), du: per.du, au: per.au, demo: f.demo.checked };
+            const corps = { uai, identifiant: f.identifiant.value.trim(), motDePasse: f.motDePasse.value, pin: f.pin.value.trim(), du: per.du, au: per.au, demo: f.demo.checked };
             let rep, json;
             try {
                 rep = await fetch(P.RELAIS + '/cours', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Pont-Pronote': '1' }, body: JSON.stringify(corps), cache: 'no-store' });
@@ -141,6 +148,7 @@
                 return;
             }
             f.motDePasse.value = ''; f.pin.value = '';
+            if (!json.demo && DB.config && !DB.config.rne) DB.config.rne = uai; // mémorisé pour la prochaine fois (donnée publique)
             appliquer(json, { epreuves, oral, liberees: f.liberees.value }, box, fermer);
         });
     }

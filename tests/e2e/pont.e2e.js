@@ -67,6 +67,7 @@ test('Récupérer depuis PRONOTE : PIN demandé, planning et oral alimentés, mo
     await page.evaluate(() => ouvrirPontPronote('tout'));
     await page.waitForSelector('.pont-form');
     assert.equal(await page.inputValue('.pont-form [name="liberees"]'), '3ème A, 3ème B');
+    await page.fill('.pont-form [name="uai"]', '0860016a');
     await page.fill('.pont-form [name="identifiant"]', 'jtest');
     await page.fill('.pont-form [name="motDePasse"]', 'secret-de-test');
     await page.click('.pont-form [type="submit"]');
@@ -84,7 +85,7 @@ test('Récupérer depuis PRONOTE : PIN demandé, planning et oral alimentés, mo
     assert.deepEqual(etat.oral.sort(), ['M. BERNARD L.|3B|540', 'Mme LEROY A.|3A|540']);
     assert.equal(etat.mdp, '', 'plus aucun mot de passe dans la page');
     assert.equal(recu.length, 2);
-    assert.ok(recu.every(r => r.en_tete === '1' && r.du === '2027-01-26' && r.au === '2027-01-28'));
+    assert.ok(recu.every(r => r.en_tete === '1' && r.uai === '0860016A' && r.du === '2027-01-26' && r.au === '2027-01-28'));
     assert.deepEqual(erreurs, []);
     assert.deepEqual(externes, []);
     await ctx.close();
@@ -99,6 +100,7 @@ test('relais absent : explication et repli sur l\'import par fichier', async () 
     await page.click('[data-pont-pronote="planning"]', { force: true }).catch(() => page.evaluate(() => ouvrirPontPronote('planning')));
     await page.waitForSelector('text=ne répond pas sur cet ordinateur');
     assert.ok(await page.isVisible('text=installer-relais.command'));
+    assert.match(await page.getAttribute('a[href$="Pont-PRONOTE.zip"]', 'href'), /pont-pronote\/Pont-PRONOTE\.zip$/);
     await ctx.close();
     relais.listen(47800, '127.0.0.1');
 });

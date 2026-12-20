@@ -51,3 +51,8 @@ donnees/
 exports/
 imports/
 dist/
+
+# ── Exceptions nommées : kit Pont PRONOTE (aucune donnée personnelle) ──
+!pont-pronote/Pont-PRONOTE.zip
+!pont-pronote/source/package.json
+!pont-pronote/source/tsconfig.json
