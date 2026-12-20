@@ -67,6 +67,12 @@ test('bilan : cours annulés, temps en jury, HSE et coût', () => {
     const lou = b.find(l => l.nom === 'M. LIBRE Lou');
     assert.equal(lou.heuresHSE, 1);
     assert.equal(lou.cout, 61.06);
+    // Calcul en volume : X a un cours annulé à 9h (3B) ; s'il siège 1 h à 11h, rien à payer
+    const rotX = rotation({ '3B|09:00': { id: 15, nom: 'M. LIBRE Lou' }, '3A|11:00': { id: 13, nom: 'M. XENO Xav' } });
+    const bx = R.bilan(params(rotX)).find(l => l.nom === 'M. XENO Xav');
+    assert.equal(bx.minutesJury, 60);
+    assert.equal(bx.minutesCouvertes, 60);
+    assert.equal(bx.minutesHSE, 0, 'une heure de jury à 11h compensée par son cours annulé de 9h');
     const x = b.find(l => l.nom === 'M. XENO Xav');
     assert.equal(x, undefined, 'X n\'est plus sollicité');
 });

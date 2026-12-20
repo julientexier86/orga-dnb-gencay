@@ -51,7 +51,7 @@ function jprBlocBilan() {
         : '<span class="jpr-muet">aucun</span>';
     return `<div class="jpp-etape">
         <h4>5. Enseignants sollicités : cours annulés et heures supplémentaires</h4>
-        <p class="jpp-aide">Pour chaque professeur qui siège (présidents, seconds membres, jurys complémentaires) : ses cours <b>annulés</b> ce jour-là (avec une classe à l'oral), son temps en jury, et la part de ce temps <b>non couverte</b> par un cours annulé, payée en <b>HSE</b>. Les pauses ne comptent pas. Le décompte suit les désignations actuelles : à refaire après toute modification.</p>
+        <p class="jpp-aide">Pour chaque professeur qui siège (présidents, seconds membres, jurys complémentaires) : ses cours <b>annulés</b> ce jour-là (avec une classe à l'oral), son temps en jury, et ce qui dépasse le temps de ses cours annulés, payé en <b>HSE</b> (calcul en volume : une heure de jury est compensée par une heure de cours annulé, même à un autre moment de la journée). Les pauses ne comptent pas. Le décompte suit les désignations actuelles : à refaire après toute modification.</p>
         <div class="jpp-ligne">
           <label class="jpr-taux">Taux de l'HSE (€ brut)
             <input type="number" min="0" step="0.01" value="${e(taux.toFixed(2))}" data-jpr="taux" aria-label="Taux brut d'une heure supplémentaire effective en euros">
@@ -60,10 +60,10 @@ function jprBlocBilan() {
         </div>
         <div class="jpr-tableau"><table class="jpp-table jpr-bilan">
           <caption class="sr-only">Bilan des professeurs sollicités pour l'oral</caption>
-          <thead><tr><th scope="col">Professeur</th><th scope="col">Rôle</th><th scope="col">En jury</th><th scope="col">Cours annulés</th><th scope="col">Couvert par un cours annulé</th><th scope="col">HSE</th><th scope="col">Coût</th></tr></thead>
+          <thead><tr><th scope="col">Professeur</th><th scope="col">Rôle</th><th scope="col">En jury</th><th scope="col">Cours annulés</th><th scope="col">Compensé par ses cours annulés</th><th scope="col">HSE</th><th scope="col">Coût</th></tr></thead>
           <tbody>${lignes.map(l => `<tr>
             <th scope="row">${e(l.nom)}</th><td>${e(l.roles.join(', '))}</td><td>${jprHeures(l.minutesJury)}</td><td>${cours(l)}</td>
-            <td>${jprHeures(l.minutesCouvertes)}${l.minutesLibereesNonUtilisees ? `<br><small class="jpr-muet">+ ${jprHeures(l.minutesLibereesNonUtilisees)} libéré(es) hors jury</small>` : ''}</td>
+            <td>${jprHeures(l.minutesCouvertes)}${l.minutesLibereesNonUtilisees ? `<br><small class="jpr-muet">+ ${jprHeures(l.minutesLibereesNonUtilisees)} libérée(s) non utilisée(s)</small>` : ''}</td>
             <td class="${l.minutesHSE ? 'jpr-hse' : ''}">${l.minutesHSE ? jprHeures(l.minutesHSE) : '—'}</td><td>${l.cout ? jprEuros(l.cout) : '—'}</td></tr>`).join('')}</tbody>
           <tfoot><tr><th scope="row">Total</th><td>${lignes.length} professeur${lignes.length > 1 ? 's' : ''}</td><td>${jprHeures(tot.jury)}</td><td></td><td></td><td>${jprHeures(tot.hse)}</td><td><b>${jprEuros(tot.cout)}</b></td></tr></tfoot>
         </table></div>
@@ -79,8 +79,8 @@ function jprExporter() {
         'Professeur': l.nom, 'Rôle': l.roles.join(', '),
         'Temps en jury (h)': +(l.minutesJury / 60).toFixed(2),
         'Cours annulés': l.coursAnnules.map(x => `${jppH(x.debut)}-${jppH(x.fin)} ${x.classe}${x.matiere ? ' ' + x.matiere : ''}`).join(' ; '),
-        'Heures couvertes par un cours annulé': +(l.minutesCouvertes / 60).toFixed(2),
-        'Heures libérées hors jury': +(l.minutesLibereesNonUtilisees / 60).toFixed(2),
+        'Heures compensées par les cours annulés': +(l.minutesCouvertes / 60).toFixed(2),
+        'Heures libérées non utilisées': +(l.minutesLibereesNonUtilisees / 60).toFixed(2),
         'HSE (h)': l.heuresHSE, 'Taux (€)': taux, 'Coût (€)': l.cout
     }));
     rows.push({ 'Professeur': 'TOTAL', 'HSE (h)': +rows.reduce((a, r) => a + r['HSE (h)'], 0).toFixed(2), 'Coût (€)': +rows.reduce((a, r) => a + r['Coût (€)'], 0).toFixed(2) });

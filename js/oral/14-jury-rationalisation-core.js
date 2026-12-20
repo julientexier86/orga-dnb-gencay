@@ -7,7 +7,7 @@
 //      pour qu'un professeur reste dans la même salle (Y en 3A, 3B puis 3C → Y reste en 3A) ;
 //      prolongation d'un professeur déjà dans le jury pour combler une heure à pourvoir ;
 //   3. dresse le bilan des professeurs sollicités : cours annulés ce jour-là, temps en jury,
-//      heures non couvertes par un cours annulé (HSE) et leur coût.
+//      temps en jury non compensé par le temps de ses cours annulés (HSE, calcul en volume) et leur coût.
 // Ordre de priorité : aucun chevauchement > moins d'heures à pourvoir > moins de changements de
 // salle > moins d'heures supplémentaires > moins de professeurs différents.
 // Ce fichier ne touche ni au DOM ni à DB : il est testé dans tests/oral_rationalisation.test.js.
@@ -161,14 +161,16 @@
                 .sort((a, b) => a.debut - b.debut)
                 .map(c => ({ classe: c.classe, matiere: c.matiere || '', debut: c.debut, fin: c.fin }));
             const enJury = longueur(l.intervalles);
-            const libere = annules.map(c => [c.debut, c.fin]);
-            const couvre = l.intervalles.length ? longueur(l.intervalles.map(([a, b]) => [a, b]).flatMap(([a, b]) => libere.map(([x, y]) => [Math.max(a, x), Math.min(b, y)])).filter(([x, y]) => y > x)) : 0;
-            const hseMin = Math.max(0, enJury - couvre);
-            const nonUtilise = Math.max(0, longueur(libere) - couvre);
+            // Calcul en volume, comme le bilan des surveillances : le temps libéré par ses cours annulés
+            // compense le temps passé en jury, quelle que soit l'heure ; le reste est payé en HSE.
+            const libereTotal = longueur(annules.map(c => [c.debut, c.fin]));
+            const couvre = Math.min(enJury, libereTotal);
+            const hseMin = Math.max(0, enJury - libereTotal);
+            const nonUtilise = Math.max(0, libereTotal - enJury);
             l.seances.sort((a, b) => a.debut - b.debut);
             return {
                 nom: l.nom, cle: l.cle, roles: [...l.roles], seances: l.seances,
-                minutesJury: enJury, coursAnnules: annules, minutesLiberees: longueur(libere),
+                minutesJury: enJury, coursAnnules: annules, minutesLiberees: libereTotal,
                 minutesCouvertes: couvre, minutesHSE: hseMin, minutesLibereesNonUtilisees: nonUtilise,
                 heuresHSE: Math.round(hseMin / 60 * 100) / 100,
                 cout: Math.round(hseMin / 60 * taux * 100) / 100
