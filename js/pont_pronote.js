@@ -23,14 +23,16 @@
         return [...new Set((DB.students || []).map(s => String(s.classe || '').trim()).filter(c => c && c !== 'Non Classé'))].sort();
     }
 
+    // Le navigateur peut demander l'autorisation d'accéder aux applications de cet ordinateur
+    // (« réseau local ») : la requête attend la réponse de l'utilisateur, d'où le délai long.
     async function relaisDisponible() {
         const ctrl = new AbortController();
-        const t = setTimeout(() => ctrl.abort(), 2000);
+        const t = setTimeout(() => ctrl.abort(), 60000);
         try {
             const r = await fetch(P.RELAIS + '/etat', { signal: ctrl.signal, cache: 'no-store' });
             const j = await r.json();
-            return j && j.pont === 'pronote' ? j : null;
-        } catch (err) { return null; } finally { clearTimeout(t); }
+            return j && j.pont === 'pronote' ? { ok: true } : { ok: false, raison: 'réponse inattendue' };
+        } catch (err) { return { ok: false, raison: err && err.name === 'AbortError' ? 'délai dépassé' : 'connexion refusée par le navigateur ou relais arrêté' }; } finally { clearTimeout(t); }
     }
 
     function fenetre() {
@@ -49,7 +51,7 @@
         return { box, fermer };
     }
 
-    function ecranRelaisAbsent(box, fermer, relancer) {
+    function ecranRelaisAbsent(box, fermer, relancer, raison) {
         box.innerHTML = `
           <h2 class="fen-titre" id="pont-titre">Récupérer depuis PRONOTE</h2>
           <div class="fen-texte">
@@ -60,7 +62,8 @@
               <li>double-cliquer <b>installer-relais.command</b> (une seule fois : le relais redémarre ensuite tout seul) ;</li>
               <li>revenir ici et cliquer « Réessayer ».</li>
             </ol>
-            <p class="pont-note">Sinon, l'import par fichier (export EDT en .csv ou .xlsx) reste disponible.</p>
+            <p><b>Déjà installé ?</b> Le navigateur bloque peut-être l'accès : s'il a demandé l'autorisation d'accéder aux <i>appareils du réseau local</i> ou aux <i>applications de cet appareil</i>, il faut l'accepter (sinon : cadenas à gauche de l'adresse → Paramètres du site → Réseau local → Autoriser). Safari peut refuser ce type d'accès : utiliser alors Chrome, Edge ou Firefox.</p>
+            <p class="pont-note">Détail : ${e(raison || 'inconnu')}. Sinon, l'import par fichier (export EDT en .csv ou .xlsx) reste disponible.</p>
           </div>
           <div class="fen-actions">
             <button type="button" class="btn btn-secondary" data-pont="fermer">Fermer</button>
@@ -184,10 +187,12 @@
 
     async function ouvrirPontPronote(contexte) {
         const { box, fermer } = fenetre();
-        box.innerHTML = '<h2 class="fen-titre" id="pont-titre">Récupérer depuis PRONOTE</h2><p class="fen-texte" role="status">Recherche du relais Pont PRONOTE…</p>';
+        const attente = '<h2 class="fen-titre" id="pont-titre">Récupérer depuis PRONOTE</h2><p class="fen-texte" role="status">Recherche du relais Pont PRONOTE sur cet ordinateur…<br><br>Si le navigateur demande l\'autorisation d\'accéder aux <b>appareils du réseau local</b> (ou aux applications de cet appareil), cliquez sur <b>Autoriser</b> : c\'est le relais.</p>';
         const lancer = async () => {
-            if (await relaisDisponible()) ecranFormulaire(box, fermer, contexte);
-            else ecranRelaisAbsent(box, fermer, lancer);
+            box.innerHTML = attente;
+            const r = await relaisDisponible();
+            if (r.ok) ecranFormulaire(box, fermer, contexte);
+            else ecranRelaisAbsent(box, fermer, lancer, r.raison);
         };
         lancer();
     }
