@@ -68,9 +68,11 @@
                         else { vus[cible].add(k); r[cible].push({ Date: `${jourTexte(d)} ${heureTexte(d)}`, 'Durée': dureeTexte(duree), ...base }); }
                     }
                 }
-                if (pourOral && (liberee || !c.annule)) {
+                if (pourOral) {
+                    // Cours d'une autre classe annulé (souvent parce que le professeur siège au jury) : gardé
+                    // avec le statut « Annulé » — il ne l'occupe pas, mais c'est une heure substituée au bilan.
                     const k = `${prof}|${c.classe}|${c.debut}`;
-                    if (!vus.oral.has(k)) { vus.oral.add(k); r.oral.push({ Jour: jourTexte(d), 'Heure début': heureTexte(d), 'Durée': dureeTexte(duree), ...base }); }
+                    if (!vus.oral.has(k)) { vus.oral.add(k); r.oral.push({ Jour: jourTexte(d), 'Heure début': heureTexte(d), 'Durée': dureeTexte(duree), ...base, Statut: (!liberee && c.annule) ? 'Annulé' : '' }); }
                 }
             });
         });

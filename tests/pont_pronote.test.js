@@ -50,7 +50,11 @@ test('oral : lignes lues telles quelles par l\'import « un jury par classe »',
     const r = P.construireLignes(COURS, { epreuves: [], oral: OR, liberees: ['3A', '3B'] });
     assert.equal(r.annules.length + r.maintenus.length, 0);
     const { cours, rapport } = J.lireCoursDuJour(r.oral, { dateOral: OR });
-    assert.equal(cours.length, 3, 'le cours de 3A annulé pour l\'oral est gardé, celui de 5A annulé est écarté');
+    assert.equal(cours.length, 4, 'le cours de 3A annulé pour l\'oral est gardé, celui de 5A annulé aussi, marqué annulé');
+    assert.deepEqual(cours.filter(x => x.annule).map(x => x.classe), ['5A']);
+    // Le cours annulé de 5A n'occupe pas M. DELTA : il reste disponible comme second membre
+    const dispo = J.profsDisponibles({ profs: [{ id: 'd', nom: 'DELTA', prenom: 'D.' }], cours, classesOral: ['3A'], rotation: null, pps: [], debut: 615, fin: 670 });
+    assert.equal(dispo.length, 1);
     assert.equal(rapport.illisibles, 0);
     const alpha = cours.find(x => x.prof === 'M. ALPHA P.');
     assert.deepEqual([alpha.classe, alpha.debut, alpha.fin], ['3A', 540, 595]);

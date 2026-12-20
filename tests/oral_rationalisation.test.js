@@ -118,3 +118,12 @@ test('président : une heure de cours avec une autre classe qu\'il perd est subs
     const b2 = R.bilan({ rotation: rot, cours: cours2, classesOral: CLASSES, profs: PROFS, presidents: PRES, complementaires: [], jour: JOUR });
     assert.equal(b2.find(l => l.nom === 'M. PP Anne').minutesHSE, 180);
 });
+
+test('président : son cours d\'une autre classe déjà annulé dans PRONOTE compte comme substitué', () => {
+    const cours = COURS.concat([{ prof: 'M. PP A.', classe: '4A', debut: 600, fin: 660, matiere: 'MATHS', annule: true }]);
+    const rot = J.calculerRotation({ classes: PRES.map(x => ({ classe: x.classe, pp: x.prof })), cours, profs: PROFS, debut: JOUR.debut, fin: JOUR.fin, pauses: [], choix: {} });
+    const b = R.bilan({ rotation: rot, cours, classesOral: CLASSES, profs: PROFS, presidents: PRES, complementaires: [], jour: JOUR });
+    const pp = b.find(l => l.nom === 'M. PP Anne');
+    assert.equal(pp.minutesSubstituees, 60);
+    assert.equal(pp.minutesHSE, 120);
+});

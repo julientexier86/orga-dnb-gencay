@@ -89,7 +89,7 @@
     function peutSieger(ctx, cle, nom, cr, affect) {
         if (!cle || ctx.ppCles.has(cle)) return false;
         if (ctx.occupationsFixes(cle).some(([a, b]) => chevauche(a, b, cr.debut, cr.fin))) return false;
-        if (ctx.coursDe(cle, nom).some(c => !ctx.estOral(c.classe) && chevauche(c.debut, c.fin, cr.debut, cr.fin))) return false;
+        if (ctx.coursDe(cle, nom).some(c => !c.annule && !ctx.estOral(c.classe) && chevauche(c.debut, c.fin, cr.debut, cr.fin))) return false;
         return !affect.some(x => x !== cr && x.membre && cleProf(x.membre) === cle && chevauche(x.debut, ctx.finReelle(x), cr.debut, ctx.finReelle(cr)));
     }
 

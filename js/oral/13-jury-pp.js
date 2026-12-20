@@ -347,7 +347,7 @@ function jppBlocComplementaires(classes) {
             if (x.membre && x.debut < f && d < x.fin && ((x.membre.id != null && String(x.membre.id) === String(t.id)) || x.membre.nom === OralJuryPP.libelleProf(t))) out.push(`2e membre ${cl} ${jppH(x.debut)}`);
         }));
         c.cours.forEach(x => {
-            if (x.debut < f && d < x.fin && OralJuryPP.nomCorrespond(x.prof, t) && !classes.some(cl => OralJuryPP.classeCorrespond(x.classe, cl))) out.push(`cours ${x.classe} ${jppH(x.debut)}`);
+            if (!x.annule && x.debut < f && d < x.fin && OralJuryPP.nomCorrespond(x.prof, t) && !classes.some(cl => OralJuryPP.classeCorrespond(x.classe, cl))) out.push(`cours ${x.classe} ${jppH(x.debut)}`);
         });
         return out;
     };
@@ -368,7 +368,7 @@ function jppBlocComplementaires(classes) {
         const h = jppHoraires(j);
         const d = jppMin(h.debut), f = jppMin(h.fin);
         return [j.president, j.membre].map(id => jppProf(id)).filter(Boolean).map(p => {
-            const cours = c.cours.filter(x => x.debut < f && d < x.fin && OralJuryPP.nomCorrespond(x.prof, p) && !classes.some(cl => OralJuryPP.classeCorrespond(x.classe, cl)));
+            const cours = c.cours.filter(x => !x.annule && x.debut < f && d < x.fin && OralJuryPP.nomCorrespond(x.prof, p) && !classes.some(cl => OralJuryPP.classeCorrespond(x.classe, cl)));
             return cours.length ? `${OralJuryPP.libelleProf(p)} a cours ${cours.map(x => `avec ${x.classe} de ${jppH(x.debut)} à ${jppH(x.fin)}`).join(', ')}.` : '';
         }).filter(Boolean);
     };

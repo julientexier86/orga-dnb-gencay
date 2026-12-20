@@ -124,6 +124,7 @@
         const kJour = trouverColonne(entetes, ['date', 'jour'], kDebut ? [sansAccents(kDebut).toLowerCase()] : []);
         const kDuree = trouverColonne(entetes, ['duree', 'duration']);
         const kMatiere = trouverColonne(entetes, ['matiere', 'discipline', 'enseignement']);
+        const kStatut = trouverColonne(entetes, ['statut', 'etat']);
         Object.assign(rapport.colonnes, { professeur: kProf, classe: kClasse, jour: kJour, debut: kDebut, fin: kFin, duree: kDuree, matiere: kMatiere });
         if (!kProf || !kClasse || !(kDebut || kJour)) return { cours, rapport };
 
@@ -150,7 +151,9 @@
                 fin = debut + (d || 60);
             }
             prof.split(/[;,]/).map(p => p.trim()).filter(p => /[A-Za-zÀ-ÿ]{2}/.test(p)).forEach(p => {
-                cours.push({ prof: p, classe, debut, fin, matiere: kMatiere ? String(l[kMatiere] || '').trim() : '' });
+                const x = { prof: p, classe, debut, fin, matiere: kMatiere ? String(l[kMatiere] || '').trim() : '' };
+                if (kStatut && /annul/i.test(String(l[kStatut] || ''))) x.annule = true;
+                cours.push(x);
             });
             rapport.retenus++;
         });
@@ -176,7 +179,7 @@
      * Les tranches entièrement comprises dans une pause sont marquées « pause », même si la classe a cours.
      */
     function tranchesClasse(cours, classe, debutJour, finJour, pauses = []) {
-        const propres = cours.filter(c => classeCorrespond(c.classe, classe))
+        const propres = cours.filter(c => !c.annule && classeCorrespond(c.classe, classe))
             .map(c => ({ ...c, debut: Math.max(c.debut, debutJour), fin: Math.min(c.fin, finJour) }))
             .filter(c => c.fin > c.debut);
         // Bornes : début de journée, débuts et fins de cours, fin de journée
@@ -326,7 +329,7 @@
         (profs || []).forEach(p => {
             if ((pps || []).some(x => x && String(x.id) === String(p.id))) return;
             if ((occupes || []).some(o => o.id != null && String(o.id) === String(p.id) && chevauche(o.debut, o.fin, debut, fin))) return;
-            const sesCours = (cours || []).filter(c => chevauche(c.debut, c.fin, debut, fin) && nomCorrespond(c.prof, p));
+            const sesCours = (cours || []).filter(c => !c.annule && chevauche(c.debut, c.fin, debut, fin) && nomCorrespond(c.prof, p));
             const avecAutreClasse = sesCours.some(c => !(classesOral || []).some(cl => classeCorrespond(c.classe, cl)));
             if (avecAutreClasse) return;
             const siege = rotation && Object.values(rotation.jurys || {}).some(tr => tr.some(t => t.membre && chevauche(t.debut, t.fin, debut, fin) &&

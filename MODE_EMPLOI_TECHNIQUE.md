@@ -208,7 +208,7 @@ L'étape 5 dresse, pour chaque professeur qui siège (président, second membre,
 | En jury | temps passé en jury, pauses déduites ; un président compte toute la journée de l'oral |
 | Pauses | une heure comprise dans une pause de l'oral n'a jamais de second membre, même si la classe a cours (chorale du midi…) ; la partie d'un cours qui tombe pendant une pause n'est pas comptée comme libérée |
 | Cours annulés | ses cours du jour avec une classe à l'oral (d'après le fichier des cours du jour) |
-| Cours substitués | ses cours avec **une autre classe** que le jury lui fait manquer (président, jury complémentaire) : heures déjà dans son service, **jamais payées en HSE** |
+| Cours substitués | ses cours avec **une autre classe** que le jury lui fait manquer (président, jury complémentaire), y compris ceux **déjà annulés dans PRONOTE** (la récupération directe les garde avec le statut « Annulé ») : heures déjà dans son service, **jamais payées en HSE** |
 | Compensé par son emploi du temps | heures substituées, puis temps de ses cours annulés **quelle que soit l'heure** (calcul en volume, comme le bilan des surveillances) |
 | HSE | temps en jury **au-delà** de son emploi du temps : seules les heures en plus de son EDT sont payées |
 | Coût | HSE × taux |
