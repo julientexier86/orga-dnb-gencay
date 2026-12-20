@@ -2039,3 +2039,25 @@ tr.amen-detail > td { background: #f5f6ff !important; padding: 10px 12px !import
 .pont-alerte { color: #9a4a2e; }
 body.dark-mode .pont-note { color: #c8c6d8; }
 body.dark-mode .pont-alerte { color: #f0a58a; }
+
+/* === Oral : rationalisation des jurys et bilan HSE (js/oral/15-jury-rationalisation.js) === */
+.jpr-box { width: min(680px, 100%); }
+.jpr-liste { margin: 6px 0 12px; padding-left: 20px; line-height: 1.5; }
+.jpr-comparaison { margin: 10px 0 14px; width: 100%; }
+.jpr-comparaison td, .jpr-comparaison th { text-align: center; }
+.jpr-comparaison th[scope="row"] { text-align: left; }
+.jpr-mieux { font-weight: 800; color: #1f6f43; }
+.jpr-tableau { overflow-x: auto; }
+.jpr-bilan { width: 100%; font-size: .9rem; }
+.jpr-bilan th[scope="row"] { text-align: left; white-space: nowrap; }
+.jpr-bilan tfoot th, .jpr-bilan tfoot td { font-weight: 700; border-top: 2px solid var(--ink, #161541); }
+.jpr-hse { font-weight: 700; color: #9a4a2e; }
+.jpr-muet { color: var(--muted, #5c6366); }
+.jpr-taux { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; }
+.jpr-taux input { width: 7em; font: inherit; padding: 6px 8px; border: 1.5px solid #b9b6c9; border-radius: 8px; }
+body.dark-mode .jpr-mieux { color: #7fd1a3; }
+body.dark-mode .jpr-hse { color: #f0a58a; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.jpr-bilan th, .jpr-bilan td { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; max-width: none !important; vertical-align: top; }
+.jpr-bilan th[scope="row"] { text-transform: none; font-size: .9rem; }
+.jpr-bilan td:nth-child(4) { min-width: 12em; }

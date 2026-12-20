@@ -187,6 +187,32 @@ Les cours d'un autre jour que la **date de l'oral** (Configuration de l'oral) so
 - Le second membre d'un passage est celui de l'heure où **commence** le passage : un passage commencé à 9 h 50 se termine avec le membre de 9 h, et le suivant arrive pour 10 h.
 - Si un groupe de langue réunit deux professeurs, le premier est retenu et la tranche est signalée.
 
+### Rationaliser les jurys
+
+Le bouton **🧭 Rationaliser les jurys** (étape 3) analyse la rotation, puis propose des modifications dans une fenêtre avant / après. Rien ne change tant qu'on n'a pas cliqué **Appliquer**.
+
+1. **Chevauchements.** Un professeur attendu dans deux jurys qui se recouvrent est signalé. C'est aussi le cas quand le **dernier passage** d'une heure déborde : un passage commencé à 9 h 50 en 3A se termine avec le membre de 9 h, qui ne peut donc pas être en 3B à 10 h. La durée des passages est celle de l'assistant de répartition, une fois la répartition faite.
+2. **Moins de changements de salle.** Des échanges entre seconds membres qui siègent à la même heure gardent chaque professeur dans un même jury autant que possible. Exemple : Y attendu en 3A à 9 h, 3B à 10 h et 3C à 11 h garde un seul jury, et les autres professeurs sont redistribués.
+3. **Heures à pourvoir.** Une heure sans second membre est comblée par un professeur déjà dans ce jury juste avant ou juste après, sinon par un professeur **libéré** à cette heure (sa classe de 3e est à l'oral). Un professeur libre, payé en HSE, n'est jamais ajouté d'office.
+
+Ordre de priorité : aucun chevauchement, puis le moins d'heures à pourvoir, puis le moins de changements de salle, puis le moins d'HSE, et enfin le moins de créneaux modifiés. Un professeur n'est jamais placé sur une heure où il a cours avec une autre classe, et un professeur principal reste président.
+
+Les choix retenus deviennent des désignations à la main, modifiables créneau par créneau. **↶ Annuler la dernière rationalisation** rétablit la rotation précédente.
+
+### Enseignants sollicités : cours annulés et HSE
+
+L'étape 5 dresse, pour chaque professeur qui siège (président, second membre, jury complémentaire) :
+
+| Colonne | Calcul |
+|---|---|
+| En jury | temps passé en jury, pauses déduites ; un président compte toute la journée de l'oral |
+| Cours annulés | ses cours du jour avec une classe à l'oral (d'après le fichier des cours du jour) |
+| Couvert par un cours annulé | part du temps en jury qui tombe sur un de ses cours annulés : rien à payer |
+| HSE | temps en jury **non** couvert par un cours annulé |
+| Coût | HSE × taux |
+
+Le **taux** se règle au-dessus du tableau. Barème 2025-2026, en € brut de l'heure : certifié ou PLP classe normale 42,32 € ; hors classe ou classe exceptionnelle 46,56 € ; agrégé classe normale 61,06 €. Le tableau s'exporte en Excel. Le décompte suit les désignations du moment : il se met à jour après chaque modification.
+
 ### Jurys complémentaires (élèves restants)
 
 Quand le jury d'une classe est plein, l'étape 4 de l'onglet permet d'**ajouter un jury complémentaire** : président, second membre, salle et horaires, fixes sur toute la plage.

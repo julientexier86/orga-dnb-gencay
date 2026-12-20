@@ -189,6 +189,8 @@ Deux organisations des jurys au choix (onglet **Jurys**) :
 - **Jurys fixes** : chaque professeur reste dans le même jury toute la journée.
 - **Un jury par classe**, pensé pour l'oral blanc. Le professeur principal préside le jury de sa classe toute la journée. Le second membre change d'heure en heure : c'est le professeur qui aurait eu la classe à cette heure, d'après l'emploi du temps du jour importé depuis EDT ou Pronote.
   - Les heures sans second membre sont signalées, avec des professeurs libérés ou libres à proposer. Aucun élève n'y est placé, et désigner quelqu'un relance la répartition.
+  - **🧭 Rationaliser les jurys** : un bouton repère les professeurs attendus à deux endroits en même temps, y compris quand le dernier passage d'une heure déborde sur l'heure suivante ailleurs. Il propose ensuite des échanges de seconds membres pour qu'un professeur reste dans la même salle (Y en 3A, 3B puis 3C → Y garde un seul jury) et comble les heures à pourvoir par un professeur déjà dans le jury ou libéré à cette heure. Avant / après à valider, annulation possible.
+  - **Bilan des enseignants sollicités** : pour chaque président, second membre ou membre de jury complémentaire, ses cours annulés ce jour-là, son temps en jury, les heures non couvertes par un cours annulé (**HSE**) et leur **coût** au taux choisi (barème 2025-2026 : 42,32 € pour un certifié classe normale). Export Excel.
   - Des jurys complémentaires, aux membres fixes, accueillent les élèves qui n'ont pas de place dans le jury de leur classe.
   - Un tableau des rotations et des convocations des membres de jury sont produits.
   - Voir le [mode d'emploi](MODE_EMPLOI_TECHNIQUE.md#6-cours-du-jour-de-loral-un-jury-par-classe).

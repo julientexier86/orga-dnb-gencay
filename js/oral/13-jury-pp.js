@@ -303,12 +303,17 @@ function renderOralJuryClasse() {
         <h4>3. Seconds membres, heure par heure</h4>
         <p class="jpp-aide"><span class="jpp-pastille edt"></span> d'après l'emploi du temps · <span class="jpp-pastille choix"></span> désigné à la main · <span class="jpp-pastille vide"></span> à pourvoir · <span class="jpp-pastille muet"></span> pause ou aucun passage. Pour une heure à pourvoir, les professeurs <b>libérés</b> (leur classe de 3e est à l'oral) sont proposés avant les professeurs <b>libres</b> (sans cours : heures supplémentaires).</p>
         ${rot.aPourvoir ? `<p class="jpp-alerte">⚠️ ${rot.aPourvoir} heure(s) à pourvoir.</p>` : (c.cours.length ? '<p class="jpp-ok">✅ Toutes les heures ont un second membre.</p>' : '')}
+        ${c.cours.length ? `<div class="jpp-ligne">
+          <button type="button" class="btn btn-primary" data-jpr="rationaliser" title="Repérer les chevauchements et limiter les changements de salle des seconds membres">🧭 Rationaliser les jurys</button>
+          ${c.choixAvantRationalisation ? '<button type="button" class="btn btn-secondary" data-jpr="annuler">↶ Annuler la dernière rationalisation</button>' : ''}
+        </div>` : ''}
         <div class="jpp-grille">${classes.map(cl => jppLigneClasse(cl, rot)).join('')}</div>
         ${rot.alertes.filter(a => !/ : à pourvoir — /.test(a)).map(a => `<p class="jpp-alerte">${e(a)}</p>`).join('')}
       </div>
       ${jppBlocComplementaires(classes)}
+      ${typeof jprBlocBilan === 'function' ? jprBlocBilan() : ''}
       <div class="jpp-etape">
-        <h4>5. Documents</h4>
+        <h4>6. Documents</h4>
         <div class="jpp-ligne">
           <button type="button" class="btn btn-dark" data-jpp="pdf-rotation">📄 Tableau des rotations (PDF)</button>
           <button type="button" class="btn btn-dark" data-jpp="pdf-convocations">📄 Convocations des membres de jury (PDF)</button>
