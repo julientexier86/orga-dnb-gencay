@@ -2061,3 +2061,6 @@ body.dark-mode .jpr-hse { color: #f0a58a; }
 .jpr-bilan th, .jpr-bilan td { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; max-width: none !important; vertical-align: top; }
 .jpr-bilan th[scope="row"] { text-transform: none; font-size: .9rem; }
 .jpr-bilan td:nth-child(4) { min-width: 12em; }
+
+.jpr-subst { display: inline-block; padding: 0 6px; border-radius: 999px; background: #eef3f0; color: #1f6f43; font-weight: 700; }
+body.dark-mode .jpr-subst { background: #1f3b2e; color: #7fd1a3; }

@@ -101,3 +101,20 @@ test('pause de l\'oral : un cours pendant la pause n\'ouvre pas d\'heure de jury
     assert.equal(f.minutesHSE, 0);
     assert.equal(f.coursAnnules.find(c => c.matiere === 'CHORALE').minutesPause, 30);
 });
+
+test('président : une heure de cours avec une autre classe qu\'il perd est substituée, pas payée en HSE', () => {
+    // P1 préside 3A de 9h à 12h et devait avoir la 4A de 10h à 11h : 3 h de jury, 1 h substituée, 2 h d'HSE
+    const cours = COURS.concat([{ prof: 'M. PP A.', classe: '4A', debut: 600, fin: 660, matiere: 'MATHS' }]);
+    const rot = J.calculerRotation({ classes: PRES.map(x => ({ classe: x.classe, pp: x.prof })), cours, profs: PROFS, debut: JOUR.debut, fin: JOUR.fin, pauses: [], choix: {} });
+    const b = R.bilan({ rotation: rot, cours, classesOral: CLASSES, profs: PROFS, presidents: PRES, complementaires: [], jour: JOUR });
+    const pp = b.find(l => l.nom === 'M. PP Anne');
+    assert.equal(pp.minutesJury, 180);
+    assert.equal(pp.minutesSubstituees, 60);
+    assert.deepEqual(pp.coursSubstitues.map(c => c.classe), ['4A']);
+    assert.equal(pp.minutesHSE, 120);
+    assert.equal(pp.cout, 84.64);
+    // Un cours d'une autre classe en dehors des heures du jury ne change rien
+    const cours2 = COURS.concat([{ prof: 'M. PP A.', classe: '4A', debut: 780, fin: 840, matiere: 'MATHS' }]);
+    const b2 = R.bilan({ rotation: rot, cours: cours2, classesOral: CLASSES, profs: PROFS, presidents: PRES, complementaires: [], jour: JOUR });
+    assert.equal(b2.find(l => l.nom === 'M. PP Anne').minutesHSE, 180);
+});

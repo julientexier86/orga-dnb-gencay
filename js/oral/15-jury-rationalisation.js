@@ -46,12 +46,12 @@ function jprBlocBilan() {
     const lignes = OralJuryRationalisation.bilan(jprParams());
     const taux = jprTaux();
     const tot = lignes.reduce((a, l) => ({ hse: a.hse + l.minutesHSE, cout: a.cout + l.cout, jury: a.jury + l.minutesJury }), { hse: 0, cout: 0, jury: 0 });
-    const cours = l => l.coursAnnules.length
-        ? l.coursAnnules.map(x => `${jppH(x.debut)}–${jppH(x.fin)} ${e(x.classe)}${x.matiere ? ' · ' + e(x.matiere) : ''}${x.minutesPause ? ` <small class="jpr-muet">(${x.minutesPause >= x.fin - x.debut ? 'pendant la pause : non compté' : jprHeures(x.minutesPause) + ' pendant la pause, non compté'})</small>` : ''}`).join('<br>')
+    const cours = l => (l.coursAnnules.length || l.coursSubstitues.length)
+        ? l.coursAnnules.map(x => `${jppH(x.debut)}–${jppH(x.fin)} ${e(x.classe)}${x.matiere ? ' · ' + e(x.matiere) : ''}${x.minutesPause ? ` <small class="jpr-muet">(${x.minutesPause >= x.fin - x.debut ? 'pendant la pause : non compté' : jprHeures(x.minutesPause) + ' pendant la pause, non compté'})</small>` : ''}`).concat(l.coursSubstitues.map(x => `${jppH(x.debut)}–${jppH(x.fin)} ${e(x.classe)}${x.matiere ? ' · ' + e(x.matiere) : ''} <small class="jpr-subst">substitué${x.minutes < x.fin - x.debut ? ' (' + jprHeures(x.minutes) + ')' : ''}</small>`)).join('<br>')
         : '<span class="jpr-muet">aucun</span>';
     return `<div class="jpp-etape">
         <h4>5. Enseignants sollicités : cours annulés et heures supplémentaires</h4>
-        <p class="jpp-aide">Pour chaque professeur qui siège (présidents, seconds membres, jurys complémentaires) : ses cours <b>annulés</b> ce jour-là (avec une classe à l'oral), son temps en jury, et ce qui dépasse le temps de ses cours annulés, payé en <b>HSE</b> (calcul en volume : une heure de jury est compensée par une heure de cours annulé, même à un autre moment de la journée). Les pauses ne comptent pas. Le décompte suit les désignations actuelles : à refaire après toute modification.</p>
+        <p class="jpp-aide">Pour chaque professeur qui siège (présidents, seconds membres, jurys complémentaires) : ses cours <b>annulés</b> ce jour-là (avec une classe à l'oral), son temps en jury, et ce qui dépasse son emploi du temps, payé en <b>HSE</b>. Un cours avec une autre classe que le jury fait sauter (président…) est une heure <b>substituée</b> : déjà dans son service, jamais payée. Le temps de ses cours annulés avec une classe à l'oral compense le reste, même à un autre moment de la journée (calcul en volume). Les pauses ne comptent pas. Le décompte suit les désignations actuelles : à refaire après toute modification.</p>
         <div class="jpp-ligne">
           <label class="jpr-taux">Taux de l'HSE (€ brut)
             <input type="number" min="0" step="0.01" value="${e(taux.toFixed(2))}" data-jpr="taux" aria-label="Taux brut d'une heure supplémentaire effective en euros">
@@ -60,7 +60,7 @@ function jprBlocBilan() {
         </div>
         <div class="jpr-tableau"><table class="jpp-table jpr-bilan">
           <caption class="sr-only">Bilan des professeurs sollicités pour l'oral</caption>
-          <thead><tr><th scope="col">Professeur</th><th scope="col">Rôle</th><th scope="col">En jury</th><th scope="col">Cours annulés</th><th scope="col">Compensé par ses cours annulés</th><th scope="col">HSE</th><th scope="col">Coût</th></tr></thead>
+          <thead><tr><th scope="col">Professeur</th><th scope="col">Rôle</th><th scope="col">En jury</th><th scope="col">Cours annulés ou substitués</th><th scope="col">Compensé par son emploi du temps</th><th scope="col">HSE</th><th scope="col">Coût</th></tr></thead>
           <tbody>${lignes.map(l => `<tr>
             <th scope="row">${e(l.nom)}</th><td>${e(l.roles.join(', '))}</td><td>${jprHeures(l.minutesJury)}</td><td>${cours(l)}</td>
             <td>${jprHeures(l.minutesCouvertes)}${l.minutesLibereesNonUtilisees ? `<br><small class="jpr-muet">+ ${jprHeures(l.minutesLibereesNonUtilisees)} libérée(s) non utilisée(s)</small>` : ''}</td>
@@ -79,7 +79,9 @@ function jprExporter() {
         'Professeur': l.nom, 'Rôle': l.roles.join(', '),
         'Temps en jury (h)': +(l.minutesJury / 60).toFixed(2),
         'Cours annulés': l.coursAnnules.map(x => `${jppH(x.debut)}-${jppH(x.fin)} ${x.classe}${x.matiere ? ' ' + x.matiere : ''}${x.minutesPause ? ' (pause : ' + x.minutesPause + ' min non comptées)' : ''}`).join(' ; '),
-        'Heures compensées par les cours annulés': +(l.minutesCouvertes / 60).toFixed(2),
+        'Cours substitués (autre classe)': l.coursSubstitues.map(x => `${jppH(x.debut)}-${jppH(x.fin)} ${x.classe}${x.matiere ? ' ' + x.matiere : ''}`).join(' ; '),
+        'Heures substituées': +(l.minutesSubstituees / 60).toFixed(2),
+        'Heures compensées par l\'emploi du temps': +(l.minutesCouvertes / 60).toFixed(2),
         'Heures libérées non utilisées': +(l.minutesLibereesNonUtilisees / 60).toFixed(2),
         'HSE (h)': l.heuresHSE, 'Taux (€)': taux, 'Coût (€)': l.cout
     }));

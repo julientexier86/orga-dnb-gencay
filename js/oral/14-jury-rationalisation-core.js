@@ -166,16 +166,24 @@
                     return { classe: c.classe, matiere: c.matiere || '', debut: c.debut, fin: c.fin, horsPause: hors, minutesPause: (c.fin - c.debut) - minutes };
                 });
             const enJury = longueur(l.intervalles);
+            // Cours avec une autre classe que le jury fait sauter (président, jury complémentaire) :
+            // heures substituées, déjà dans son service — jamais payées en HSE.
+            const substitues = ctx.coursDe(l.cle, l.nom).filter(c => !ctx.estOral(c.classe))
+                .map(c => ({ classe: c.classe, matiere: c.matiere || '', debut: c.debut, fin: c.fin, minutes: couvert(c.debut, c.fin, l.intervalles) }))
+                .filter(c => c.minutes > 0).sort((a, b) => a.debut - b.debut);
+            const substitueTotal = couvert(0, 24 * 60, substitues.map(c => [c.debut, c.fin]).flatMap(([a, b]) => l.intervalles.map(([x, y]) => [Math.max(a, x), Math.min(b, y)])).filter(([x, y]) => y > x));
             // Calcul en volume, comme le bilan des surveillances : le temps libéré par ses cours annulés
-            // compense le temps passé en jury, quelle que soit l'heure ; le reste est payé en HSE.
+            // compense le reste du temps en jury, quelle que soit l'heure ; ce qui dépasse est payé en HSE.
             const libereTotal = longueur(annules.flatMap(c => c.horsPause));
-            const couvre = Math.min(enJury, libereTotal);
-            const hseMin = Math.max(0, enJury - libereTotal);
-            const nonUtilise = Math.max(0, libereTotal - enJury);
+            const aCompenser = Math.max(0, enJury - substitueTotal);
+            const couvre = Math.min(aCompenser, libereTotal) + substitueTotal;
+            const hseMin = Math.max(0, aCompenser - libereTotal);
+            const nonUtilise = Math.max(0, libereTotal - aCompenser);
             l.seances.sort((a, b) => a.debut - b.debut);
             return {
                 nom: l.nom, cle: l.cle, roles: [...l.roles], seances: l.seances,
                 minutesJury: enJury, coursAnnules: annules, minutesLiberees: libereTotal,
+                coursSubstitues: substitues, minutesSubstituees: substitueTotal,
                 minutesCouvertes: couvre, minutesHSE: hseMin, minutesLibereesNonUtilisees: nonUtilise,
                 heuresHSE: Math.round(hseMin / 60 * 100) / 100,
                 cout: Math.round(hseMin / 60 * taux * 100) / 100
