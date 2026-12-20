@@ -158,3 +158,18 @@ test('désignation à la main d\'un professeur qui a la classe à cette heure : 
     const b = J.calculerRotation({ ...base, cours: cours.slice(0, 1), choix: { '3A|08:00': { id: 3, nom: 'DEUX D.' } } }).jurys['3A'][0];
     assert.equal(b.duCours, false);
 });
+
+test('direction (PERDIR) : proposée à part et jamais payée en HSE', () => {
+    const perdir = { id: 'PERDIR1', nom: 'PERDIR 1', prenom: '', direction: true };
+    const s = J.situationProfs({ profs: [perdir], cours: [], classesOral: ['3A'], rotation: null, presidents: [], debut: 600, fin: 660, occupes: [] });
+    assert.equal(s[0].statut, 'direction');
+    const profs = PROFS.concat([perdir]);
+    const pres = [{ classe: '3A', prof: perdir }].concat(PRES.filter(x => x.classe !== '3A'));
+    const rot = J.calculerRotation({ classes: pres.map(x => ({ classe: x.classe, pp: x.prof })), cours: COURS, profs, debut: JOUR.debut, fin: JOUR.fin, pauses: [], choix: {} });
+    const b = R.bilan({ rotation: rot, cours: COURS, classesOral: CLASSES, profs, presidents: pres, complementaires: [], jour: JOUR });
+    const l = b.find(x => x.nom === 'PERDIR 1');
+    assert.ok(l.minutesJury > 0);
+    assert.equal(l.direction, true);
+    assert.equal(l.minutesHSE, 0);
+    assert.equal(l.cout, 0);
+});

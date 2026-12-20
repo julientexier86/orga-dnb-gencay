@@ -373,6 +373,7 @@
             const autres = ici.filter(c => !estOral(c.classe));
             const cls = l => [...new Set(l.map(c => c.classe))].join(', ');
             if (siege) return { ...base, statut: 'pris', detail: `2e membre ${siege}`, siege };
+            if (p.direction) return { ...base, statut: 'direction', detail: 'direction, pas d\'HSE' };
             if (autres.length) return { ...base, statut: 'cours', detail: `cours avec ${cls(autres)}${autres[0].matiere ? ' · ' + autres[0].matiere : ''}` };
             if (ici.length) return { ...base, statut: 'libere', detail: `libéré (${cls(ici)})` };
             if (!sesCours.length) return { ...base, statut: 'absent', detail: 'pas là de la journée' };

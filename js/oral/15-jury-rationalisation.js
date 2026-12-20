@@ -22,7 +22,7 @@ function jprParams(rot) {
     const cap = jppCapacite();
     return {
         rotation: rot || oralRotation(),
-        cours: c.cours, classesOral: classes, profs: DB.teachers || [],
+        cours: c.cours, classesOral: classes, profs: jppProfs(),
         presidents: classes.map(cl => ({ classe: cl, prof: jppProf(c.pp[cl]) })).filter(x => x.prof),
         complementaires: c.complementaires.map(j => { const h = jppHoraires(j); return { nom: j.nom, president: jppProf(j.president), membre: jppProf(j.membre), debut: jppMin(h.debut), fin: jppMin(h.fin) }; }),
         jour: {
@@ -64,7 +64,7 @@ function jprBlocBilan() {
           <tbody>${lignes.map(l => `<tr>
             <th scope="row">${e(l.nom)}</th><td>${e(l.roles.join(', '))}</td><td>${jprHeures(l.minutesJury)}</td><td>${cours(l)}</td>
             <td>${jprHeures(l.minutesCouvertes)}${l.minutesLibereesNonUtilisees ? `<br><small class="jpr-muet">+ ${jprHeures(l.minutesLibereesNonUtilisees)} libérée(s) non utilisée(s)</small>` : ''}</td>
-            <td class="${l.minutesHSE ? 'jpr-hse' : ''}">${l.minutesHSE ? jprHeures(l.minutesHSE) : '—'}</td><td>${l.cout ? jprEuros(l.cout) : '—'}</td></tr>`).join('')}</tbody>
+            <td class="${l.minutesHSE ? 'jpr-hse' : ''}">${l.direction ? '<span class="jpr-muet">direction : pas d\'HSE</span>' : (l.minutesHSE ? jprHeures(l.minutesHSE) : '—')}</td><td>${l.cout ? jprEuros(l.cout) : '—'}</td></tr>`).join('')}</tbody>
           <tfoot><tr><th scope="row">Total</th><td>${lignes.length} professeur${lignes.length > 1 ? 's' : ''}</td><td>${jprHeures(tot.jury)}</td><td></td><td></td><td>${jprHeures(tot.hse)}</td><td><b>${jprEuros(tot.cout)}</b></td></tr></tfoot>
         </table></div>
         <div class="jpp-ligne"><button type="button" class="btn btn-dark" data-jpr="xlsx">📊 Exporter le bilan (Excel)</button></div>

@@ -83,8 +83,16 @@ function jppCapacite() {
     return { passages, duree, harmo, debut: jppH(debut), fin: jppH(fin) };
 }
 
+// Personnels de direction : peuvent siéger (président, second membre, jury complémentaire), sans HSE.
+const JPP_DIRECTION = [
+    { id: 'PERDIR1', nom: 'PERDIR 1', prenom: '', direction: true },
+    { id: 'PERDIR2', nom: 'PERDIR 2', prenom: '', direction: true }
+];
+function jppProfs() {
+    return (DB.teachers || []).concat(JPP_DIRECTION);
+}
 function jppProf(id) {
-    return (DB.teachers || []).find(t => String(t.id) === String(id)) || null;
+    return jppProfs().find(t => String(t.id) === String(id)) || null;
 }
 
 const jppMin = h => OralJuryPP.heureEnMinutes(h);
@@ -116,7 +124,7 @@ function oralRotation(options = {}) {
     }
     return OralJuryPP.calculerRotation({
         classes: classes.map(classe => ({ classe, pp: jppProf(c.pp[classe]) })),
-        cours: c.cours, profs: DB.teachers || [], debut, fin, pauses, choix: c.choix,
+        cours: c.cours, profs: jppProfs(), debut, fin, pauses, choix: c.choix,
         passages: avecRepartition ? passages : undefined,
         restants: avecRepartition ? restants : undefined,
         occupes: options.sansComplementaires ? [] : jppOccupes()
@@ -293,7 +301,7 @@ function renderOralJuryClasse() {
         <table class="jpp-table"><thead><tr><th>Classe</th><th>Candidats</th><th>Professeur principal</th><th>Salle</th></tr></thead><tbody>
         ${classes.map(cl => `<tr><td><b>${e(cl)}</b></td><td class="${jppEffectif(cl) > cap.passages ? 'jpp-manque' : ''}">${jppEffectif(cl)} / ${cap.passages} possibles</td>
           <td><select data-jpp="pp" data-classe="${e(cl)}" aria-label="Professeur principal de ${e(cl)}"><option value="">— Choisir —</option>
-            ${(DB.teachers || []).slice().sort((a, b) => String(a.nom).localeCompare(String(b.nom), 'fr')).map(t => `<option value="${e(t.id)}" ${String(c.pp[cl]) === String(t.id) ? 'selected' : ''}>${e(OralJuryPP.libelleProf(t))}</option>`).join('')}
+            ${jppProfs().slice().sort((a, b) => String(a.nom).localeCompare(String(b.nom), 'fr')).map(t => `<option value="${e(t.id)}" ${String(c.pp[cl]) === String(t.id) ? 'selected' : ''}>${e(OralJuryPP.libelleProf(t))}</option>`).join('')}
           </select></td>
           <td><input type="text" data-jpp="salle" data-classe="${e(cl)}" value="${e(c.salles[cl] || '')}" placeholder="Salle" aria-label="Salle du jury de ${e(cl)}"></td></tr>`).join('') || '<tr><td colspan="4">Aucun candidat : importez les élèves dans l\'onglet Candidats.</td></tr>'}
         </tbody></table>
@@ -336,7 +344,7 @@ function jppBlocComplementaires(classes) {
     const places = Object.entries(dist).filter(([j]) => jurys.includes(j)).reduce((n, [, l]) => n + l.reduce((m, s) => m + ((s.students || []).length || 1), 0), 0);
     const restants = faite ? Math.max(0, total - places) : null;
     const pps = new Set(classes.map(cl => String(c.pp[cl] || '')).filter(Boolean));
-    const profsTries = (DB.teachers || []).slice().sort((a, b) => String(a.nom).localeCompare(String(b.nom), 'fr'));
+    const profsTries = jppProfs().slice().sort((a, b) => String(a.nom).localeCompare(String(b.nom), 'fr'));
     // Ce qu'un professeur ferait sans ce jury : second membre d'une classe, ou cours avec une autre classe.
     const rotSans = oralRotation({ sansComplementaires: true });
     const engagements = (t, j) => {
@@ -411,7 +419,7 @@ function jppLigneClasse(classe, rot) {
         if (t.pause) return `<div class="jpp-case muet"><span class="jpp-h">${horaire}</span><span>Pause</span></div>`;
         const cle = `${classe}|${jppH(t.debut)}`;
         const etat = t.membre ? (t.source === 'choix' && !t.duCours ? 'choix' : 'edt') : (t.sansPassage ? 'muet' : 'vide');
-        const sit = OralJuryPP.situationProfs({ profs: DB.teachers || [], cours: c.cours, classesOral: classes, rotation: rot, presidents, debut: t.debut, fin: t.fin, occupes });
+        const sit = OralJuryPP.situationProfs({ profs: jppProfs(), cours: c.cours, classesOral: classes, rotation: rot, presidents, debut: t.debut, fin: t.fin, occupes });
         const val = t.membre ? (t.membre.id != null ? 'id:' + t.membre.id : 'nom:' + t.membre.nom) : '';
         const opt = (v, txt) => `<option value="${e(v)}" ${v === val ? 'selected' : ''}>${e(txt)}</option>`;
         let options = t.membre ? '' : `<option value="" selected>${t.sansPassage ? '— aucun passage —' : '⚠️ À pourvoir'}</option>`;
@@ -435,6 +443,7 @@ function jppLigneClasse(classe, rot) {
 
 const JPP_GROUPES = [
     ['libere', 'Libérés (leur classe est à l\'oral)'],
+    ['direction', 'Direction (pas d\'HSE)'],
     ['entre', 'Trou entre deux cours'],
     ['trou', 'Trou (avant le premier ou après le dernier cours)'],
     ['absent', 'Pas là de la journée'],

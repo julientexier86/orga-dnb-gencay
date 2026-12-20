@@ -177,11 +177,13 @@
             const libereTotal = longueur(annules.flatMap(c => c.horsPause));
             const aCompenser = Math.max(0, enJury - substitueTotal);
             const couvre = Math.min(aCompenser, libereTotal) + substitueTotal;
-            const hseMin = Math.max(0, aCompenser - libereTotal);
+            // Personnel de direction : siège dans le cadre de ses fonctions, jamais d'HSE.
+            const direction = !!(ctx.profDe(l.cle) || {}).direction;
+            const hseMin = direction ? 0 : Math.max(0, aCompenser - libereTotal);
             const nonUtilise = Math.max(0, libereTotal - aCompenser);
             l.seances.sort((a, b) => a.debut - b.debut);
             return {
-                nom: l.nom, cle: l.cle, roles: [...l.roles], seances: l.seances,
+                nom: l.nom, cle: l.cle, direction, roles: [...l.roles], seances: l.seances,
                 minutesJury: enJury, coursAnnules: annules, minutesLiberees: libereTotal,
                 coursSubstitues: substitues, minutesSubstituees: substitueTotal,
                 minutesCouvertes: couvre, minutesHSE: hseMin, minutesLibereesNonUtilisees: nonUtilise,
