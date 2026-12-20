@@ -173,7 +173,7 @@
 
     /**
      * Découpe la journée d'une classe en tranches : chaque cours de la classe, et les trous entre eux.
-     * Les tranches entièrement comprises dans une pause sont marquées « pause ».
+     * Les tranches entièrement comprises dans une pause sont marquées « pause », même si la classe a cours.
      */
     function tranchesClasse(cours, classe, debutJour, finJour, pauses = []) {
         const propres = cours.filter(c => classeCorrespond(c.classe, classe))
@@ -189,7 +189,9 @@
             const d = liste[i], f = liste[i + 1];
             const ici = propres.filter(c => chevauche(c.debut, c.fin, d, f));
             const enPause = pauses.some(p => d >= p.debut && f <= p.fin);
-            tranches.push({ debut: d, fin: f, cours: ici, pause: enPause && !ici.length });
+            // Une tranche comprise dans une pause de l'oral est une pause, même si la classe a cours
+            // (chorale ou activité du midi) : aucun passage, donc aucun second membre.
+            tranches.push({ debut: d, fin: f, cours: ici, pause: enPause });
         }
         // Fusionne les trous voisins et les cours identiques coupés par une borne d'une autre classe
         const fusion = [];

@@ -153,17 +153,22 @@
             const l = ligne(cle, ctx.nomDe(cle, x.membre));
             l.roles.add('Second membre');
             l.seances.push({ classe: x.classe, debut: x.debut, fin: x.fin });
-            l.intervalles.push([x.debut, x.fin]);
+            l.intervalles.push(...sansPauses(x.debut, x.fin));
         });
         const taux = typeof p.taux === 'number' && p.taux >= 0 ? p.taux : TAUX_HSE_DEFAUT;
         return Object.values(lignes).map(l => {
             const annules = ctx.coursDe(l.cle, l.nom).filter(c => ctx.estOral(c.classe))
                 .sort((a, b) => a.debut - b.debut)
-                .map(c => ({ classe: c.classe, matiere: c.matiere || '', debut: c.debut, fin: c.fin }));
+                .map(c => {
+                    // La partie d'un cours qui tombe pendant une pause de l'oral n'est pas libérée par l'oral
+                    const hors = sansPauses(c.debut, c.fin);
+                    const minutes = longueur(hors);
+                    return { classe: c.classe, matiere: c.matiere || '', debut: c.debut, fin: c.fin, horsPause: hors, minutesPause: (c.fin - c.debut) - minutes };
+                });
             const enJury = longueur(l.intervalles);
             // Calcul en volume, comme le bilan des surveillances : le temps libéré par ses cours annulés
             // compense le temps passé en jury, quelle que soit l'heure ; le reste est payé en HSE.
-            const libereTotal = longueur(annules.map(c => [c.debut, c.fin]));
+            const libereTotal = longueur(annules.flatMap(c => c.horsPause));
             const couvre = Math.min(enJury, libereTotal);
             const hseMin = Math.max(0, enJury - libereTotal);
             const nonUtilise = Math.max(0, libereTotal - enJury);

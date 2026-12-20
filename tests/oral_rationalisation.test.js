@@ -85,3 +85,19 @@ test('un professeur qui a cours avec une autre classe n\'est jamais déplacé su
         assert.notEqual(a.membre.id, 1); assert.notEqual(a.membre.id, 2); assert.notEqual(a.membre.id, 3);
     });
 });
+
+test('pause de l\'oral : un cours pendant la pause n\'ouvre pas d\'heure de jury et ne compte pas comme libéré', () => {
+    // Chorale de 3A à 13h00-13h30 pendant la pause 12h00-13h30 ; F siège ensuite de 13h30 à 14h25
+    const cours = [{ prof: 'M. FUMEAU L.', classe: '3A', debut: 780, fin: 810, matiere: 'CHORALE' }, { prof: 'M. FUMEAU L.', classe: '3A', debut: 810, fin: 865, matiere: 'MUSIQUE' }];
+    const profs = [P(1, 'Pp', 'Anne'), P(20, 'Fumeau', 'Laurent')];
+    const pauses = [{ debut: 720, fin: 810 }];
+    const rot = J.calculerRotation({ classes: [{ classe: '3A', pp: profs[0] }], cours, profs, debut: 600, fin: 865, pauses, choix: {} });
+    const t = rot.jurys['3A'].find(x => x.debut === 780);
+    assert.ok(t && t.pause && !t.membre, 'la tranche 13h00-13h30 est une pause, sans second membre');
+    const b = R.bilan({ rotation: rot, cours, classesOral: ['3A'], profs, presidents: [{ classe: '3A', prof: profs[0] }], complementaires: [], jour: { debut: 600, fin: 865, pauses } });
+    const f = b.find(l => l.nom === 'M. FUMEAU Laurent');
+    assert.equal(f.minutesJury, 55);
+    assert.equal(f.minutesLiberees, 55, 'la chorale pendant la pause n\'est pas comptée');
+    assert.equal(f.minutesHSE, 0);
+    assert.equal(f.coursAnnules.find(c => c.matiere === 'CHORALE').minutesPause, 30);
+});

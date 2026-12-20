@@ -47,7 +47,7 @@ function jprBlocBilan() {
     const taux = jprTaux();
     const tot = lignes.reduce((a, l) => ({ hse: a.hse + l.minutesHSE, cout: a.cout + l.cout, jury: a.jury + l.minutesJury }), { hse: 0, cout: 0, jury: 0 });
     const cours = l => l.coursAnnules.length
-        ? l.coursAnnules.map(x => `${jppH(x.debut)} ${e(x.classe)}${x.matiere ? ' · ' + e(x.matiere) : ''}`).join('<br>')
+        ? l.coursAnnules.map(x => `${jppH(x.debut)}–${jppH(x.fin)} ${e(x.classe)}${x.matiere ? ' · ' + e(x.matiere) : ''}${x.minutesPause ? ` <small class="jpr-muet">(${x.minutesPause >= x.fin - x.debut ? 'pendant la pause : non compté' : jprHeures(x.minutesPause) + ' pendant la pause, non compté'})</small>` : ''}`).join('<br>')
         : '<span class="jpr-muet">aucun</span>';
     return `<div class="jpp-etape">
         <h4>5. Enseignants sollicités : cours annulés et heures supplémentaires</h4>
@@ -78,7 +78,7 @@ function jprExporter() {
     const rows = lignes.map(l => ({
         'Professeur': l.nom, 'Rôle': l.roles.join(', '),
         'Temps en jury (h)': +(l.minutesJury / 60).toFixed(2),
-        'Cours annulés': l.coursAnnules.map(x => `${jppH(x.debut)}-${jppH(x.fin)} ${x.classe}${x.matiere ? ' ' + x.matiere : ''}`).join(' ; '),
+        'Cours annulés': l.coursAnnules.map(x => `${jppH(x.debut)}-${jppH(x.fin)} ${x.classe}${x.matiere ? ' ' + x.matiere : ''}${x.minutesPause ? ' (pause : ' + x.minutesPause + ' min non comptées)' : ''}`).join(' ; '),
         'Heures compensées par les cours annulés': +(l.minutesCouvertes / 60).toFixed(2),
         'Heures libérées non utilisées': +(l.minutesLibereesNonUtilisees / 60).toFixed(2),
         'HSE (h)': l.heuresHSE, 'Taux (€)': taux, 'Coût (€)': l.cout
