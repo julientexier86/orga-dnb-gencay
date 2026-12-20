@@ -11,6 +11,7 @@ DNB blanc, DNB officiel et évaluations communes : de l'import des élèves en s
 <img alt="Aucun serveur" src="https://img.shields.io/badge/serveur-aucun-000091">
 <img alt="PDF à la charte de l'État" src="https://img.shields.io/badge/PDF-charte%20de%20l'État-E1000F">
 <img alt="Tests automatiques" src="https://img.shields.io/badge/tests-automatiques-18753C">
+<img alt="PRONOTE en direct" src="https://img.shields.io/badge/PRONOTE-en%20direct-5A3FE0">
 </p>
 
 <p align="center">👉 <b><a href="https://julientexier86.github.io/orga-dnb-gencay/">Ouvrir l'application</a></b></p>
@@ -20,15 +21,16 @@ DNB blanc, DNB officiel et évaluations communes : de l'import des élèves en s
 ## Sommaire
 
 1. [En bref](#en-bref)
-2. [Démarrer](#démarrer)
-3. [L'année avec Orga Exam](#lannée-avec-orga-exam)
-4. [Ce que fait l'application](#ce-que-fait-lapplication)
-5. [Les documents produits](#les-documents-produits)
-6. [Vos données](#vos-données)
-7. [Dépannage express](#dépannage-express)
-8. [Pour aller plus loin](#pour-aller-plus-loin)
-9. [Sous le capot](#sous-le-capot)
-10. [Licence et mentions](#licence-et-mentions)
+2. [⚡ Nouveau : les emplois du temps en direct depuis PRONOTE](#-nouveau--les-emplois-du-temps-en-direct-depuis-pronote)
+3. [Démarrer](#démarrer)
+4. [L'année avec Orga Exam](#lannée-avec-orga-exam)
+5. [Ce que fait l'application](#ce-que-fait-lapplication)
+6. [Les documents produits](#les-documents-produits)
+7. [Vos données](#vos-données)
+8. [Dépannage express](#dépannage-express)
+9. [Pour aller plus loin](#pour-aller-plus-loin)
+10. [Sous le capot](#sous-le-capot)
+11. [Licence et mentions](#licence-et-mentions)
 
 ---
 
@@ -36,9 +38,68 @@ DNB blanc, DNB officiel et évaluations communes : de l'import des élèves en s
 
 Orga Exam rassemble dans une seule page tout ce qu'il faut pour organiser un examen au collège : élèves et aménagements, salles, répartition, surveillances, convocations, oral, secrétariat d'examen, notes, relevés et statistiques.
 
-- **Rien à installer, rien en ligne.** L'application tourne dans le navigateur ; les données restent sur l'ordinateur et ne partent nulle part.
+- **Rien à installer, rien en ligne.** L'application tourne dans le navigateur ; les données restent sur l'ordinateur et ne partent nulle part. (Seul le relais PRONOTE, facultatif, s'installe sur l'ordinateur.)
 - **Des documents prêts à imprimer.** 58 PDF homogènes, à la charte graphique de l'État, plus des exports Excel, PowerPoint et agenda.
 - **Pensée pour le jour J.** Tableau de bord, contrôles avant impression, suivi des absences et journal des incidents.
+- **Branchée sur PRONOTE.** Les emplois du temps des jours d'examen se récupèrent en un clic, sans export ni fichier (voir ci-dessous).
+
+---
+
+## ⚡ Nouveau : les emplois du temps en direct depuis PRONOTE
+
+Jusqu'ici, organiser les surveillances et l'oral demandait d'exporter les cours depuis EDT ou PRONOTE, de séparer les classes, puis d'importer deux ou trois fichiers. Le bouton **⚡ Récupérer depuis PRONOTE** fait tout cela en une fois.
+
+### Ce que ça fait
+
+En un clic, Orga Exam lit dans l'**Espace Direction** de PRONOTE les emplois du temps de toutes les classes pour les jours qui comptent, puis remplit directement :
+
+| Où | Ce qui est rempli | À quoi ça sert |
+|---|---|---|
+| **Planning** | 🟢 cours annulés des classes qui composent | surveillances **dues** par les professeurs libérés |
+| **Planning** | 🔴 cours maintenus des autres classes | professeurs **occupés**, jamais proposés |
+| **Oral « un jury par classe »** | cours du jour de l'oral, toutes classes | **second membre** de chaque jury, heure par heure |
+
+Les dates viennent de la configuration : dates des épreuves et date de l'oral. Les classes qui composent sont proposées à partir des classes des candidats.
+
+### Comment s'en servir
+
+1. **Une seule fois par ordinateur** : installer le relais *Pont PRONOTE*, en double-cliquant `installer-relais.command` (kit Pont PRONOTE). Il redémarre ensuite tout seul à chaque ouverture de session.
+2. Renseigner les **dates des épreuves** et la **date de l'oral**.
+3. Cliquer **⚡ Récupérer depuis PRONOTE**, dans le Planning ou à l'étape 1 de l'oral « un jury par classe ».
+4. Saisir l'identifiant et le mot de passe de l'Espace Direction, et le **code PIN** si PRONOTE le demande.
+5. Au premier usage, le navigateur peut demander l'accès aux **appareils du réseau local** ou aux **applications de cet appareil** : **Autoriser**, c'est le relais.
+6. Vérifier dans le planning les statuts 🟢 / 🔴 / ⚪ des professeurs.
+
+Compter une quinzaine de secondes : une lecture par classe.
+
+### Pourquoi un relais
+
+PRONOTE n'accepte pas qu'une page web l'interroge directement : son serveur refuse les appels venant d'un autre site. Le relais est un petit programme installé sur l'ordinateur. Il reçoit la demande d'Orga Exam et la transmet à PRONOTE.
+
+### Ce qui est garanti
+
+- **Lecture seule.** Le relais ne peut appeler que cinq fonctions de consultation de PRONOTE (liste blanche). Toute saisie ou modification est refusée **avant** d'être envoyée, et consignée dans un journal.
+- **Rien n'est enregistré.** Identifiant, mot de passe et PIN servent à la récupération en cours, puis sont oubliés, par la page comme par le relais. L'appareil n'est pas enregistré dans PRONOTE : le PIN est redemandé à chaque fois.
+- **Rien ne part sur Internet.** Le relais n'écoute que l'ordinateur lui-même (`127.0.0.1:47800`) et refuse toute autre page qu'Orga Exam. C'est la seule adresse autorisée par la politique de sécurité de l'application, et les tests le vérifient.
+- **Compte protégé.** Après trois refus de connexion en quinze minutes, le relais fait une pause de quinze minutes, pour que le compte PRONOTE ne soit pas verrouillé.
+- **Données minimales.** Seuls classe, horaires, matière, salle et professeurs sont lus. Aucune donnée d'élève n'est récupérée.
+
+### Règles appliquées
+
+- Un cours d'une classe qui compose compte comme **dû**, même si PRONOTE l'a déjà annulé à cause de l'examen.
+- Un cours **annulé** d'une autre classe rend le professeur **libre** (⚪, heures supplémentaires possibles).
+- Sont écartés : les cours dont la matière ressemble à l'examen lui-même (DNB, BREVET, EXAMEN, EPREUVE), les cours « professeur absent » et les retenues.
+
+### Et si ça ne répond pas ?
+
+**L'import par fichier reste toujours disponible**, exactement comme avant. Le bouton ⚡ s'ajoute à côté sans rien remplacer. Si le relais n'est pas installé, est arrêté, ou si une mise à jour de PRONOTE le rend momentanément inutilisable, on exporte les cours depuis EDT ou PRONOTE en `.csv` ou `.xlsx` et on les importe comme d'habitude. La fenêtre du bouton le rappelle d'elle-même. Les colonnes attendues sont décrites dans le [mode d'emploi technique](MODE_EMPLOI_TECHNIQUE.md#5-extraction-edt--pronote-pour-les-surveillances).
+
+### À savoir
+
+- **Accès non officiel.** Le relais dialogue avec PRONOTE comme le fait l'application mobile ; ce n'est pas un connecteur fourni par Index Éducation. Il agit avec les identifiants de la personne connectée, qui en reste responsable. À utiliser avec l'accord du chef d'établissement, responsable du traitement.
+- **Espace Direction en connexion directe.** Si, dans un établissement, l'Espace Direction passe par l'ENT, la connexion directe est impossible : utiliser l'import par fichier.
+- **Pour l'instant sur Mac**, avec Node.js installé. Safari peut refuser l'accès au relais : utiliser alors Chrome, Edge ou Firefox.
+- **Journal** du relais : `~/Library/Logs/Pont-PRONOTE/journal.log`. Il contient le nom des fonctions appelées, jamais un identifiant ni un contenu.
 
 ---
 
@@ -114,7 +175,7 @@ Le détail mois par mois est dans le **[calendrier d'utilisation](CALENDRIER_UTI
 - **Répartition** : assistant automatique (alphabétique, par classe, salles tiers-temps), glisser-déposer, verrouillage, contrôle des capacités.
 - **Anonymat** : codes uniques et aléatoires, listes globales ou par classe.
 - **Planning des surveillances** : automatique ou manuel, vue par salle ou par professeur, import de l'emploi du temps (cours dus, maintenus ou en heures supplémentaires) et bilan des heures par enseignant.
-- **Récupération directe depuis PRONOTE** : bouton « ⚡ Récupérer depuis PRONOTE » (planning et oral), via le relais local « Pont PRONOTE » installé une fois sur l'ordinateur — lecture seule, rien n'est enregistré ([détails](MODE_EMPLOI_TECHNIQUE.md#récupération-directe-depuis-pronote-sans-fichier)).
+- **Récupération directe depuis PRONOTE** : bouton « ⚡ Récupérer depuis PRONOTE » (planning et oral), via le relais local « Pont PRONOTE » installé une fois sur l'ordinateur — lecture seule, rien n'est enregistré ([détails](#-nouveau--les-emplois-du-temps-en-direct-depuis-pronote)).
 
 ### Convocations et secrétariat
 - **Convocations** : élèves (écrit et oral sur le même document), professeurs (surveillances seules ou avec l'oral), AESH individuelles, émargement de remise.
@@ -170,7 +231,7 @@ S'y ajoutent des exports **Excel** (listes, planning, équité, résultats), **P
 ## Vos données
 
 ### Où elles sont
-Tout est enregistré dans le navigateur de l'ordinateur utilisé. Aucune donnée n'est envoyée sur Internet : la page l'interdit elle-même (politique de sécurité du contenu) et les tests le vérifient.
+Tout est enregistré dans le navigateur de l'ordinateur utilisé. Aucune donnée n'est envoyée sur Internet : la page l'interdit elle-même (politique de sécurité du contenu) et les tests le vérifient. La seule adresse autorisée est le relais Pont PRONOTE de l'ordinateur lui-même (`127.0.0.1`). Les identifiants PRONOTE ne sont jamais enregistrés.
 
 ### Sauvegarder
 La sauvegarde automatique tourne en continu, mais elle vit dans le navigateur : un nettoyage du stockage peut tout effacer. Le bon réflexe est le bouton **Sauvegarder Projet**, qui produit un fichier `.data` complet à garder hors de la machine. À faire :
@@ -200,6 +261,9 @@ Pour reprendre un projet ou changer d'ordinateur : **Ouvrir un projet (.data)** 
 | Les résultats officiels ne s'affichent pas | Utiliser le CSV Cyclades d'origine, contrôler le nombre d'élèves importés et non rapprochés |
 | Totaux statistiques étonnants | Chercher les élèves sans sexe, sans notes ou en double |
 | Problème d'import (colonnes, EDT, heures à zéro…) | Voir le [dépannage des imports](MODE_EMPLOI_TECHNIQUE.md#11-dépannage-des-imports) |
+| ⚡ « Le relais ne répond pas » | Installer ou relancer `installer-relais.command` ; accepter l'accès au réseau local dans le navigateur ; sous Safari, essayer Chrome. En attendant : **import par fichier** |
+| ⚡ « PRONOTE a refusé l'identifiant ou le mot de passe » | Vérifier les identifiants de l'**Espace Direction** (pas ceux de l'ENT) ; ne pas insister : pause de sécurité après 3 refus |
+| ⚡ Un professeur sans statut 🟢/🔴/⚪ après récupération | Son nom diffère entre PRONOTE et la liste des professeurs : harmoniser l'orthographe |
 
 ---
 
