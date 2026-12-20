@@ -404,23 +404,27 @@ function jppLigneClasse(classe, rot) {
     const pp = jppProf(c.pp[classe]);
     const tranches = rot.jurys[classe] || [];
     const classes = jppClasses();
-    const pps = classes.map(cl => jppProf(c.pp[cl])).filter(Boolean);
+    const presidents = classes.map(cl => ({ classe: cl, prof: jppProf(c.pp[cl]) })).filter(x => x.prof);
+    const occupes = jppOccupes();
     const cases = tranches.map(t => {
         const horaire = `${jppH(t.debut)}–${jppH(t.fin)}`;
         if (t.pause) return `<div class="jpp-case muet"><span class="jpp-h">${horaire}</span><span>Pause</span></div>`;
         const cle = `${classe}|${jppH(t.debut)}`;
         const etat = t.membre ? (t.source === 'choix' ? 'choix' : 'edt') : (t.sansPassage ? 'muet' : 'vide');
-        const dispo = OralJuryPP.profsDisponibles({ profs: DB.teachers || [], cours: c.cours, classesOral: classes, rotation: rot, pps, debut: t.debut, fin: t.fin, occupes: jppOccupes() });
+        const sit = OralJuryPP.situationProfs({ profs: DB.teachers || [], cours: c.cours, classesOral: classes, rotation: rot, presidents, debut: t.debut, fin: t.fin, occupes });
         const val = t.membre ? (t.membre.id != null ? 'id:' + t.membre.id : 'nom:' + t.membre.nom) : '';
         const opt = (v, txt) => `<option value="${e(v)}" ${v === val ? 'selected' : ''}>${e(txt)}</option>`;
         let options = t.membre ? '' : `<option value="" selected>${t.sansPassage ? '— aucun passage —' : '⚠️ À pourvoir'}</option>`;
         if (t.membre) options += opt(val, t.membre.nom);
         const edt = t.candidats.filter(x => (x.id != null ? 'id:' + x.id : 'nom:' + x.nom) !== val);
         if (edt.length) options += `<optgroup label="Emploi du temps">${edt.map(x => opt(x.id != null ? 'id:' + x.id : 'nom:' + x.nom, `${x.nom}${x.matiere ? ' (' + x.matiere + ')' : ''}`)).join('')}</optgroup>`;
-        const lib = dispo.filter(d => d.statut === 'libere' && 'id:' + d.id !== val);
-        const libres = dispo.filter(d => d.statut === 'libre' && 'id:' + d.id !== val);
-        if (lib.length) options += `<optgroup label="Libérés (classe de 3e à l'oral)">${lib.map(d => opt('id:' + d.id, d.nom)).join('')}</optgroup>`;
-        if (libres.length) options += `<optgroup label="Libres (heures supplémentaires)">${libres.map(d => opt('id:' + d.id, d.nom)).join('')}</optgroup>`;
+        // Tous les enseignants, avec leur situation à cette heure
+        const dejaListes = new Set([val, ...edt.map(x => x.id != null ? 'id:' + x.id : 'nom:' + x.nom)]);
+        const tous = sit.filter(d => !dejaListes.has('id:' + d.id) && !(d.statut === 'pris' && d.siege === classe));
+        JPP_GROUPES.forEach(([statut, titre]) => {
+            const g = tous.filter(d => d.statut === statut);
+            if (g.length) options += `<optgroup label="${e(titre)}">${g.map(d => `<option value="${e('id:' + d.id)}"${statut === 'pris' ? ' disabled' : ''}>${e(d.nom + ' — ' + d.detail)}</option>`).join('')}</optgroup>`;
+        });
         if (t.source === 'choix') options += `<option value="__edt">↺ Revenir à l'emploi du temps</option>`;
         const titre = t.motif ? ` title="${e(t.motif)}"` : '';
         return `<div class="jpp-case ${etat}"${titre}><span class="jpp-h">${horaire}${t.passages != null ? ` · ${t.passages} passage${t.passages > 1 ? 's' : ''}` : ''}</span>
@@ -428,6 +432,15 @@ function jppLigneClasse(classe, rot) {
     }).join('');
     return `<div class="jpp-classe"><div class="jpp-entete"><b>${e(classe)}</b><span>${pp ? 'Président : ' + e(OralJuryPP.libelleProf(pp)) : '<span class="jpp-manque">Professeur principal à choisir</span>'}</span>${c.salles[classe] ? `<span>${e(PDF_CHARTE.salle(c.salles[classe]))}</span>` : ''}</div><div class="jpp-cases">${cases}</div></div>`;
 }
+
+const JPP_GROUPES = [
+    ['libere', 'Libérés (leur classe est à l\'oral)'],
+    ['entre', 'Trou entre deux cours'],
+    ['trou', 'Trou (avant le premier ou après le dernier cours)'],
+    ['absent', 'Pas là de la journée'],
+    ['cours', 'Ont cours avec une autre classe'],
+    ['pris', 'Déjà pris à cette heure']
+];
 
 // ---------- Événements (délégués) ----------
 document.addEventListener('change', ev => {

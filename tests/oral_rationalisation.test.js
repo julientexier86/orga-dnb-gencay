@@ -127,3 +127,24 @@ test('président : son cours d\'une autre classe déjà annulé dans PRONOTE com
     assert.equal(pp.minutesSubstituees, 60);
     assert.equal(pp.minutesHSE, 120);
 });
+
+test('choix du second membre : tous les enseignants, avec leur situation à l\'heure', () => {
+    const profs = [
+        { id: 1, nom: 'UN', prenom: 'U.' }, { id: 2, nom: 'DEUX', prenom: 'D.' }, { id: 3, nom: 'TROIS', prenom: 'T.' },
+        { id: 4, nom: 'QUATRE', prenom: 'Q.' }, { id: 5, nom: 'CINQ', prenom: 'C.' }, { id: 6, nom: 'SIX', prenom: 'S.' }, { id: 7, nom: 'SEPT', prenom: 'S.' }
+    ];
+    const cours = [
+        { prof: 'UN U.', classe: '3A', debut: 600, fin: 660 },               // libéré
+        { prof: 'DEUX D.', classe: '4B', debut: 480, fin: 540 },             // trou entre deux cours
+        { prof: 'DEUX D.', classe: '5C', debut: 720, fin: 780 },
+        { prof: 'TROIS T.', classe: '6A', debut: 480, fin: 540 },            // trou après son dernier cours
+        { prof: 'CINQ C.', classe: '4B', debut: 600, fin: 660, matiere: 'SVT' }, // cours avec une autre classe
+        { prof: 'SEPT S.', classe: '4B', debut: 600, fin: 660, annule: true } // cours annulé : pas là de la journée
+    ];
+    const s = J.situationProfs({ profs, cours, classesOral: ['3A'], rotation: null, presidents: [{ classe: '3A', prof: profs[5] }], debut: 600, fin: 660, occupes: [] });
+    const st = Object.fromEntries(s.map(x => [x.id, x.statut]));
+    assert.deepEqual(st, { 1: 'libere', 2: 'entre', 3: 'trou', 4: 'absent', 5: 'cours', 6: 'pris', 7: 'absent' });
+    assert.match(s.find(x => x.id === 2).detail, /trou entre 4B \(fin 9 h 00\) et 5C \(12 h 00\)/);
+    assert.match(s.find(x => x.id === 5).detail, /cours avec 4B · SVT/);
+    assert.equal(s.find(x => x.id === 6).detail, 'président 3A');
+});

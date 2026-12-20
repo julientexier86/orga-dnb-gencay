@@ -384,10 +384,10 @@ test('oral « un jury par classe » : PP président, second membre selon l\'empl
     assert.equal(r.b830, 'Mme LEROY Alex');
     assert.equal(r.b1130, null, '11h30 en 3B : pas de cours');
     assert.equal(r.aPourvoir, 2);
-    // Une heure à pourvoir : BLANC (sans cours) est proposé, GIRARD (en cours avec une 5e) ne l'est pas
-    const options = await page.locator('#oral-jury-classe select[data-cle="3A|08:30"] option').allTextContents();
-    assert.ok(options.some(o => /BLANC/.test(o)));
-    assert.ok(!options.some(o => /GIRARD/.test(o)));
+    // Une heure à pourvoir : tous les enseignants sont listés avec leur situation
+    const groupes830 = await page.locator('#oral-jury-classe select[data-cle="3A|08:30"] optgroup').evaluateAll(g => g.map(x => x.label + ' : ' + x.textContent));
+    assert.ok(groupes830.some(g => /BLANC/.test(g)), 'BLANC (sans cours) proposé');
+    assert.ok(groupes830.some(g => /^Ont cours.*GIRARD.*cours avec 5/.test(g)), 'GIRARD signalé en cours avec une 5e');
     await page.selectOption('#oral-jury-classe select[data-cle="3A|08:30"]', 'id:T6');
     assert.equal(await page.evaluate(() => oralRotation().aPourvoir), 1);
     // Répartition : chaque candidat passe devant le jury de sa classe

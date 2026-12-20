@@ -340,6 +340,47 @@
         return res.sort((a, b) => (a.statut === b.statut ? a.nom.localeCompare(b.nom) : a.statut === 'libere' ? -1 : 1));
     }
 
+    /**
+     * Situation de chaque professeur sur une heure du jury, pour le choix du second membre :
+     *   'libere'  : cours avec une classe à l'oral (libéré)
+     *   'entre'   : trou entre deux cours
+     *   'trou'    : libre, présent dans la journée (avant son premier ou après son dernier cours)
+     *   'absent'  : aucun cours ce jour-là
+     *   'cours'   : cours avec une autre classe
+     *   'pris'    : président, second membre ailleurs ou jury complémentaire sur cette heure
+     * Les cours annulés n'occupent personne. @returns [{ id, nom, statut, detail }]
+     */
+    function situationProfs({ profs, cours, classesOral, rotation, presidents, debut, fin, occupes }) {
+        const h = m => minutesEnHeure(m).replace(/^0/, '').replace(':', ' h ');
+        const estOral = cl => (classesOral || []).some(x => classeCorrespond(cl, x));
+        const res = (profs || []).map(p => {
+            const base = { id: p.id, nom: libelleProf(p) };
+            const pres = (presidents || []).find(x => x.prof && String(x.prof.id) === String(p.id));
+            if (pres) return { ...base, statut: 'pris', detail: `président ${pres.classe}` };
+            const occ = (occupes || []).find(o => o.id != null && String(o.id) === String(p.id) && chevauche(o.debut, o.fin, debut, fin));
+            if (occ) return { ...base, statut: 'pris', detail: 'jury complémentaire' };
+            let siege = null;
+            Object.entries((rotation && rotation.jurys) || {}).forEach(([cl, tr]) => tr.forEach(t => {
+                if (!siege && t.membre && chevauche(t.debut, t.fin, debut, fin) &&
+                    ((t.membre.id != null && String(t.membre.id) === String(p.id)) || (t.membre.id == null && nomCorrespond(t.membre.nom, p)))) siege = cl;
+            }));
+            const sesCours = (cours || []).filter(c => !c.annule && nomCorrespond(c.prof, p)).sort((a, b) => a.debut - b.debut);
+            const ici = sesCours.filter(c => chevauche(c.debut, c.fin, debut, fin));
+            const autres = ici.filter(c => !estOral(c.classe));
+            const cls = l => [...new Set(l.map(c => c.classe))].join(', ');
+            if (siege) return { ...base, statut: 'pris', detail: `2e membre ${siege}`, siege };
+            if (autres.length) return { ...base, statut: 'cours', detail: `cours avec ${cls(autres)}${autres[0].matiere ? ' · ' + autres[0].matiere : ''}` };
+            if (ici.length) return { ...base, statut: 'libere', detail: `libéré (${cls(ici)})` };
+            if (!sesCours.length) return { ...base, statut: 'absent', detail: 'pas là de la journée' };
+            const avant = sesCours.filter(c => c.fin <= debut).pop();
+            const apres = sesCours.find(c => c.debut >= fin);
+            if (avant && apres) return { ...base, statut: 'entre', detail: `trou entre ${avant.classe} (fin ${h(avant.fin)}) et ${apres.classe} (${h(apres.debut)})` };
+            if (avant) return { ...base, statut: 'trou', detail: `trou, dernier cours fini à ${h(avant.fin)} (${avant.classe})` };
+            return { ...base, statut: 'trou', detail: `trou, premier cours à ${h(apres.debut)} (${apres.classe})` };
+        });
+        return res.sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
+    }
+
     // Second membre présent au début d'un passage.
     function membreA(tranches, minutes) {
         const t = (tranches || []).find(x => minutes >= x.debut && minutes < x.fin);
@@ -357,7 +398,7 @@
         return out.sort((a, b) => a.debut - b.debut);
     }
 
-    const api = { normaliserClasse, classeCorrespond, nomCorrespond, lireCoursDuJour, tranchesClasse, calculerRotation, profsDisponibles, membreA, seancesDe, libelleProf, minutesEnHeure, heureEnMinutes };
+    const api = { normaliserClasse, classeCorrespond, nomCorrespond, lireCoursDuJour, tranchesClasse, calculerRotation, profsDisponibles, situationProfs, membreA, seancesDe, libelleProf, minutesEnHeure, heureEnMinutes };
     racine.OralJuryPP = api;
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

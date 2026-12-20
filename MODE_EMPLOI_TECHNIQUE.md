@@ -180,7 +180,7 @@ Les cours d'un autre jour que la **date de l'oral** (Configuration de l'oral) so
   - c'est le professeur principal lui-même ;
   - c'est le professeur principal d'une autre classe, qui préside donc déjà un autre jury ;
   - le professeur siège déjà ailleurs au même moment.
-- Une tranche sans second membre est **à pourvoir**. La liste de choix propose d'abord les professeurs **libérés**, dont la classe de 3e est à l'oral, puis les professeurs **libres**, sans cours à cette heure, en heures supplémentaires. Un professeur en cours avec une autre classe n'est jamais proposé.
+- Une tranche sans second membre est **à pourvoir**. La liste de choix présente **tous les enseignants**, chacun avec sa situation à cette heure : **libérés** (leur classe est à l'oral, classe indiquée), **trou entre deux cours** (classes et horaires avant/après), **trou** avant le premier ou après le dernier cours, **pas là de la journée**, **cours avec une autre classe** (classe et matière, choix possible si tu annules ce cours), et en grisé ceux **déjà pris** (président, second membre ailleurs, jury complémentaire). Un cours annulé dans PRONOTE n'occupe personne.
 - Toute tranche peut être modifiée à la main. « Revenir à l'emploi du temps » annule le choix.
 - **La répartition suit le jury** : aucun candidat n'est placé sur une heure sans second membre. Désigner quelqu'un (ou changer de professeur principal, ou réimporter les cours) **relance la répartition aussitôt** ; les déplacements faits à la main dans la répartition sont alors recalculés.
 - Après la répartition, une heure reste « à pourvoir » tant que des candidats de la classe attendent une place ou qu'elle coupe la journée du jury ; une heure qui n'est plus utile s'affiche « aucun passage ».
