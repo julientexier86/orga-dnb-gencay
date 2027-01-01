@@ -169,7 +169,7 @@
     let pending = null;
     const observer = new MutationObserver(() => {
         if (pending) return;
-        pending = setTimeout(() => { pending = null; labelAll(document.body); }, 150);
+        pending = setTimeout(() => { pending = null; labelAll(document.body); }, 75);
     });
 
     // ------------------------------------------------------------------

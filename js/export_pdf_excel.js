@@ -545,25 +545,6 @@ function loadGlobalData() {
                     planning: []
                 };
             }
-            // Ensure DB.edt is initialized
-            if (!DB.edt) {
-                DB.edt = { cancelled: [], maintained: [] };
-            } else {
-                // Restore Date objects for DB.edt
-                if (DB.edt.cancelled) {
-                    DB.edt.cancelled.forEach(c => {
-                        if (typeof c.start === 'string') c.start = new Date(c.start);
-                        if (typeof c.end === 'string') c.end = new Date(c.end);
-                    });
-                }
-                if (DB.edt.maintained) {
-                    DB.edt.maintained.forEach(m => {
-                        if (typeof m.start === 'string') m.start = new Date(m.start);
-                        if (typeof m.end === 'string') m.end = new Date(m.end);
-                    });
-                }
-            }
-
             // --- MIGRATION LEGACY (Sauvegarde Utilisateur) ---
             if (DB.oralJuries && Array.isArray(DB.oralJuries) && DB.oralJuries.length > 0) {
                 console.log("♻️ Migration des données orales détectée...");
@@ -677,19 +658,7 @@ function loadGlobalData() {
             // Mise à jour des autres sections
             renderVisualDistribution();
 
-            // Remplissage des champs de configuration
-            if (DB.config.director) {
-                document.getElementById('dirName').value = DB.config.director.name || "";
-                const radios = document.getElementsByName('dirCiv');
-                for (let r of radios) { if (r.value === DB.config.director.civ) r.checked = true; }
-            }
-            if (DB.config.schoolName) document.getElementById('schoolName').value = DB.config.schoolName;
-            if (DB.config.year) document.getElementById('sessionYear').value = DB.config.year;
-            if (DB.config.city) document.getElementById('schoolCity').value = DB.config.city;
-            // Mise à jour des cases à cocher Sciences
-            document.getElementById('chkSVT').checked = DB.config.scienceSubjects.includes('SVT');
-            document.getElementById('chkPC').checked = DB.config.scienceSubjects.includes('PC');
-            document.getElementById('chkTech').checked = DB.config.scienceSubjects.includes('TECH');
+            syncProjectFields();
 
             // RESTAURATION MODULE ORAL V2.7 (DB.oralConfig)
             if (typeof setupOralDatabase === 'function') setupOralDatabase();

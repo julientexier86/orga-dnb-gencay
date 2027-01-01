@@ -237,8 +237,8 @@ function renderOralGrilleConfig() {
             if (bonusLvlContainer) {
                 bonusLvlContainer.innerHTML = grille.bonus.niveaux.map((pts, idx) => `
                     <div style="flex:1; text-align:center;">
-                        <label style="font-size:0.8rem;">Niveau ${idx+1} (pts)</label>
-                        <input type="number" step="0.5" value="${pts}" class="form-control" style="text-align:center;" onchange="updateBonusLvl(${idx}, this.value)">
+                        <label for="oral-bonus-${idx}" style="font-size:0.8rem;">Niveau ${idx+1} (pts)</label>
+                        <input id="oral-bonus-${idx}" type="number" step="0.5" value="${pts}" class="form-control" style="text-align:center;" onchange="updateBonusLvl(${idx}, this.value)">
                     </div>
                 `).join('');
             }

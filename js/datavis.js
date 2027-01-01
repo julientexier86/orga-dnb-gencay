@@ -1577,7 +1577,10 @@ window.exportAnnualStatsSheetXLSX = exportAnnualStatsSheetXLSX;
 const SAVE_SLOTS = ['DNB_Manager_Current', 'DNB_Manager_Backup_1', 'DNB_Manager_Backup_2', 'DNB_Manager_Backup_3'];
 let lastRotationTime = Date.now();
 
+// Un projet de secours vide ne doit jamais écraser une sauvegarde illisible.
+const projectsWithoutAutosave = new WeakSet();
 function autoSave() {
+    if (typeof DB !== 'undefined' && projectsWithoutAutosave.has(DB)) return;
     if (window.__dnbWiping) return; // effacement en cours : ne rien réécrire
     if (typeof DB === 'undefined' || !DB) return;
 
@@ -1612,13 +1615,47 @@ document.addEventListener('change', triggerSave);
 document.addEventListener('input', triggerSave);
 document.addEventListener('mouseup', () => setTimeout(autoSave, 500)); // Click ending logic
 
+function refreshRestoredProject() {
+    if (typeof setupOralDatabase === 'function') setupOralDatabase();
+    syncProjectFields();
+    syncDnbRulesUI();
+    optimiserImagesExistantes();
+    // B. Relance sécurisée des affichages
+    const safeRun = (fn) => { try { if (typeof fn === 'function') fn(); } catch (e) { console.warn(e); } };
+
+    safeRun(renderExamTable);
+    safeRun(checkLogo);
+    safeRun(checkSignature);
+    safeRun(renderStudents);
+    safeRun(renderRooms);
+    safeRun(renderTeachers);
+    safeRun(renderVisualDistribution);
+    safeRun(renderGrades);
+    safeRun(renderSimulation);
+    safeRun(renderPlanning);
+    safeRun(renderAmenagements);
+
+    if (document.getElementById('res-datavis') && document.getElementById('res-datavis').querySelector('.card')) {
+        safeRun(renderDatavisStats);
+    }
+
+    // C. Mise à jour de l'interface (Cadenas & Config)
+    updateLockUI('students'); updateLockUI('rooms'); updateLockUI('teachers');
+    updateDistribLock(); updateLockUI('grades'); updateLockUI('simul');
+
+    if (typeof refreshOralConfigUI === 'function') refreshOralConfigUI();
+    if (typeof renderOralStudentsTable === 'function') renderOralStudentsTable();
+    if (typeof renderOralTeachersTable === 'function') renderOralTeachersTable();
+}
+
 // 4. Restauration au démarrage (LOGIQUE MISE À JOUR)
 window.addEventListener('load', function () {
     setTimeout(() => {
-        if (document.getElementById('atelier')?.dataset.restored === 'true') return;
+        if (document.getElementById('atelier')?.dataset.restored) return;
         const backup = localStorage.getItem('DNB_Manager_Current');
         if (backup) {
             let btn = document.createElement('button');
+            btn.id = 'restore-current-project';
             btn.innerHTML = "⚠️ <strong>Une sauvegarde existe</strong> : Restaurer la session ?";
             btn.style.cssText = "position:fixed; top:10px; left:50%; transform:translateX(-50%); background:#9a4a2e; color:white; padding:12px 25px; border:none; border-radius:50px; z-index:10000; cursor:pointer; box-shadow: 0 4px 15px rgba(0,0,0,0.3); font-size:1rem; animation: slideDown 0.5s;";
 
@@ -1627,77 +1664,7 @@ window.addEventListener('load', function () {
                     try {
                         DB = normalizeDB(JSON.parse(backup));
 
-                        // A. Initialisation des défauts (Migration)
-                        if (!DB.config.labels) DB.config.labels = JSON.parse(JSON.stringify(DEFAULT_LABELS));
-                        if (!DB.config.scienceSubjects) DB.config.scienceSubjects = ['SVT', 'PC', 'TECH'];
-                        if (!DB.edt) {
-                            DB.edt = { cancelled: [], maintained: [] };
-                        } else {
-                            // Restore Date objects for DB.edt
-                            if (DB.edt.cancelled) {
-                                DB.edt.cancelled.forEach(c => {
-                                    if (typeof c.start === 'string') c.start = new Date(c.start);
-                                    if (typeof c.end === 'string') c.end = new Date(c.end);
-                                });
-                            }
-                            if (DB.edt.maintained) {
-                                DB.edt.maintained.forEach(m => {
-                                    if (typeof m.start === 'string') m.start = new Date(m.start);
-                                    if (typeof m.end === 'string') m.end = new Date(m.end);
-                                });
-                            }
-                        }
-
-                        // B. Relance sécurisée des affichages
-                        const safeRun = (fn) => { try { if (typeof fn === 'function') fn(); } catch (e) { console.warn(e); } };
-
-                        safeRun(renderExamTable);
-                        safeRun(checkLogo);
-                        safeRun(checkSignature);
-                        safeRun(renderStudents);
-                        safeRun(renderRooms);
-                        safeRun(renderTeachers);
-                        safeRun(renderVisualDistribution);
-                        safeRun(renderGrades);
-                        safeRun(renderSimulation);
-                        safeRun(renderPlanning);
-                        safeRun(renderAmenagements);
-
-                        if (document.getElementById('res-datavis') && document.getElementById('res-datavis').querySelector('.card')) {
-                            safeRun(renderDatavisStats);
-                        }
-
-                        // C. Mise à jour de l'interface (Cadenas & Config)
-                        updateLockUI('students'); updateLockUI('rooms'); updateLockUI('teachers');
-                        updateDistribLock(); updateLockUI('grades'); updateLockUI('simul');
-
-                        // Restauration Champs Config de base
-                        if (DB.config.schoolName) document.getElementById('schoolName').value = DB.config.schoolName;
-                        if (DB.config.year) document.getElementById('sessionYear').value = DB.config.year;
-                        if (DB.config.city) document.getElementById('schoolCity').value = DB.config.city;
-            if (typeof syncDnbRulesUI === 'function') syncDnbRulesUI();
-            if (typeof optimiserImagesExistantes === 'function') optimiserImagesExistantes();
-                        if (typeof syncExamTypeUI === 'function') syncExamTypeUI();
-                        // --- CORRECTIF 1 : DIRECTION ---
-                        if (DB.config.director) {
-                            if (document.getElementById('dirName')) document.getElementById('dirName').value = DB.config.director.name || "";
-                            // On utilise la fonction visuelle pour réactiver la bonne "brique"
-                            if (typeof setDirectorCiv === 'function') setDirectorCiv(DB.config.director.civ || "M. le Principal");
-                        }
-
-                        // --- CORRECTIF 2 : SCIENCES ---
-                        if (DB.config.scienceSubjects) {
-                            document.getElementById('chkSVT').checked = DB.config.scienceSubjects.includes('SVT');
-                            document.getElementById('chkPC').checked = DB.config.scienceSubjects.includes('PC');
-                            document.getElementById('chkTech').checked = DB.config.scienceSubjects.includes('TECH');
-                        }
-
-                        // Restauration module Oral V2.7
-                        if (typeof setupOralDatabase === 'function') setupOralDatabase();
-                        if (typeof refreshOralConfigUI === 'function') refreshOralConfigUI();
-                        if (typeof renderOralStudentsTable === 'function') renderOralStudentsTable();
-                        if (typeof renderOralTeachersTable === 'function') renderOralTeachersTable();
-
+                        refreshRestoredProject();
                         showToast("✅ Session restaurée avec succès !", 'success');
                         btn.remove();
                     } catch (e) {

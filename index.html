@@ -1117,8 +1117,8 @@ Aucune sortie anticipée n'est autorisée. Vous devez rester assis et silencieux
                             <span id="gradeCountLabel">0 élèves affichés</span>
                         </div>
                     </div>
-                    <div style="max-height:500px;overflow-y:auto; border:1px solid #d5d9f3;">
-                        <table id="tableGradesPreview">
+                    <div tabindex="0" role="region" aria-label="Résultats des élèves" style="max-height:500px;overflow-y:auto; border:1px solid #d5d9f3;">
+                        <table id="tableGradesPreview" tabindex="0" aria-label="Notes par matière">
                             <thead>
                                 <tr style="background:#f7f8ff; position:sticky; top:0;">
                                     <th class="sortable" onclick="sortGrades('nom')">Elève ▼</th>

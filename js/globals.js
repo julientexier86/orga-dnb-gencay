@@ -209,6 +209,19 @@ function normalizeDB(raw) {
     ['students', 'rooms', 'teachers'].forEach(k => {
         out[k] = out[k].filter(item => item && typeof item === 'object');
     });
+    // JSON sérialise les dates EDT en chaînes, quel que soit le point d'entrée.
+    const edt = out.edt && typeof out.edt === 'object' && !Array.isArray(out.edt) ? out.edt : {};
+    out.edt = { ...edt };
+    for (const key of ['maintained', 'cancelled']) {
+        out.edt[key] = (Array.isArray(edt[key]) ? edt[key] : []).map(course => {
+            const start = new Date(course?.start);
+            const end = new Date(course?.end);
+            if (course?.start == null || course?.end == null || !Number.isFinite(+start) || !Number.isFinite(+end)) {
+                throw new Error('Horaire EDT invalide dans la sauvegarde.');
+            }
+            return { ...course, start, end };
+        });
+    }
     return appliquerRegleSalles(relinkDistribution(sanitizeDB(out)));
 }
 

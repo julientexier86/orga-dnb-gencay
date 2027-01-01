@@ -1366,7 +1366,7 @@ function renderProfSynthesis(container, cleanFn) {
         <small><strong>Note :</strong> Les "Heures Libérées" proviennent du fichier Excel (Zone Verte) importé. Les "Heures Surv." proviennent de votre planning actuel.</small>
     </div>
 
-    <div style="overflow-x:auto;">
+    <div tabindex="0" role="region" aria-label="Synthèse des services" style="overflow-x:auto;">
         <table class="table table-bordered table-striped table-hover text-center align-middle"
                style="width: auto !important; table-layout: auto !important; min-width: 600px;">
 	            <thead class="table-dark sticky-top">
@@ -1490,7 +1490,7 @@ function renderProfPlanningMatrix(container) {
     // 3. Construction HTML
     let html = `
 
-    <div style="overflow-x:auto;">
+    <div tabindex="0" role="region" aria-label="Planning des enseignants" style="overflow-x:auto;">
     <table class="table table-bordered table-sm text-center" style="font-size:0.85rem;">
         <thead class="table-dark">
             <tr>

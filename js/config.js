@@ -11,6 +11,19 @@ window.onload = function () {
         updateLockUI('grades');
         updateLockUI('simul');
     }
+    syncProjectFields();
+    if(typeof renderAmenagements === 'function') renderAmenagements();
+    syncDnbRulesUI();
+    optimiserImagesExistantes();
+};
+
+// Écraser aussi les champs vides pour ne pas mélanger deux établissements.
+function syncProjectFields() {
+    for (const [key, id] of [['maintained','edtStatus_Maintained'], ['cancelled','edtStatus_Cancelled']]) {
+        const status = document.getElementById(id);
+        const count = DB.edt?.[key]?.length || 0;
+        if (status) status.textContent = count ? count + (count === 1 ? ' cours chargé' : ' cours chargés') : '';
+    }
     if (!DB.config.labels) DB.config.labels = JSON.parse(JSON.stringify(DEFAULT_LABELS));
     if (document.getElementById('nbSurveillantsToggle')) document.getElementById('nbSurveillantsToggle').checked = (DB.config.nbSurv === 2);
 
@@ -19,10 +32,10 @@ window.onload = function () {
         if(typeof setDirectorCiv === 'function') setDirectorCiv(DB.config.director.civ || "M. le Principal");
     }
 
-    if (DB.config.city && document.getElementById('schoolCity')) document.getElementById('schoolCity').value = DB.config.city;
+    if (document.getElementById('schoolCity')) document.getElementById('schoolCity').value = DB.config.city ?? '';
     if (document.getElementById('schoolAcademie')) document.getElementById('schoolAcademie').value = DB.config.academie || "Académie de Poitiers";
-    if (DB.config.schoolName && document.getElementById('schoolName')) document.getElementById('schoolName').value = DB.config.schoolName;
-    if (DB.config.year && document.getElementById('sessionYear')) document.getElementById('sessionYear').value = DB.config.year;
+    if (document.getElementById('schoolName')) document.getElementById('schoolName').value = DB.config.schoolName ?? '';
+    if (document.getElementById('sessionYear')) document.getElementById('sessionYear').value = DB.config.year ?? '';
     if(typeof syncExamTypeUI === 'function') syncExamTypeUI();
 
     if (document.getElementById('txtConvocInfo')) {
@@ -44,10 +57,8 @@ window.onload = function () {
         if(document.getElementById('chkPC')) document.getElementById('chkPC').checked = true;
         if(document.getElementById('chkTech')) document.getElementById('chkTech').checked = true;
     }
-    if(typeof renderAmenagements === 'function') renderAmenagements();
-    syncDnbRulesUI();
-    optimiserImagesExistantes();
-};
+    if (typeof loadTeacherConvocInstructions === 'function') loadTeacherConvocInstructions();
+}
 
 // --- RÈGLES DE CALCUL DU DNB (barème des sciences, contrôle continu) ---
 function syncDnbRulesUI() {
@@ -114,7 +125,7 @@ function optimiserImagesExistantes() {
             c.width = Math.round(img.width * ratio); c.height = Math.round(img.height * ratio);
             c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
             const url = c.toDataURL('image/png');
-            if (url.length < src.length) {
+            if (url.length < src.length && DB.config[cle] === src) {
                 DB.config[cle] = url;
                 if (cle === 'logo') checkLogo(); else checkSignature();
                 if (typeof autoSave === 'function') autoSave();

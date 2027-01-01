@@ -839,8 +839,18 @@ function load(){
  const sessions=raw.oralStudio?.sessions;
  if(sessions){for(const v of sessions)OralPlan.stats(v);if(!sessions[raw.oralStudio.active])throw Error('session absente');}
  modal('Ouvrir une sauvegarde','<p>Le projet de cette copie sera remplacé. Sauvegarder d’abord les changements à conserver. Le fichier d’origine restera intact.</p>',()=>{
- const old=DB;try{DB=raw;detachProject();setupOralDatabase();use(DB.oralStudio||{active:0,sessions:[source()]});undo=[];redo=[];jump(0);save();}
- catch(e){DB=old;setupOralDatabase();use(DB.oralStudio||{active:0,sessions:[source()]});return 'Projet incompatible. '+e.message;}
+ const old=DB;
+ try{
+  DB=raw;
+  refreshRestoredProject();
+  use(DB.oralStudio||{active:0,sessions:[source()]});
+  detachProject();
+  undo=[];redo=[];
+  notice='Projet chargé depuis le fichier.';
+  jump(0);save();
+ app.dataset.restored='true';
+ document.getElementById('restore-current-project')?.remove();}
+ catch(e){DB=old;refreshRestoredProject();use(DB.oralStudio||{active:0,sessions:[source()]});return 'Projet incompatible. '+e.message;}
  },'Ouvrir la copie');
  }catch(e){warn('Lecture impossible. '+e.message);}
  };input.click();
@@ -899,20 +909,20 @@ window.addEventListener('afterprint',()=>document.body.classList.remove('oral-pr
 document.getElementById('atelier-open').onclick=open;
 window.addEventListener('load',()=>{
  if(location.hash!=='#oral')return;
+ const initial=DB;
  try{
  const cached=localStorage.getItem('DNB_Manager_Current');
  if(cached){
   const project=normalizeDB(JSON.parse(cached));
-  for(const key of ['cancelled','maintained']){
-   for(const c of project.edt?.[key]||[]){
-    if(typeof c.start==='string')c.start=new Date(c.start);
-    if(typeof c.end==='string')c.end=new Date(c.end);
-   }
-  }
-  DB=project;setupOralDatabase();app.dataset.restored='true';
+  DB=project;refreshRestoredProject();app.dataset.restored='true';
   notice='Projet repris depuis ce navigateur. Vérifier la session avant de modifier le planning.';
  }
- }catch{notice='Reprise automatique impossible. Ouvrir une sauvegarde .data.';}
+ }catch{
+  DB=initial;
+  projectsWithoutAutosave.add(DB);
+  app.dataset.restored='failed';
+  notice='Reprise impossible. Sauvegarde automatique suspendue pour protéger la copie du navigateur. Ouvrir un fichier .data valide.';
+ }
  open();
 });
 })();
