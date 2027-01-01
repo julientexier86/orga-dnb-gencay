@@ -137,7 +137,7 @@ window.renderTeachers = function () {
 
     // Entête du tableau
     let html = `
-    <table class="table table-striped table-hover" style="font-size:0.9rem;">
+    <table class="table table-striped table-hover" tabindex="0" aria-label="Liste des enseignants" style="font-size:0.9rem;">
         <thead class="thead-dark">
             <tr>
                 <th style="width:60px;">Civ.</th>

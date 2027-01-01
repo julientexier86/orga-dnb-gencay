@@ -1615,6 +1615,7 @@ document.addEventListener('mouseup', () => setTimeout(autoSave, 500)); // Click 
 // 4. Restauration au démarrage (LOGIQUE MISE À JOUR)
 window.addEventListener('load', function () {
     setTimeout(() => {
+        if (document.getElementById('atelier')?.dataset.restored === 'true') return;
         const backup = localStorage.getItem('DNB_Manager_Current');
         if (backup) {
             let btn = document.createElement('button');

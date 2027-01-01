@@ -94,7 +94,7 @@ function exportOralSimpleConvocs(params) {
         doc.text(schoolName, PAGE_W - MR, Y - 4, { align: 'right' });
         doc.setFont("helvetica", "normal").setFontSize(8.5).setTextColor(102, 102, 102);
         doc.text(etab.academie, PAGE_W - MR, Y + 0.5, { align: 'right' });
-        doc.text(`DNB — Session ${sessionYear}`, PAGE_W - MR, Y + 4.5, { align: 'right' });
+        doc.text(`${DB.oralConfig.editionStage ? 'Oral de stage' : 'DNB'} — Session ${sessionYear}`, PAGE_W - MR, Y + 4.5, { align: 'right' });
         if (oralDate) doc.text(`Épreuve orale du ${oralDate}`, PAGE_W - MR, Y + 8.5, { align: 'right' });
 
         // Ligne séparatrice (sous le bloc-marque)
@@ -105,7 +105,7 @@ function exportOralSimpleConvocs(params) {
 
         // --- OBJET ---
         doc.setFont("helvetica", "bold").setFontSize(10).setTextColor(0);
-        doc.text("Objet : Convocation — Épreuve orale du DNB", ML, Y);
+        doc.text(DB.oralConfig.editionStage ? "Objet : Convocation — Oral de stage" : "Objet : Convocation — Épreuve orale du DNB", ML, Y);
         Y += 10;
 
         // --- DESTINATAIRE ---

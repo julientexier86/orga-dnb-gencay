@@ -18,6 +18,12 @@ DNB blanc, DNB officiel et évaluations communes : de l'import des élèves en s
 
 ---
 
+## Pilotage des oraux
+
+[Ouvrir le module Oral](https://julientexier86.github.io/orga-dnb-gencay/Oral.html) · [Lire le mode d’emploi](LIRE-MOI.txt) · [Télécharger l’application et les exemples fictifs](https://github.com/julientexier86/orga-dnb-gencay/releases/tag/oral-v3)
+
+Dans **Documents**, choisir une édition puis **Word modifiable** ou **Télécharger le PDF**. Les 20 modèles reprennent les formats A4 et A3 du module classique. L’exercice de 36 ou 190 candidats permet de tester les jurys et les remplacements sans toucher au projet en cours. Les sauvegardes des utilisateurs restent locales.
+
 ## Sommaire
 
 1. [En bref](#en-bref)

@@ -39,14 +39,14 @@ function getStudentOralSchedule(studentId) {
  * @why Construit l'en-tête officiel standardisé pour tous les documents.
  * Correction : Intègre le formatage de la date en français.
  */
-function drawOfficialHeader(doc, title, startY = 15) {
+function drawOfficialHeader(doc, title, startY = 15, date) {
     // Bloc-marque et établissement (charte de l'État) dans la marge haute ;
     // le titre garde sa position pour ne pas décaler le contenu des documents.
     PDF_CHARTE.enTete(doc, { compact: true, y: 6 });
     const titleY = Math.max(startY + 10, 31);
 
     const rawDate = DB.oralConfig.general?.date || "";
-    const oralDate = formatDateFR(rawDate);
+    const oralDate = date || formatDateFR(rawDate);
 
     doc.setFont("helvetica", "bold");
     doc.setFontSize(16);
@@ -119,6 +119,85 @@ function getArrivalTime(startTime, offsetMins) {
     } catch (e) { return startTime; }
 }
 
+// Modèle partagé par le module classique et l’atelier multi-jours.
+function oralConvocationData(s, slot, config, options) {
+    const civilite = s.sexe === 'F' ? 'Madame' : s.sexe === 'M' ? 'Monsieur' : 'Candidat(e)';
+    const jury = String(slot.jury).replace(/^jury[- ]*/i, '');
+    const city = config.city ? ' à ' + config.city : '';
+    return {
+        title: options.title || 'CONVOCATION - ÉPREUVE ORALE DNB',
+        date: formatDateFR(slot.date), identity: [civilite, (s.nom || '').toUpperCase(), s.prenom].filter(Boolean).join(' '),
+        classe: s.classe || 'N/C', parcours: s.parcours || 'Général', sujet: s.sujet || 'Non renseigné',
+        jury: 'JURY ' + jury + ' - ' + PDF_CHARTE.salle(slot.room), start: slot.start,
+        arrival: options.showArrival ? getArrivalTime(slot.start, options.offset) : '',
+        text: options.text, place: 'Fait' + city + ', le ' + new Date().toLocaleDateString('fr-FR'),
+        director: config.director?.civ || "Le Chef d'Établissement",
+        sign: options.sign || config.director?.name || '', signature: config.signature || ''
+    };
+}
+
+function drawOralConvocation(doc, p) {
+        drawOfficialHeader(doc, p.title, 20, p.date);
+        // --- CADRE 1 : IDENTITÉ ---
+        doc.setDrawColor(44, 62, 80).setLineWidth(0.5);
+        const sujetTexte = p.sujet;
+        const sujetLines = doc.splitTextToSize(sujetTexte, 155);
+        const cadre1Height = 48 + ((sujetLines.length - 1) * 5);
+        doc.rect(14, 50, 182, cadre1Height);
+
+        doc.setFontSize(12).setFont("helvetica", "bold");
+        doc.text(p.identity, 20, 60);
+        doc.setFont("helvetica", "normal").setFontSize(11);
+        doc.text(`Classe : ${p.classe}`, 20, 72);
+        doc.setFont("helvetica", "bold").text(`Parcours : ${p.parcours}`, 20, 80);
+        doc.text("Sujet : ", 20, 86);
+        doc.setFont("helvetica", "normal").text(sujetLines, 35, 86);
+
+        // --- CADRE 2 : INFOS PASSAGE ---
+        const cadre2Y = 50 + cadre1Height + 5;
+        doc.rect(14, cadre2Y, 182, p.arrival ? 40 : 30);
+        doc.setFont("helvetica", "bold").setFontSize(11);
+        doc.text(p.jury, 20, cadre2Y + 10);
+
+        if (p.arrival) {
+            const heureAccueil = p.arrival;
+            doc.setFont("helvetica", "bold").setTextColor(231, 76, 60); // Rouge pour attirer l'oeil
+            doc.text(`HEURE DE CONVOCATION : ${heureAccueil}`, 20, cadre2Y + 20);
+            doc.setTextColor(0);
+            doc.setFontSize(14).text(`Heure de passage : ${p.start}`, 20, cadre2Y + 32);
+        } else {
+            doc.setFontSize(14).text(`Heure de passage : ${p.start}`, 20, cadre2Y + 22);
+        }
+
+        // --- BLOC CONSIGNES ---
+        let finalY = cadre2Y + (p.arrival ? 45 : 35) + 10;
+        if (p.text) {
+            doc.setFontSize(10).setFont("helvetica", "bold");
+            doc.text("CONSIGNES IMPORTANTES :", 14, finalY);
+            doc.setFont("helvetica", "normal");
+            const instructionLines = doc.splitTextToSize(p.text, 180);
+            if (finalY + 6 + instructionLines.length * 4.1 > 233 && doc.__oralMeta)
+                throw Error("Consignes ou sujet trop longs pour une page. Réduire le texte dans Personnaliser.");
+            doc.text(instructionLines, 14, finalY + 6);
+        }
+
+        // --- BLOC SIGNATURE ---
+        if (finalY > 229 && doc.__oralMeta) throw Error("Sujet trop long pour une page.");
+        const signatureY = 235;
+        const centerX = 150;
+        doc.setFontSize(11).setFont("helvetica", "normal");
+        doc.text(p.place, centerX, signatureY, { align: 'center' });
+        doc.setFont("helvetica", "bold").text(p.director, centerX, signatureY + 7, { align: 'center' });
+        if (p.sign) doc.text(p.sign, centerX, signatureY + 14, { align: 'center' });
+        if (p.signature) {
+            try {
+                const img = doc.getImageProperties(p.signature);
+                const w = Math.min(45, 26 * img.width / img.height);
+                doc.addImage(p.signature, img.fileType, centerX - w/2, signatureY + 18, w, 0);
+            } catch (e) { console.error(e); }
+        }
+}
+
 window.exportOralConvocEleves = function(params) {
     if (!window.jspdf) return alert("Librairie jsPDF manquante.");
     const { jsPDF } = window.jspdf;
@@ -154,73 +233,10 @@ window.exportOralConvocEleves = function(params) {
         if (count > 0) doc.addPage();
         count++;
 
-        if (typeof drawOfficialHeader === 'function') {
-            drawOfficialHeader(doc, "CONVOCATION - ÉPREUVE ORALE DNB", 20);
-        }
-
-        let civilite = s.sexe === 'F' ? "Madame" : (s.sexe === 'M' ? "Monsieur" : "Candidat(e)");
-
-        // --- CADRE 1 : IDENTITÉ ---
-        doc.setDrawColor(44, 62, 80).setLineWidth(0.5);
-        const sujetTexte = s.sujet || "Non renseigné";
-        const sujetLines = doc.splitTextToSize(sujetTexte, 155);
-        const cadre1Height = 48 + ((sujetLines.length - 1) * 5);
-        doc.rect(14, 50, 182, cadre1Height);
-
-        doc.setFontSize(12).setFont("helvetica", "bold");
-        doc.text(`${civilite} ${s.nom.toUpperCase()} ${s.prenom}`, 20, 60);
-        doc.setFont("helvetica", "normal").setFontSize(11);
-        doc.text(`Classe : ${s.classe || "N/C"}`, 20, 72);
-        doc.setFont("helvetica", "bold").text(`Parcours : ${s.parcours || "Général"}`, 20, 80);
-        doc.text("Sujet : ", 20, 86);
-        doc.setFont("helvetica", "normal").text(sujetLines, 35, 86);
-
-        // --- CADRE 2 : INFOS PASSAGE ---
-        const cadre2Y = 50 + cadre1Height + 5;
-        doc.rect(14, cadre2Y, 182, p.showArrival ? 40 : 30);
-        const roomName = (typeof getJuryRoomName === 'function') ? getJuryRoomName(schedule.juryId) : "N/C";
-
-        doc.setFont("helvetica", "bold").setFontSize(11);
-        doc.text(`JURY ${schedule.juryId.replace('jury-', '')} - ${PDF_CHARTE.salle(roomName)}`, 20, cadre2Y + 10);
-
-        if (p.showArrival) {
-            const heureAccueil = getArrivalTime(schedule.startTime, p.offset);
-            doc.setFont("helvetica", "bold").setTextColor(231, 76, 60); // Rouge pour attirer l'oeil
-            doc.text(`HEURE DE CONVOCATION : ${heureAccueil}`, 20, cadre2Y + 20);
-            doc.setTextColor(0);
-            doc.setFontSize(14).text(`Heure de passage : ${schedule.startTime}`, 20, cadre2Y + 32);
-        } else {
-            doc.setFontSize(14).text(`Heure de passage : ${schedule.startTime}`, 20, cadre2Y + 22);
-        }
-
-        // --- BLOC CONSIGNES ---
-        let finalY = cadre2Y + (p.showArrival ? 45 : 35) + 10;
-        if (p.text) {
-            doc.setFontSize(10).setFont("helvetica", "bold");
-            doc.text("CONSIGNES IMPORTANTES :", 14, finalY);
-            doc.setFont("helvetica", "normal");
-            const instructionLines = doc.splitTextToSize(p.text, 180);
-            doc.text(instructionLines, 14, finalY + 6);
-        }
-
-        // --- BLOC SIGNATURE ---
-        const signatureY = 235;
-        const centerX = 150;
-        const city = DB.config.city || "votre ville";
-
-        doc.setFontSize(11).setFont("helvetica", "normal");
-        doc.text(`Fait à ${city}, le ${new Date().toLocaleDateString('fr-FR')}`, centerX, signatureY, { align: 'center' });
-
-        const dirCiv = DB.config.director?.civ || "Le Chef d'Établissement";
-        const dirName = DB.config.director?.name || "";
-        doc.setFont("helvetica", "bold").text(dirCiv, centerX, signatureY + 7, { align: 'center' });
-        if (dirName) doc.text(dirName, centerX, signatureY + 14, { align: 'center' });
-
-        if (DB.config.signature) {
-            try {
-                doc.addImage(DB.config.signature, 'PNG', centerX - 22.5, signatureY + 18, 45, 0);
-            } catch (e) { console.error(e); }
-        }
+        drawOralConvocation(doc, oralConvocationData(s, {
+            jury: schedule.juryId, start: schedule.startTime, date: DB.oralConfig.general?.date,
+            room: typeof getJuryRoomName === 'function' ? getJuryRoomName(schedule.juryId) : 'N/C'
+        }, DB.config, p));
     });
 
     if (count === 0) return alert("Aucun élève trouvé.");
@@ -285,7 +301,7 @@ window.exportOralPochettesEleves = function() {
         doc.text("CONVOCATIONS ÉLÈVES", covCenterX, 95, {align:'center'});
 
         doc.setFontSize(20);
-        doc.text(`ÉPREUVE ORALE DNB - SESSION ${year}`, covCenterX, 110, {align:'center'});
+        doc.text(`${DB.oralConfig.editionStage ? 'ORAL DE STAGE' : 'ÉPREUVE ORALE DNB'} - SESSION ${year}`, covCenterX, 110, {align:'center'});
 
         // Cadre et Classe
         doc.setDrawColor(44, 62, 80); doc.setLineWidth(1.5);
@@ -506,7 +522,7 @@ window.exportOralConvocProfs = function(params) {
             doc.text(`Enseignant(e) : ${t.nom.toUpperCase()} ${t.prenom || ""}`, 14, 50);
             doc.text(`Affectation : JURY ${t.jury} - ${PDF_CHARTE.salle(juryInfo.room)}`, 14, 60);
 
-            const colleagues = juryInfo.members
+            const colleagues = t.colleguesEdition ? t.colleguesEdition.join(', ') : juryInfo.members
                 .filter(m => m !== `${t.nom.toUpperCase()} ${t.prenom || ""}`)
                 .join(', ');
 
@@ -514,7 +530,7 @@ window.exportOralConvocProfs = function(params) {
             doc.text(`Co-évaluateur(s) : ${colleagues || "Aucun"}`, 14, 68);
 
             // Planning des passages
-            const passages = (DB.oralConfig.distribution && DB.oralConfig.distribution[t.jury]) || [];
+            const passages = t.passagesEdition || (DB.oralConfig.distribution && DB.oralConfig.distribution[t.jury]) || [];
             doc.text(`Votre planning d'interrogation :`, 14, 85);
 
             const tableBody = passages.map(slot => {

@@ -210,6 +210,7 @@
         doc.save = function (nom, options) {
             const propre = nomFichier(nom);
             try { finaliser(this, propre); } catch (e) { console.warn('Pied de page PDF :', e); }
+            if (capture) return capture(this, propre);
             return saveOrig.call(this, propre, options);
         };
 
@@ -238,7 +239,7 @@
         // Dans jsPDF 2.5, setFont, setFillColor, text, save… sont créés pour chaque document :
         // on les enveloppe au moment où le document est prêt (événement « initialized »).
         API.events.push(['initialized', function () {
-            try { envelopper(this); } catch (e) { console.warn('Charte PDF :', e); }
+            try { envelopper(this); if (recordWord) recordWord(this); } catch (e) { console.warn('Charte PDF :', e); }
         }]);
         return true;
     }
@@ -261,7 +262,7 @@
 
     // Logo de l'établissement (s'il a été chargé), contenu dans une boîte l × h.
     function logoEtablissement(doc, x, y, l, h, alignDroite = false) {
-        const logo = typeof DB !== 'undefined' && DB.config && DB.config.logo;
+        const logo = doc.__oralMeta ? doc.__oralMeta.logo : typeof DB !== 'undefined' && DB.config && DB.config.logo;
         if (!logo) return 0;
         try {
             const p = doc.getImageProperties(logo);
@@ -300,19 +301,34 @@
         const compact = !!options.compact;
         const hBloc = compact ? 19 : 25;
         const bloc = blocMarque(doc, m, y, hBloc);
-        const e = etablissement();
+        const e = doc.__oralMeta || etablissement();
 
         // Bloc établissement aligné à droite ; logo de l'établissement (s'il existe) tout à droite.
         const lLogo = options.logo === false ? 0 : logoEtablissement(doc, W - m - 22, y, 22, compact ? 13 : 16, true);
         const xd = W - m - (lLogo ? lLogo + 4 : 0);
         doc.setTextColor(...couleurs.texte);
         doc.setFont(POLICE, 'bold'); doc.setFontSize(compact ? 9 : 10);
+        if (doc.__oralMeta && !compact) {
+            const fit = (text, width) => {
+                const lines = doc.splitTextToSize(text, width);
+                return lines.length > 1 ? lines[0].slice(0, -2) + '…' : text;
+            };
+            const width = xd - m - bloc.largeur - 6;
+            const lines = doc.splitTextToSize(e.nom, width);
+            doc.text(lines, xd, y + 4, { align: 'right' });
+            doc.setFont(POLICE, 'normal'); doc.setFontSize(8.5);
+            doc.setTextColor(...couleurs.gris);
+            const info = [e.academie, e.rne ? 'RNE ' + e.rne : ''].filter(Boolean).join(' · ');
+            if (info) doc.text(fit(info, width), xd, y + 9 + (lines.length - 1) * 4.5, { align: 'right' });
+            bloc.hauteur = Math.max(bloc.hauteur, 10 + lines.length * 4.5);
+        } else {
         doc.text(e.nom + (e.ville && !e.nom.includes(e.ville) ? ` – ${e.ville}` : ''), xd, y + 4, { align: 'right' });
         doc.setFont(POLICE, 'normal'); doc.setFontSize(compact ? 7.5 : 8.5);
         doc.setTextColor(...couleurs.gris);
-        const lignes = [e.academie + (e.rne ? ` · RNE ${e.rne}` : ''), options.session === false ? '' : libelleSession()].filter(Boolean);
+        const lignes = [e.academie + (e.rne ? ` · RNE ${e.rne}` : ''), options.session === false ? '' : e.session || libelleSession()].filter(Boolean);
         lignes.forEach((l, i) => doc.text(l, xd, y + 8.5 + i * 4, { align: 'right' }));
 
+        }
         let yy = y + Math.max(bloc.hauteur, 18) + (compact ? 3 : 6);
         if (options.titre) {
             doc.setTextColor(...couleurs.bleu);
@@ -340,11 +356,11 @@
     function finaliser(doc, nom) {
         if (doc.__charteFinalise) return;
         doc.__charteFinalise = true;
-        const e = etablissement();
-        doc.setProperties({ title: nom.replace(/\.pdf$/i, '').replace(/_/g, ' '), subject: libelleSession(), author: e.nom, creator: 'Orga Exam' });
+        const e = doc.__oralMeta || etablissement();
+        doc.setProperties({ title: nom.replace(/\.pdf$/i, '').replace(/_/g, ' '), subject: e.session || libelleSession(), author: e.nom, creator: 'Orga Exam' });
         if (doc.__sansPied === true || (doc.__sansPied !== false && SANS_PIED.some(r => r.test(nom)))) return;
         const n = doc.getNumberOfPages();
-        const gauche = `${e.nom} · ${libelleSession()}`;
+        const gauche = `${e.index === '1' ? e.footerName || e.nom : e.nom} · ${e.session || libelleSession()}`;
         const milieu = `Document généré le ${dateFR()}`;
         for (let i = 1; i <= n; i++) {
             doc.setPage(i);
@@ -352,10 +368,16 @@
             const m = 10, yb = H - 6;
             doc.__couleursLibres = true;
             doc.setDrawColor(...couleurs.filet); doc.setLineWidth(0.2);
-            doc.line(m, yb - 3.6, W - m, yb - 3.6);
             doc.setFont(POLICE, 'normal'); doc.setFontSize(7);
+            const ruleY = yb - ((doc.__oralMeta || capture) && doc.getTextWidth(gauche) > W / 2 - doc.getTextWidth(milieu) / 2 - m - 4 ? 7 : 3.6);
+            doc.line(m, ruleY, W - m, ruleY);
             doc.setTextColor(...couleurs.gris);
-            doc.text(gauche, m, yb);
+            if (doc.__oralMeta || capture) {
+                const width = W / 2 - doc.getTextWidth(milieu) / 2 - m - 4;
+                const lines = doc.splitTextToSize(gauche, width);
+                if (lines.length > 2) { lines.length = 2; lines[1] = lines[1].slice(0, -2) + "…"; }
+                doc.text(lines, m, yb - 3 * (lines.length - 1));
+            } else doc.text(gauche, m, yb);
             if (W > 180) doc.text(milieu, W / 2, yb, { align: 'center' });
             doc.text(`Page ${i} / ${n}`, W - m, yb, { align: 'right' });
             doc.__couleursLibres = false;
@@ -371,7 +393,22 @@
         margin: { bottom: 14 }
     });
 
-    const PDF_CHARTE = { couleurs, echelle, convertir, anneeSession, dateFR, libelleSession, etablissement, nomFichier, salle, blocMarque, logoEtablissement, marque, enTete, finaliser, tableau, POLICE, policeDisponible, assainir, installer };
+    // Les générateurs historiques terminent tous par save() de façon synchrone.
+    let capture = null, recordWord = null;
+    function produire(generer, word = false) {
+        if (capture) throw Error('Une édition est déjà en cours.');
+        let sortie;
+        try {
+            if (word) recordWord = doc => { sortie = OralWordLayout.capture(doc); };
+            capture = (doc, nom) => {
+                if (!word) sortie = {nom, bytes:new Uint8Array(doc.output('arraybuffer'))};
+            };
+            generer();
+            if (!sortie) throw Error('Aucun document pour cette sélection.');
+            return sortie;
+        } finally { capture = null; recordWord = null; }
+    }
+    const PDF_CHARTE = { produire, couleurs, echelle, convertir, anneeSession, dateFR, libelleSession, etablissement, nomFichier, salle, blocMarque, logoEtablissement, marque, enTete, finaliser, tableau, POLICE, policeDisponible, assainir, installer };
     if (typeof window !== 'undefined') {
         window.PDF_CHARTE = PDF_CHARTE;
         installer();

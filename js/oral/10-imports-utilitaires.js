@@ -344,7 +344,7 @@ window.exportOralDistributionExcel = function() {
                     "Salle": infoJury.room,
                     "Heure Début": slot.startTime,
                     "Heure Fin": slot.endTime || "",
-                    "Membres du Jury": nomsProfs
+                    "Membres du Jury": slot.membresEdition ?? nomsProfs
                 });
             });
         });

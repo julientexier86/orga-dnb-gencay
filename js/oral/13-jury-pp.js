@@ -100,6 +100,7 @@ const jppH = m => OralJuryPP.minutesEnHeure(m);
 
 // Calcule la rotation à partir de l'état courant (emploi du temps, PP, choix, répartition).
 function oralRotation(options = {}) {
+    if (DB.oralConfig?.rotationEdition && !options.sansRepartition) return DB.oralConfig.rotationEdition;
     const c = jppConfig();
     if (!c) return { jurys: {}, alertes: [], aPourvoir: 0 };
     const g = DB.oralConfig.general || {};

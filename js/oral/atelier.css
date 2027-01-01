@@ -1,0 +1,301 @@
+/* Le dialogue remplace visuellement la page, sans toucher aux écrans classiques. */
+body:has(#atelier[open]) { overflow:hidden }
+#atelier {
+  --ink:#191a43; --sub:#565d77; --paper:#f4f6fb; --line:#dfe3ef;
+  --blue:#4834c6; --lilac:#efedff; --mint:#88efd2; --edge:clamp(16px,3vw,48px);
+  --lift:0 2px 4px #15163805,0 6px 24px #15163805;
+  position:fixed; inset:0; width:100%; height:100%; max-width:none; max-height:none;
+  margin:0; padding:0; border:0; border-radius:0; overflow:auto; overscroll-behavior:contain;
+  background:var(--paper); color:var(--ink); color-scheme:light;
+  font:15px/1.5 "Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+  letter-spacing:-.012em; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; scroll-padding:80px;
+}
+#atelier, #atelier *, #atelier *::after, #atelier *::before { box-sizing:border-box }
+#atelier [hidden] { display:none!important }
+#atelier::backdrop { background:var(--paper) }
+#atelier :is(h1,h2,h3,h4) { font-family:inherit; line-height:1.16; color:inherit; margin:0; padding:0; border:0; letter-spacing:-.035em }
+#atelier h2 { font-size:clamp(24px,2.4vw,34px) }
+#atelier h3 { font-size:18px }
+#atelier p { color:var(--sub); margin:6px 0 14px }
+#atelier small { color:var(--sub); font-size:13px }
+#atelier button {
+  display:inline-flex; align-items:center; justify-content:center; gap:7px; min-height:38px; max-width:100%;
+  padding:8px 14px; cursor:pointer; font:inherit; line-height:1.25; font-size:13px; font-weight:650;
+  border:1px solid #cfd4e6; border-radius:10px; background:white; color:var(--ink); text-align:center;
+  transition:background .16s, color .16s, border-color .16s;
+}
+#atelier button:disabled { opacity:.5; cursor:not-allowed }
+#atelier button:hover:enabled { color:var(--blue); background:var(--lilac); border-color:#bbb4f6 }
+#atelier button:is(.primary,.on) { background:var(--blue); color:white; border-color:transparent }
+#atelier button:is(.primary,.on):hover { background:#312190; color:white }
+#atelier :focus-visible { outline:3px solid #dd661b!important; outline-offset:2px!important }
+#atelier button + button { margin-left:5px }
+#atelier :is(.orow,.otools,nav,footer,.ometrics)>button { margin:0 }
+#atelier :is(.orow,.otools,.ohead,.otop) { display:flex; align-items:center; gap:8px; flex-wrap:wrap }
+#atelier .orow:empty { display:none }
+#atelier .otop, #atelier nav { padding-inline:max(var(--edge),calc((100% - 1380px)/2)); background:white }
+#atelier .otop { min-height:70px; padding-block:14px; gap:16px }
+#atelier .otop strong { font-size:19px; letter-spacing:-.04em }
+#atelier .otop strong i { color:var(--blue) }
+#atelier .otop>span { border-left:1px solid var(--line); padding-left:16px; color:var(--sub); font-size:14px; min-width:0; text-overflow:ellipsis; overflow:hidden; white-space:nowrap; flex:1 }
+#atelier .otop .orow { margin-left:auto }
+#atelier nav {
+  position:sticky; top:0; z-index:5; display:flex; white-space:nowrap; overflow-x:auto; scrollbar-width:thin;
+  border-bottom:1px solid var(--line); box-shadow:0 3px 14px #191a4305;
+}
+#atelier nav button { flex:0 0 auto; border:0; border-bottom:3px solid transparent; border-radius:0; height:51px; color:var(--sub); font-size:14px; padding-inline:clamp(9px,1.4vw,22px) }
+#atelier nav button.on, #atelier nav button:hover:enabled { background:white; border-color:var(--blue); color:var(--blue) }
+#atelier nav button:focus-visible { outline-offset:-4px!important }
+#atelier main { width:min(1380px,100% - var(--edge)*2); margin:clamp(20px,2.4vw,38px) auto 64px }
+#atelier :is(.ohead,.otools) { gap:16px; justify-content:space-between; margin-bottom:18px }
+#atelier .ohead p { margin:5px 0 0; font-size:14px }
+#atelier article, #atelier .osheet { padding:clamp(16px,2vw,28px); border:1px solid var(--line); background:white; border-radius:18px; min-width:0; margin-bottom:18px; box-shadow:var(--lift) }
+#atelier article h2, #atelier .opop h2 { font-size:22px }
+#atelier :is(.onote,.owarn,.ogood) { display:block; padding:13px 16px; color:#373293; background:#e9e9ff; border-radius:12px; margin:0 0 16px; font-size:14px }
+#atelier .owarn, #atelier [role=alert]:not(:empty) { background:#fff0e8; color:#923a1e; padding:12px; border-radius:10px }
+#atelier .ogood { background:#dcf7ee; color:#085a48 }
+
+/* Pilotage */
+#atelier .ohero {
+  isolation:isolate; position:relative; overflow:hidden; color:white; border-radius:22px;
+  padding:clamp(24px,3vw,46px) clamp(24px,5vw,76px) clamp(24px,3vw,46px) clamp(24px,3vw,46px);
+  display:flex; gap:20px; align-items:center; justify-content:space-between;
+  background:linear-gradient(112deg,#191a43 5%,#292266 54%,#4939ba);
+}
+#atelier .ohero::before {
+  content:""; position:absolute; inset:0; z-index:-1;
+  background:repeating-radial-gradient(ellipse 42% 160% at 98% 118%,transparent 0 27px,#c3c4ff30 28px,transparent 29px);
+  mask-image:linear-gradient(90deg,transparent 33%,black);
+}
+#atelier .ohero small { color:var(--mint); font-weight:750; font-size:11px; letter-spacing:.14em }
+#atelier .ohero h1 { font-size:clamp(30px,3.2vw,48px); letter-spacing:-.05em; margin:10px 0 6px; text-wrap:balance }
+#atelier .ohero p { color:#e4e6ff; margin:0 0 24px }
+#atelier .ohero button { min-height:41px; border:1px solid transparent }
+#atelier .ohero .light { background:var(--mint); color:#102d38 }
+#atelier .ohero .ghost { color:white; background:#ffffff0b; border-color:#ffffff69 }
+#atelier .ohero button:hover { background:white; color:var(--blue) }
+#atelier .oring {
+  --diam:clamp(132px,13vw,178px); flex:none; width:var(--diam); height:var(--diam); border-radius:50%;
+  display:grid; justify-items:center; align-content:center; text-align:center;
+  background:radial-gradient(closest-side,#302873 86%,transparent 87%),conic-gradient(var(--mint) var(--pct),#ffffff36 0);
+  box-shadow:0 0 0 11px #ffffff08;
+}
+#atelier .oring strong { font-size:calc(var(--diam)*.21); letter-spacing:-.06em; line-height:1.15 }
+#atelier .oring span { color:#dcdefd; font-size:13px }
+#atelier :is(.ometrics,.ocol,.ogrid,.oboard) { display:grid; gap:16px }
+#atelier .ometrics { grid-template-columns:repeat(4,minmax(0,1fr)); margin:18px 0 }
+#atelier .ometrics button {
+  display:grid; grid-template-columns:auto 1fr; gap:0 16px; text-align:left; font-size:14px; font-weight:500;
+  color:var(--sub); padding:20px; border-radius:16px; border-color:var(--line); box-shadow:var(--lift);
+}
+#atelier .ometrics b { font-size:30px; color:var(--ink); letter-spacing:-.04em }
+#atelier .ometrics i { grid-row:1/3; display:grid; place-items:center; width:44px; height:44px; color:var(--blue); background:var(--lilac); border-radius:14px; font-size:18px }
+#atelier .ometrics button:nth-child(2) i { color:#136654; background:#dcf7ee }
+#atelier .ometrics button:nth-child(3) i { color:#2955a4; background:#e0edff }
+#atelier .ometrics button:nth-child(4) i { color:#994a1d; background:#fff0df }
+#atelier .ocol { grid-template-columns:1.15fr 1fr; align-items:start }
+#atelier .ocol ul { padding:0 0 0 22px; max-height:350px; overflow:auto; margin:0 }
+#atelier .ocol li { padding:9px 0; border-top:1px solid var(--line); font-size:14px }
+#atelier .ocol li::marker { color:#c35025 }
+#atelier .ocol p:has(+progress) { margin:13px 0 6px; font-weight:600; color:var(--ink); font-size:14px }
+#atelier progress { display:block; appearance:none; width:100%; height:8px; border:0; background:#e9ecf7; border-radius:8px; overflow:hidden }
+#atelier progress::-webkit-progress-bar { background:#e9ecf7 }
+#atelier progress::-webkit-progress-value { background:var(--blue); border-radius:8px }
+#atelier progress::-moz-progress-bar { background:var(--blue); border-radius:8px }
+
+/* Tableaux, formulaires et dialogues */
+#atelier .otable { overflow:auto; max-width:100%; margin:12px 0; border:1px solid var(--line); background:white; border-radius:12px; scrollbar-width:thin }
+#atelier table { display:table; overflow:visible; table-layout:auto; border-collapse:separate; border-spacing:0; width:100%; margin:0; color:var(--ink); font-size:14px }
+#atelier :is(th,td) { text-align:left; padding:11px 14px; max-width:34ch; white-space:normal; overflow:visible; overflow-wrap:normal; word-break:normal; border-bottom:1px solid var(--line)!important }
+#atelier th { position:static; color:var(--sub)!important; background:#f6f7fc!important; font-size:11px; font-weight:700; letter-spacing:.045em; cursor:auto; user-select:auto }
+#atelier tbody tr:last-child td { border-bottom:0!important }
+#atelier tbody tr:hover td { background:var(--paper) }
+#atelier td:first-child { font-weight:650 }
+#atelier td:last-child:has(button) { text-align:right; white-space:nowrap }
+#atelier .otable>p { padding:18px; text-align:center; margin:0 }
+#atelier summary { cursor:pointer; font-weight:650 }
+#atelier details[open] summary { margin-bottom:12px }
+#atelier label { display:grid; gap:5px; font-size:13px; font-weight:600; min-width:0; max-width:100% }
+#atelier :is(input,textarea,select) { font:inherit; font-weight:400; font-size:15px; margin:0; border:1px solid #bdc3dc; min-width:0; max-width:100%; width:100%; min-height:40px; padding:8px 11px; border-radius:9px; color:var(--ink); background:white }
+#atelier :is(input[readonly],input:disabled,select:disabled) { background:var(--paper); color:var(--sub) }
+#atelier select[multiple] { min-height:100px }
+#atelier .otick { display:flex; align-items:center; gap:10px; cursor:pointer; min-height:36px }
+#atelier input[type=checkbox] { width:18px; min-height:0; height:18px; padding:0; flex:none; accent-color:var(--blue) }
+#atelier article>label { max-width:580px; margin:12px 0 }
+#atelier .ogrid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px 16px }
+#atelier .opop { margin:auto; padding:0; max-height:90dvh; width:min(600px,94vw); max-width:none; border:0; border-radius:20px; box-shadow:0 12px 80px #11112c45; color:var(--ink); background:#fff; font:inherit }
+#atelier .opop:has(table) { width:min(1060px,94vw) }
+#atelier .opop::backdrop { background:#13143580; backdrop-filter:blur(3px) }
+#atelier .opop h2, #atelier .opop footer { padding:20px 24px; background:white }
+#atelier .opop h2 { border-bottom:1px solid var(--line) }
+#atelier .obody { display:grid; grid-template-columns:minmax(0,1fr); gap:15px; padding:20px 24px }
+#atelier .obody p, #atelier .obody .otable { margin:0 }
+#atelier .opop [role=alert]:empty { display:none }
+#atelier .opop [role=alert] { margin:0 24px 12px }
+#atelier .opop footer { display:flex; gap:10px; justify-content:flex-end; position:sticky; bottom:0; border-top:1px solid var(--line); flex-wrap:wrap }
+#atelier .opop form { margin:0 }
+
+/* Colonnes de jury et liste de passage */
+#atelier main>.orow { margin:0 0 16px; align-items:flex-end }
+#atelier .oboard { grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr)); align-items:start }
+#atelier .ojury { min-width:0; border-radius:16px; padding:14px; background:#e8ebf6 }
+#atelier .ojury>h3 { margin:4px 0 10px }
+#atelier .ojury>button { min-height:32px; font-size:12px; margin:0 0 4px }
+#atelier .oslot { display:grid; gap:4px; background:#fff; border:1px solid var(--line); border-left:4px solid #705fe0; box-shadow:var(--lift); border-radius:12px; padding:12px; margin-top:10px }
+#atelier .oslot[draggable=true] { cursor:grab }
+#atelier .oslot[draggable=true]:active { cursor:grabbing }
+#atelier .oslot strong { color:var(--blue); font-size:16px; line-height:1.3 }
+#atelier .oslot b { font-size:14px }
+#atelier .oslot .orow { gap:5px; margin-top:6px }
+#atelier .oslot button { font-size:12px; padding:6px 9px; min-height:32px }
+#atelier .oslot.locked { background:#f1fffa; border-left-color:#1a896d }
+#atelier .oslot.locked strong { color:#15654f }
+#atelier .oslot.bad { background:#fff6f1; border-left-color:#b44c1f }
+#atelier .oslot.bad strong, #atelier .oslot.bad small:last-of-type { color:#98370e }
+#atelier .oprint { max-width:210mm; margin:20px auto }
+#atelier .osheet { padding:clamp(20px,4vw,16mm); border-radius:3px; margin-bottom:24px; background:white }
+#atelier .osheet h2 { margin:18px 0; font-size:25px }
+#atelier .osheet h3 { margin:14px 0 }
+#atelier .osheet p { color:inherit; white-space:pre-line }
+@media (max-width:1000px) {
+  #atelier .otop { gap:10px }
+  #atelier .otop>span { flex-basis:160px }
+  #atelier nav button { font-size:13px }
+  #atelier .ometrics button { gap:2px 9px; padding:13px; font-size:13px }
+  #atelier .ometrics i { width:34px; height:34px; font-size:16px; border-radius:11px }
+  #atelier .ometrics b { font-size:24px }
+  #atelier :is(.ometrics,.ocol,.oboard) { gap:12px }
+  #atelier .ohead { gap:10px }
+  #atelier .osheet { overflow:auto }
+}
+@media (max-width:740px) {
+  #atelier .otop { gap:8px; padding-block:12px 6px }
+  #atelier .otop strong { font-size:17px }
+  #atelier .otop>span { flex:1; padding-left:8px; font-size:12px }
+  #atelier .otop .orow { width:100%; flex-wrap:nowrap; gap:5px; overflow-x:auto; padding:4px; scrollbar-width:thin }
+  #atelier .otop button { flex:none; min-height:36px; font-size:12px; padding:7px 10px }
+  #atelier nav button { min-height:44px; height:auto; padding-inline:12px }
+  #atelier .ocol { grid-template-columns:minmax(0,1fr); gap:0 }
+  #atelier .ometrics { grid-template-columns:repeat(2,minmax(0,1fr)); margin:12px 0 }
+  #atelier .ohero { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; padding:20px; border-radius:16px }
+  #atelier .ohero>div:first-child { display:contents }
+  #atelier .ohero :is(small,.orow,p) { grid-column:1/-1 }
+  #atelier .ohero small { font-size:10px; letter-spacing:.08em }
+  #atelier .ohero h1 { margin:0; font-size:26px }
+  #atelier .ohero p { margin:0 0 8px; font-size:13px }
+  #atelier .oring { --diam:78px; grid-column:2; grid-row:2; box-shadow:none }
+  #atelier .oring span { font-size:10px }
+  #atelier .ohero button { flex:auto; font-size:12px; padding:8px 10px }
+  #atelier button, #atelier .oslot button { min-height:40px }
+  #atelier :is(input,textarea,select) { font-size:16px }
+  #atelier .ogrid { grid-template-columns:minmax(0,1fr) }
+  #atelier .opop :is(h2,.obody,footer) { padding:16px }
+  #atelier .opop footer button { flex:auto }
+  #atelier .opop { scroll-padding-bottom:100px }
+}
+@media (prefers-reduced-motion:reduce) {
+  #atelier * { animation:none!important; transition:none!important; scroll-behavior:auto!important }
+}
+@media print {
+  html:has(body.oral-print),body.oral-print, body.oral-print #atelier, body.oral-print #atelier main, body.oral-print #atelier .oprint {
+    position:static!important; display:block!important; padding:0!important; margin:0!important; width:auto!important;
+    height:auto!important; min-height:0!important; max-height:none!important; max-width:none!important;
+    overflow:visible!important; background:white!important; box-shadow:none!important;
+  }
+  body.oral-print #atelier::backdrop { background:transparent!important }
+  body.oral-print>:not(#atelier), body.oral-print #atelier>:not(main),
+  body.oral-print #atelier main>:not(.oprint), body.oral-print #atelier button { display:none!important }
+  body.oral-print #atelier .osheet { padding:0; border:0; margin:0; box-shadow:none; overflow:visible; color:black; font:11pt/1.45 Arial,sans-serif }
+  body.oral-print #atelier .osheet+.osheet { break-before:page }
+  body.oral-print #atelier .osheet .otable { overflow:visible; border:0 }
+  body.oral-print #atelier .osheet :is(th,td) { font-size:9pt; padding:5pt; overflow-wrap:anywhere; white-space:normal; color:black!important; background:white!important; border-bottom:1px solid #bbb!important }
+  body.oral-print #atelier tr { break-inside:avoid }
+}
+@media screen and (max-width:600px){
+ #atelier .olive {padding:8px}
+ #atelier .olive :is(table,tbody,td,tr){display:block;width:100%;min-width:0;white-space:normal}
+ #atelier .olive thead {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ #atelier .olive tr{padding:10px;border-bottom:3px solid var(--line)}
+ #atelier .olive td{border:0;padding:4px 6px}
+ #atelier .olive td:first-child{color:var(--blue);font-size:18px;font-weight:800}
+ #atelier .olive td:nth-child(3){font-weight:700}
+ #atelier .olive td:nth-child(4)::before{content:"Jury · ";font-weight:700}
+ #atelier .olive td button{width:100%;margin:3px 0;white-space:normal;min-height:44px}
+}
+@media screen and (max-width:600px){
+ #atelier .olive td:last-child:has(button){white-space:normal;max-width:none;text-align:left}
+ #atelier .olive td button{display:block;width:100%;margin:3px 0}
+}
+#atelier .pont-box {padding:22px}
+#atelier .pont-box h2 {padding:0 0 12px}
+#atelier .pont-box input[type=checkbox]{width:auto}
+#atelier .pont-box .pont-demo {display:flex;align-items:center}
+#atelier .pont-box .pont-alerte{color:#943810}
+#atelier .oimport select {min-width:185px}
+#atelier .oimport .otable {max-height:43vh}
+#atelier .oimport th {position:sticky;top:0;z-index:1}
+#atelier .oimport details {min-width:110px}
+#atelier .oimport summary {color:var(--blue)}
+#atelier .oimport .otable td {vertical-align:top}
+#atelier .v3sub{margin:0 0 20px}
+#atelier .v3rules{border-left:4px solid var(--blue)}
+#atelier [data-disk]:empty{display:none}
+#atelier [data-disk]{background:#e8f4f3;color:#14443c;border-radius:12px;padding:10px 16px}
+#atelier textarea{resize:vertical;font:inherit;border:1px solid #bec5d8;border-radius:9px;padding:10px;color:var(--ink);background:white;width:100%}
+#atelier .opop details label{padding:5px 0}
+#atelier .ohero .orow{flex-wrap:wrap}
+#atelier .opop .otable {max-width:100%}
+#atelier .opop .otable th{min-width:72px}
+@media (max-width:600px){#atelier .ohero .orow button{min-width:100%}#atelier .opop footer{padding:12px}}
+
+/* Charte des documents Orga Exam, à l’écran et sur papier */
+body #atelier .osheet {font:10pt/1.45 MarianneOral,sans-serif;color:#3a3a3a;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+#atelier .osheet .omarque {display:flex;align-items:flex-start;gap:12px;background:white;padding:0;box-shadow:none;border:0;position:static}
+#atelier .omarque img:first-child {height:25mm;width:auto}
+#atelier .omarque div {margin-left:auto;text-align:right;font-size:8.5pt;color:#666;overflow-wrap:anywhere}
+#atelier .omarque strong {color:#3a3a3a;font-size:10pt}
+#atelier .omarque img:last-child {max-width:22mm;max-height:16mm}
+#atelier .osheet :is(h2,h3,p,strong,th,td) {font-family:MarianneOral,sans-serif;letter-spacing:normal;overflow-wrap:anywhere}
+#atelier .osheet h2 {text-align:center;color:#000091;font-size:16pt;margin:6mm 0 1mm}
+#atelier .osheet h3 {color:#000091;font-size:11pt;break-after:avoid}
+#atelier .osheet h3.osession {color:#3a3a3a;text-align:center;font-size:10pt;font-weight:400;margin:0 0 5mm}
+#atelier .osheet .otable {border-radius:0;border:none}
+#atelier .osheet table {border-collapse:collapse}
+body #atelier .oprint .osheet table :is(th,td) {font-size:9pt;padding:2mm;text-transform:none;border:0.2mm solid #ddd!important;white-space:normal;color:#3a3a3a!important;background:white!important}
+body #atelier .oprint .osheet table tr:nth-child(even) td {background:#f5f5fe!important}
+body #atelier .oprint .osheet table th {background:#000091!important;color:white!important}
+#atelier .osheet footer {border-top:1px solid #ddd;padding-top:2mm;margin-top:8mm;color:#666;font-size:7pt}
+@media print {body.oral-print #atelier .osheet {font-family:MarianneOral,sans-serif} #atelier .osheet tr {break-inside:avoid}}
+body #atelier .oprint .osheet:is([data-edition="3"],[data-edition="6"]) table tbody td:last-child {font-size:0;height:14mm}
+body #atelier .oprint .osheet[data-edition="6"] table tbody td:last-child {height:21mm}
+#atelier .osheet p.oreponse {font-size:0;border-bottom:1px solid #ddd;height:10mm}
+/* Convocation individuelle du module classique */
+body #atelier .osheet.oconv {max-width:210mm;margin:0 auto 6mm;padding:6mm min(5%,14mm);color:#000091;font:11pt/1.35 MarianneOral,sans-serif}
+#atelier .oconv .omarque img:first-child {height:19mm}
+#atelier .oconv h2 {margin:1mm 0}
+#atelier .oconv .odate {text-align:center;font-size:10pt;margin-bottom:10mm}
+#atelier .ocadre {border:.5mm solid #000091;padding:6mm;margin-bottom:5mm;min-height:48mm}
+#atelier .ocadre strong {display:block;font-size:12pt;margin-bottom:6mm}
+#atelier .ocadre>div+b {display:block;margin-top:3mm}
+#atelier .ocadre+.ocadre {min-height:30mm}
+#atelier .ocadre+.ocadre strong {font-size:14pt;color:black;margin:5mm 0 0}
+#atelier .oaccueil {color:#ce0500;font-weight:700;margin-top:5mm}
+#atelier .oconsignes {margin-top:11mm;color:black;white-space:pre-line;font-size:10pt}
+#atelier .osign {max-width:92mm;text-align:center;margin:15mm 0 0 auto;color:black;line-height:1.75}
+#atelier .osign img {display:block;max-height:26mm;max-width:45mm;margin:auto}
+@media(min-width:850px),print {
+ body #atelier .osheet.oconv {display:flex;flex-direction:column;min-height:290mm}
+ #atelier .oconv .osign {margin-top:auto;min-width:85mm;min-height:43mm}
+}
+@media print {
+ body.oral-print #atelier .osheet.oconv {padding:6mm 14mm;margin:0;min-height:285mm;page:convocationOrale}
+}
+@page convocationOrale {size:A4 portrait;margin:0}
+#atelier .ocatalog {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr));gap:18px}
+#atelier .ocatalog h3 {margin:0 0 8px;color:var(--ink)}
+#atelier .ocatalog button {width:100%;margin:2px 0;text-align:left;justify-content:flex-start;line-height:1.28}
+#atelier .ovariants {margin-bottom:14px}
+#atelier .ovariants .orow {margin-top:10px}
+#atelier .omodel {scroll-margin-top:68px}
+#atelier [data-original-view] {margin-top:12px}
+#atelier [data-original-view] canvas {border:1px solid var(--line)}

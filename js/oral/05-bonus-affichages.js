@@ -332,7 +332,7 @@ window.exportOralJuryPochettes = function() {
         doc.setFontSize(22);
         doc.setTextColor(...primaryColor);
         doc.setFont("helvetica", "bold");
-        doc.text(`Oral du DNB - Session ${sessionYear}`, 320, 25, { align: 'center' });
+        doc.text(`${DB.oralConfig.editionStage ? 'Oral de stage' : 'Oral du DNB'} - Session ${sessionYear}`, 320, 25, { align: 'center' });
 
         doc.setFontSize(18);
         doc.text(`DOSSIER JURY N°${juryName}`, 320, 35, { align: 'center' });

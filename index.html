@@ -22,6 +22,7 @@
     <script src="js/vendor/chart.umd.min.js"></script>
     <link rel="stylesheet" href="js/vendor/fontawesome/css/all.min.css">
     <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="js/oral/atelier.css">
 </head>
 
 <body>
@@ -60,7 +61,8 @@
             </div>
             <button class="menu-item" onclick="nav('organization', this)"><i class="fas fa-puzzle-piece"></i>
                 Répartition</button>
-            <button class="menu-item" id="btnOralDNB" onclick="toggleSubmenu('oralDNBMenu', this)"><i class="fas fa-microphone-alt"></i> Oraux DNB V2</button>
+            <button class="menu-item" id="atelier-open"><i class="fas fa-calendar-check"></i> Pilotage des oraux</button>
+            <button class="menu-item" id="btnOralDNB" onclick="toggleSubmenu('oralDNBMenu', this)"><i class="fas fa-microphone-alt"></i> Oral classique</button>
             <div id="oralDNBMenu" class="submenu">
                 <button class="submenu-item" onclick="nav('sec-oral-config', this); if(typeof refreshOralConfigUI==='function') refreshOralConfigUI();"><i class="fas fa-cog"></i> Configuration</button>
                 <button class="submenu-item" onclick="nav('sec-oral-eleves', this); if(typeof renderOralStudentsTable==='function') renderOralStudentsTable();"><i class="fas fa-user-graduate"></i> Candidats</button>
@@ -1508,7 +1510,7 @@ En cas de difficulté, prévenir immédiatement le secrétariat d'examen.</texta
             </div>
 
             <!-- SECTION ORAUX -->
-            <!-- Ancien module « Oraux (Ancien) » retiré : utiliser « Oraux DNB V2 ». -->
+            <!-- Ancien module « Oraux (Ancien) » retiré : utiliser « Oral classique ». -->
 
             <!-- MODULE ORAL DNB V2.7 (DB.oralConfig) -->
 <div id="sec-oral-config" class="section">
@@ -2132,7 +2134,7 @@ En cas de difficulté, prévenir immédiatement le secrétariat d'examen.</texta
             </button>
         </div>
 
-        <div style="flex: 1; overflow-y: auto; padding: 5px 10px;">
+        <div tabindex="0" role="region" aria-label="Harmonisation des jurys" style="flex: 1; overflow-y: auto; padding: 5px 10px;">
             <!-- Bannière de référence (Cohorte) -->
             <div id="harmonisation-cohort-banner" style="margin-bottom: 15px;"></div>
             
@@ -2159,7 +2161,7 @@ En cas de difficulté, prévenir immédiatement le secrétariat d'examen.</texta
     </button>
 </div>
 
-        <div style="flex: 1; overflow-y: auto; padding: 5px 10px;">
+        <div tabindex="0" role="region" aria-label="Statistiques de l’oral" style="flex: 1; overflow-y: auto; padding: 5px 10px;">
             <!-- Bandeau KPI Cohorte -->
             <div id="dataviz-kpi-banner" style="display: flex; gap: 20px; margin-bottom: 25px;">
                 <!-- Rempli par JavaScript -->
@@ -2778,6 +2780,17 @@ En cas de difficulté, prévenir immédiatement le secrétariat d'examen.</texta
     <script src="js/pont_pronote.js"></script>
     <script src="js/securite.js"></script>
 
+<dialog id="atelier" aria-label="Pilotage des oraux"></dialog>
+<script src="js/oral/16-plan.js"></script>
+<script src="js/oral/18-edt.js"></script>
+<script src="js/vendor/docx.js"></script>
+<script src="js/oral/19-dossier.js"></script>
+<script src="js/oral/21-charte.js"></script>
+<script src="js/oral/20-editions.js"></script>
+<script src="js/oral/22-modeles.js"></script>
+<script src="js/oral/23-rendu.js"></script>
+<script src="js/oral/24-word.js"></script>
+<script src="js/oral/17-atelier.js"></script>
 </body>
 
 </html>

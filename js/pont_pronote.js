@@ -37,7 +37,16 @@
         } catch (err) { return { ok: false, raison: err && err.name === 'AbortError' ? 'délai dépassé' : 'connexion refusée par le navigateur ou relais arrêté' }; } finally { clearTimeout(t); }
     }
 
-    function fenetre() {
+    function fenetre(parent) {
+        if (parent) {
+            const box = document.createElement('dialog');
+            box.className = 'opop pont-box';
+            box.setAttribute('aria-labelledby', 'pont-titre');
+            parent.append(box);
+            box.onclose = () => box.remove();
+            box.showModal();
+            return { box, fermer: () => box.close() };
+        }
         const retour = document.activeElement;
         const overlay = document.createElement('div');
         overlay.className = 'fen-overlay';
@@ -76,18 +85,18 @@
         box.querySelector('[data-pont="reessayer"]').focus();
     }
 
-    function ecranFormulaire(box, fermer, contexte) {
+    function ecranFormulaire(box, fermer, contexte, atelier) {
         const epreuves = contexte === 'oral' ? [] : datesEpreuves();
-        const oral = contexte === 'planning' ? '' : dateOral();
+        const oral = contexte === 'planning' ? '' : (atelier?.date || dateOral());
         const per = P.periode(epreuves, oral);
-        const classes = classesCandidats();
+        const classes = atelier?.classes || classesCandidats();
         box.innerHTML = `
           <h2 class="fen-titre" id="pont-titre">Récupérer depuis PRONOTE</h2>
           <div class="fen-texte">
             <p>Emplois du temps de toutes les classes, lus dans l'Espace Direction (lecture seule) pour :</p>
             <ul class="pont-dates">
               ${epreuves.length ? `<li>🟢🔴 surveillances : ${epreuves.map(d => e(dateFR(d))).join(', ')}</li>` : (contexte !== 'oral' ? '<li class="pont-alerte">Aucune date d\'épreuve configurée (onglet Épreuves).</li>' : '')}
-              ${oral ? `<li>🎤 oral « un jury par classe » : ${e(dateFR(oral))}</li>` : (contexte !== 'planning' ? '<li class="pont-alerte">Date de l\'oral non renseignée (Configuration de l\'oral).</li>' : '')}
+              ${oral ? `<li>${atelier ? "Session active" : "🎤 oral « un jury par classe »"} : ${e(dateFR(oral))}</li>` : (contexte !== 'planning' ? '<li class="pont-alerte">Date de l\'oral non renseignée (Configuration de l\'oral).</li>' : '')}
             </ul>
           </div>
           <form class="pont-form" autocomplete="on" novalidate>
@@ -148,6 +157,16 @@
                 return;
             }
             f.motDePasse.value = ''; f.pin.value = '';
+            if (atelier) {
+                if (!box.open) return;
+                const liste = f.liberees.value.split(/[,;]+/).map(x => x.trim()).filter(Boolean);
+                const liberees = liste.length ? liste : P.classesLiberees([], json.classes);
+                const rows = P.construireLignes(json.cours || [], { epreuves: [], oral, liberees }).oral;
+                f.identifiant.value = '';
+                fermer();
+                atelier.preview(rows, json.demo ? 'PRONOTE démo' : 'PRONOTE');
+                return;
+            }
             if (!json.demo && DB.config && !DB.config.rne) DB.config.rne = uai; // mémorisé pour la prochaine fois (donnée publique)
             appliquer(json, { epreuves, oral, liberees: f.liberees.value }, box, fermer);
         });
@@ -193,13 +212,14 @@
         if (typeof showToast === 'function') showToast('Emplois du temps PRONOTE importés.', 'success');
     }
 
-    async function ouvrirPontPronote(contexte) {
-        const { box, fermer } = fenetre();
+    async function ouvrirPontPronote(contexte, atelier) {
+        const { box, fermer } = fenetre(atelier?.parent);
         const attente = '<h2 class="fen-titre" id="pont-titre">Récupérer depuis PRONOTE</h2><p class="fen-texte" role="status">Recherche du relais Pont PRONOTE sur cet ordinateur…<br><br>Si le navigateur demande l\'autorisation d\'accéder aux <b>appareils du réseau local</b> (ou aux applications de cet appareil), cliquez sur <b>Autoriser</b> : c\'est le relais.</p>';
         const lancer = async () => {
             box.innerHTML = attente;
             const r = await relaisDisponible();
-            if (r.ok) ecranFormulaire(box, fermer, contexte);
+            if (!box.isConnected) return;
+            if (r.ok) ecranFormulaire(box, fermer, contexte, atelier);
             else ecranRelaisAbsent(box, fermer, lancer, r.raison);
         };
         lancer();

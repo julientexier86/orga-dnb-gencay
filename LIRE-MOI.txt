@@ -1,0 +1,55 @@
+ORGA EXAM GENÇAY • PILOTAGE DES ORAUX
+Version 3 · édition du 1er janvier 2027
+
+Ouvrir Oral.html après extraction du dossier complet. Conserver index.html et le dossier js à côté. Le bouton Orga Exam donne accès aux écrans classiques. Pour revenir, choisir Pilotage des oraux dans la barre latérale.
+
+ESSAI EN CINQ MINUTES
+1. Dans Pilotage, choisir Exercice · 36 ou Exercice · 190. Tous les candidats sont fictifs. Le grand exercice comporte trois jours, 30 jurys, 60 examinateurs et 16 binômes. Quitter l’exercice abandonne les essais.
+2. Dans Jurys, mémoriser le scénario, simuler une autre composition puis comparer les effets. Le tarif de l’exercice est fictif. Le temps hors cours est une estimation, à vérifier avec les emplois du temps complets.
+3. Dans Planning, verrouiller un passage puis recalculer. Détails permet de déplacer au clavier ou de chercher une autre place. Un verrou sur la convocation préserve l’horaire et le jury. Le verrou des membres fige également la composition et doit être levé avant remplacement.
+4. Dans Jour J, remplacer un examinateur sur une plage horaire. Vérifier les conflits et le coût avant confirmation. Annuler puis rétablir. Le bouton de pointage passe de « À pointer » à « Présent », puis à « Absent ».
+5. Dans Documents, personnaliser la consigne puis imprimer les convocations. Choisir A4 et désactiver les en-têtes et pieds de page du navigateur.
+
+REPRENDRE UN PROJET
+Ouvrir une copie du fichier .data. Vérifier les salles, les pauses, les temps supplémentaires, les correspondances des cours et le taux HSE. Les passages importés sont verrouillés. Sauvegarder télécharge le projet contenant toutes les sessions. Garder les fichiers nominatifs dans un espace protégé. Le stockage du navigateur peut être limité ou effacé.
+
+L’atelier et l’oral classique sont distincts. Pour récupérer des cours dans la session active, suivre la procédure ci-dessous. Un transfert dans l’autre sens concerne la répartition sur une journée, avec les mêmes candidats, jurys, salles et rotations. Il ne transfère ni les notes ni les changements de fiches. Pour plusieurs jours ou après des remplacements, utiliser les éditions de l’atelier. Les grilles, notes, harmonisation, convocations combinées et résultats restent dans le module classique. Aucun envoi automatique.
+
+L’accès direct à l’oral reprend le dernier projet enregistré dans ce navigateur. Conserver une copie .data avant toute modification.
+
+EMPLOIS DU TEMPS DANS LA SESSION ACTIVE
+1. Quitter l’exercice, choisir la session et renseigner les dates dans Sessions.
+2. Ouvrir Examinateurs ou Jurys. Choisir la journée sous Emplois du temps.
+3. Utiliser Récupérer depuis PRONOTE avec le relais local et le compte Direction, ou Importer un fichier EDT (XLSX, XLS, CSV ou TXT). Colonnes attendues dans le fichier : Professeur, Classe, Jour, Heure début, Durée ou Heure fin. La matière et le statut sont facultatifs.
+4. Vérifier les correspondances et les heures. Un nom inconnu ou ambigu reste ignoré jusqu’au choix d’une fiche ou de l’ajout d’un examinateur. Confirmer les lignes sans date uniquement si elles correspondent au jour choisi.
+5. Compléter sans doublon conserve les cours déjà présents. Pour actualiser un horaire ou une annulation, choisir Remplacer. Cette option remplace tous les cours de la journée pour les seules personnes sélectionnées, y compris les saisies manuelles. Vérifier le nombre de retraits avant validation. Annuler permet de revenir en arrière.
+6. Recommencer pour chaque jour. En mode un jury par classe avec un membre permanent, Proposer les seconds membres complète les plages libres sur validation. Le planning existant est conservé. Vérifier les disponibilités avant de recalculer.
+
+PROFILS ET CALCUL
+Dans Pilotage, choisir Régler les contraintes. Les modèles Oral de stage et Oral blanc du DNB favorisent le jury par classe avec rotation. Dans Jurys, sélectionner comme membre permanent le professeur principal, puis compléter les plages à partir des cours. Les présidents, les seconds membres et les horaires déjà importés restent en place. Le modèle Oral officiel du DNB privilégie les jurys fixes et exclut par défaut les professeurs de la classe. Vérifier les classes enseignées dans Examinateurs, y compris les groupes et options. L’emploi du temps du jour seul peut être incomplet.
+
+Une règle obligatoire bloque les nouvelles affectations incompatibles. Les erreurs des passages verrouillés restent visibles. Une préférence est signalée si elle ne peut être respectée. Les indisponibilités, les chevauchements et les temps accordés restent obligatoires. Pour exclure une paire, la renseigner sur une des fiches. Pour exclure un enseignant pour un candidat donné, utiliser Candidats. Le plafond compte les élèves, y compris chaque membre d’un groupe.
+
+Dans Jurys, utiliser Comparer les 5 stratégies, examiner les résultats puis valider les modifications. Les stratégies portent sur les jurys déjà constitués. Le moteur des jurys fixes essaie des échanges en chaîne, regroupe les demi-journées légères et réduit les trous de 30 minutes ou plus. Il ne garantit pas la meilleure solution possible. Diagnostic explique le vivier compatible. Pourquoi ? compare les jurys à l’horaire du passage. Les cours touchés et les HSE restent des estimations.
+
+Saisir le temps supplémentaire accordé en minutes dans Candidats. Le réglage de fin de demi-journée privilégie les derniers créneaux compatibles. La préparation réserve le jury avant le début de l’oral. L’option de réduction de la délibération est désactivée par défaut. Si elle est activée, le temps supplémentaire est déduit de la délibération dans la limite de sa durée, sans réduire le passage. Utiliser les documents de l’atelier pour ces horaires.
+
+DOSSIER DE TRAVAIL
+Dans Sessions, ouvrir Choisir un dossier sur Chrome ou Edge, puis Relier cette session pour chaque session voulue. Utiliser un dossier local protégé, par exemple un dossier synchronisé par Nuage. La copie de session contient les données nominatives de l’atelier. L’écrit et les données de l’oral classique restent dans la sauvegarde complète .data. Attendre la confirmation d’enregistrement avant de fermer.
+
+À chaque ouverture ou remplacement du projet, choisir à nouveau le dossier et relier explicitement la session. Sur un autre poste, attendre la synchronisation, choisir le dossier, ouvrir Sessions et historique, sélectionner la version courante, puis la relier. Un historique est ouvert comme une copie indépendante. En cas de conflit, reprendre la version du dossier ou créer une copie reliée. Le contrôle compare les fichiers locaux visibles. Il ne peut pas empêcher des modifications simultanées encore invisibles sur deux postes hors connexion. Éviter les modifications simultanées. Les versions antérieures contiennent des données personnelles et demeurent dans Historique-Oral tant qu’elles ne sont pas retirées manuellement.
+
+DOCUMENTS
+Régler la fiche permet de choisir les critères, l’intitulé et l’affichage du barème sur une fiche à remplir. Les évaluations et notes enregistrées restent dans le module classique. Choisir une des sept éditions puis Télécharger le PDF pour obtenir la mise en page de référence avec la police Marianne et le bloc-marque de la République. Les affiches et les pochettes sont sans pied de page. Imprimer utilise les réglages du navigateur. Exporter en Word produit une version modifiable dont la pagination dépend du logiciel. Le classeur Excel regroupe les passages, les services et les scénarios. Les filtres se trouvent à la ligne 4. Courriels prépare un texte individuel avec les horaires de présence. Vérifier l’adresse et le texte avant d’ouvrir la messagerie. Aucun message n’est envoyé par l’application.
+
+CONVOCATIONS DES CANDIDATS
+Dans Documents, choisir Convocations des candidats puis Télécharger le PDF pour retrouver le modèle classique à deux cadres. Chaque candidat planifié reçoit sa propre page, y compris pour un oral collectif. Personnaliser permet de régler l’accueil (15 minutes par défaut), les consignes et le signataire. Le délai tient compte de la préparation. Vérifier les consignes personnalisées si les horaires changent. La version Word reste modifiable et son rendu dépend des polices du poste.
+
+MODÈLES DU MODULE ORAL
+Dans Documents, les quatre rubriques donnent accès aux éditions d’origine. Sélectionner la journée pour les documents datés. Pour les jurys par classe, Rotation des jurys et Seconds membres apparaissent dans Organisation. Le PDF garde le format d’origine, notamment A3 paysage pour les pochettes. Choisir le format papier correspondant lors de l’impression. Les options Parcours et Sujets permettent de régler les listes d’émargement.
+
+Choisir Word modifiable à côté de Télécharger le PDF sur chacune des 20 éditions. Cliquer dans un texte ou une cellule pour le modifier. Les tableaux sont répartis par page pour préserver la présentation. Les titres, consignes et pieds sont des zones de texte indépendantes. Les cadres et les lignes peuvent être déplacés. Les logos et signatures restent des images remplaçables. Les numéros de page correspondent à l’édition initiale. En cas d’ajout de pages ou de texte plus long, vérifier les cadres, la hauteur des lignes et la numérotation avant impression. Les polices Marianne sont incorporées. Le rendu peut varier selon le logiciel.
+
+Word (fac-similé) conserve chaque page sous forme d’image. Pour les formats simplifiés, ouvrir Éditions complémentaires et Word modifiable. Cette rubrique conserve les sept variantes de l’atelier, notamment le bilan personnalisé et les services avec préparation et délibération. Les quatre tableaux Excel classiques complètent le classeur de l’atelier.
+
+La génération des documents ne transfère pas le planning. Les grilles de jury utilisent les critères définis dans le module classique. Le bilan personnalisé se règle séparément. Les résultats, l’harmonisation et les statistiques utilisent les notes de l’oral classique pour les candidats et les passages correspondants. En cas d’écart, vérifier la répartition ou ouvrir directement les écrans classiques. Aucune note réelle n’est importée dans l’exercice.
