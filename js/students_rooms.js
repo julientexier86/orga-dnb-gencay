@@ -593,4 +593,10 @@ function executeDistribution() {
 
 
 
-function addMinutes(time, mins) { if (!time) return "??:??"; const [h, m] = time.split(':').map(Number); const date = new Date(); date.setHours(h, m + mins); return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); }
+// Horaire scolaire sur 24 h, indépendant de la langue, du fuseau et du jour du calcul.
+function addMinutes(time, mins) {
+    if (!/^([01]?\d|2[0-3]):[0-5]\d$/.test(time) || mins == null || String(mins).trim() === '' || !Number.isInteger(Number(mins))) return "??:??";
+    const [hour, minute] = time.split(':').map(Number);
+    const total = ((hour * 60 + minute + Number(mins)) % 1440 + 1440) % 1440;
+    return [Math.floor(total / 60), total % 60].map(n => String(n).padStart(2, '0')).join(':');
+}

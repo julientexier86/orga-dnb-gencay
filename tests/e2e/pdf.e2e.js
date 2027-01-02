@@ -52,13 +52,18 @@ test.before(async () => {
 test.after(async () => { await browser.close(); server.close(); });
 
 test('PDF : les 59 documents sont complets, homogènes et conformes à la charte', { timeout: 600000 }, async () => {
-    const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    const ctx = await browser.newContext({ locale: process.env.ORGATEST_LOCALE || 'en-US', viewport: { width: 1280, height: 900 } });
     const page = await ctx.newPage();
     const erreurs = [];
     page.on('pageerror', e => erreurs.push(String(e).slice(0, 200)));
     page.on('dialog', d => d.accept());
     await page.goto(base);
     await page.waitForFunction(() => typeof window.cleanDB === 'function' && window.PDF_CHARTE);
+
+    assert.deepEqual(await page.evaluate(() => [
+        addMinutes('11:00', 120), addMinutes('14:30', '160'), addMinutes('23:45', 15),
+        addMinutes('00:10', -20), addMinutes('', 30)
+    ]), ['13:00', '17:10', '00:00', '23:50', '??:??']);
 
     // Espion : chaque document enregistre ses textes, ses images et son nom, sans téléchargement.
     await page.evaluate(() => {
