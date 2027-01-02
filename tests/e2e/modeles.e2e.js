@@ -15,6 +15,20 @@ test('Documents classiques sur le planning de travail, hors ligne',async()=>{
  await p.evaluate(()=>{DB.config.schoolName='Établissement confidentiel';DB.config.city='Ville confidentielle';DB.config.director={name:'NOMCONFIDENTIEL'};});
  await p.waitForFunction(()=>Array.isArray(DB.examDayLog));
  const before=await p.evaluate(()=>JSON.stringify(DB));
+ // Word doit ancrer chaque ligne sur le premier glyphe, même avec la
+ // réserve de largeur des cadres. Les cellules gardent leur alignement natif.
+ const anchors=await p.evaluate(()=>{
+  const doc=new window.jspdf.jsPDF({unit:'mm'});
+  const pages=OralWordLayout.capture(doc);
+  doc.text(['Test','WW'],100,20,{align:'center'});
+  doc.text('Droite',190,40,{align:'right'});
+  return pages[0].objects.map((o,i)=>[o.align,o.x+(i===2?1:0.5)*doc.getTextWidth(o.lines[0])]);
+ });
+ assert.equal(anchors.length,3);
+ anchors.forEach(([align,x],i)=>{
+  assert.equal(align,'left');
+  assert.ok(Math.abs(x-(i===2?190:100))<0.001);
+ });
  const view=p.locator('[data-original-view]');
  async function download(action,file){
   const [dl]=await Promise.all([p.waitForEvent('download'),action()]);

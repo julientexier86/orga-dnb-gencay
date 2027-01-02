@@ -23,7 +23,18 @@ window.OralWordLayout=(()=>{
     color:d.getTextColor().slice(1),height:size*(opt?.lineHeightFactor||d.getLineHeightFactor()),
     width:Math.max(...lines.map(v=>d.getTextWidth(v)),1)};
    if(cell)cell.text=item;
-   else if(lines.some(Boolean))page().objects.push(item);
+   else if(lines.some(Boolean)){
+    // Word peut ignorer le centrage des paragraphes VML. Ancrer le texte
+    // à son abscisse PDF, sans inclure la réserve de largeur dans le calcul.
+    if(align==='center'||align==='right'){
+     const factor=align==='center' ? 0.5 : 1;
+     lines.forEach((line,i)=>{
+      if(!line)return;
+      const width=d.getTextWidth(line);
+      page().objects.push({...item,align:'left',lines:[line],width,x:x-factor*width,y:y+i*item.height/pt});
+     });
+    }else page().objects.push(item);
+   }
   });
   wrap('addImage',(src,type,x,y,w,h)=>{
    if(!w||!h){const p=d.getImageProperties(src);if(!h)h=w*p.height/p.width;if(!w)w=h*p.width/p.height;}
@@ -74,9 +85,8 @@ window.OralWordLayout=(()=>{
   const attr=' id="_x0000_s'+id+'"';
   let v;
   if(o.kind==='text'){
-   const extra=Math.max(2,o.width*.022);
-   w=o.width+2*extra;
-   x-=o.align==='center'?w/2:o.align==='right'?w:0;
+   // La réserve évite un retour à la ligne lié aux arrondis typographiques.
+   w=Math.min(o.width+Math.max(4,o.width*.044),Math.max(o.width,page.w-x));
    y-=(o.height-o.size*.23)/pt;
    h=(o.lines.length*o.height+1)/pt;
    v='<v:rect'+attr+' style="'+style(5)+'" stroked="f" filled="f"><v:textbox inset="0,0,0,0" style="mso-fit-shape-to-text:t"><w:txbxContent>'+

@@ -1,5 +1,5 @@
 ORGA EXAM GENÇAY • PILOTAGE DES ORAUX
-Version 3.1 · édition du 1er janvier 2027
+Version 3.2 · édition du 2 janvier 2027
 
 Ouvrir Oral.html après extraction du dossier complet. Conserver index.html et le dossier js à côté. Le bouton Orga Exam donne accès aux écrans classiques. Pour revenir, choisir Pilotage des oraux dans la barre latérale.
 
@@ -48,7 +48,7 @@ Dans Documents, choisir Convocations des candidats puis Télécharger le PDF pou
 MODÈLES DU MODULE ORAL
 Dans Documents, les quatre rubriques donnent accès aux éditions d’origine. Sélectionner la journée pour les documents datés. Pour les jurys par classe, Rotation des jurys et Seconds membres apparaissent dans Organisation. Le PDF garde le format d’origine, notamment A3 paysage pour les pochettes. Choisir le format papier correspondant lors de l’impression. Les options Parcours et Sujets permettent de régler les listes d’émargement.
 
-Choisir Word modifiable à côté de Télécharger le PDF sur chacune des 20 éditions. Cliquer dans un texte ou une cellule pour le modifier. Les tableaux sont répartis par page pour préserver la présentation. Les titres, consignes et pieds sont des zones de texte indépendantes. Les cadres et les lignes peuvent être déplacés. Les logos et signatures restent des images remplaçables. Les numéros de page correspondent à l’édition initiale. En cas d’ajout de pages ou de texte plus long, vérifier les cadres, la hauteur des lignes et la numérotation avant impression. Les polices Marianne sont incorporées. Le rendu peut varier selon le logiciel.
+Choisir Word modifiable à côté de Télécharger le PDF sur chacune des 20 éditions. Cliquer dans un texte ou une cellule pour le modifier. Les tableaux sont répartis par page pour préserver la présentation. Les titres, consignes et pieds sont des zones de texte indépendantes. Les cadres et les lignes peuvent être déplacés. Les logos et signatures restent des images remplaçables. Les numéros de page correspondent à l’édition initiale. En cas d’ajout de pages ou de texte plus long, vérifier les cadres, la hauteur des lignes et la numérotation avant impression. Vérifier le centrage des titres après modification du texte, car leur point de départ reste fixe. Les polices Marianne sont incorporées. Le rendu peut varier selon le logiciel.
 
 Word (fac-similé) conserve chaque page sous forme d’image. Pour les formats simplifiés, ouvrir Éditions complémentaires et Word modifiable. Cette rubrique conserve les sept variantes de l’atelier, notamment le bilan personnalisé et les services avec préparation et délibération. Les quatre tableaux Excel classiques complètent le classeur de l’atelier.
 
