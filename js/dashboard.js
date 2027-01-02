@@ -54,6 +54,7 @@ function getDashboardActionTarget(action) {
 
 
 function goDashboardTarget(targetId) {
+    if(targetId.startsWith('ctl-'))return window.Controle.go(targetId);
     const target = document.getElementById(targetId);
     if (!target) return showToast('Section introuvable.', 'warning');
     document.querySelectorAll('.section').forEach(el => el.classList.remove('active'));
@@ -75,6 +76,7 @@ function goDashboardTarget(targetId) {
 }
 
 function getDashboardStatus() {
+    window.Identites?.sync();
     const issues = [];
     const students = DB.students || [];
     const rooms = DB.rooms || [];
@@ -93,7 +95,7 @@ function getDashboardStatus() {
 
     const unassigned = students.filter(s => !assignedStudentIds.has(normalizeStudentId(s.id)));
     if (students.length > 0 && Object.keys(DB.distribution || {}).length === 0) {
-        pushIssue('warning', 'Répartition non lancée', 'Aucun élève n’est encore placé dans une salle.', 'Répartition');
+        pushIssue('error', 'Répartition non lancée', 'Aucun élève n’est encore placé dans une salle.', 'Répartition');
     } else if (unassigned.length > 0) {
         pushIssue('error', `${unassigned.length} élève(s) sans salle`, unassigned.slice(0, 8).map(s => `${s.nom} ${s.prenom}`).join(', '), 'Répartition');
     }
@@ -126,18 +128,67 @@ function getDashboardStatus() {
     const exams = DB.exams || [];
     exams.forEach(exam => {
         if (!exam.date || !exam.time || !exam.durStd || !exam.durTT) {
-            pushIssue('warning', `Épreuve incomplète : ${exam.name || 'Sans nom'}`, 'Date, horaire ou durée manquante.', 'Configuration');
+            pushIssue('error', `Épreuve incomplète : ${exam.name || 'Sans nom'}`, 'Date, horaire ou durée manquante.', 'Configuration');
         }
     });
 
     const activeRooms = rooms.filter(room => (DB.distribution && DB.distribution[room.nom] || []).length > 0);
-    const expectedPlanningSlots = exams.length * activeRooms.reduce((sum, room) => sum + (parseInt(room.nbSurv, 10) || DB.config.nbSurv || 1), 0);
-    const planningAssignments = getPlanningAssignments();
-    if (students.length > 0 && activeRooms.length > 0 && planningAssignments.length === 0) {
-        pushIssue('warning', 'Planning surveillants vide', 'Aucun surveillant n’est affecté aux salles actives.', 'Planning');
+    const required = new Map();
+    const roster = new Set(teachers.map(getTeacherDashboardName));
+    const intervals = new Map();
+    let planningBlocked = false;
+    function block(title, description) {
+        planningBlocked = true;
+        pushIssue('error', title, description, 'Planning');
     }
-    if (activeRooms.length > 0 && planningAssignments.length > 0 && planningAssignments.length < expectedPlanningSlots) {
-        pushIssue('warning', 'Planning surveillants incomplet', `${planningAssignments.length}/${expectedPlanningSlots} affectation(s) détectée(s).`, 'Planning');
+    function register(name, date, slot, room) {
+        if (!date || !slot?.start || !slot.end) return;
+        const key = JSON.stringify([name,date]);
+        const list = intervals.get(key) || [];
+        for (const other of list) {
+            if (timeToMin(slot.start) < timeToMin(other.end) && timeToMin(other.start) < timeToMin(slot.end))
+                block('Double affectation possible : ' + name,
+                    date + ' · ' + other.room + ' ' + other.start + '–' + other.end + ' / ' + room + ' ' + slot.start + '–' + slot.end);
+        }
+        list.push({...slot,room});
+        intervals.set(key,list);
+    }
+    exams.forEach((exam,i) => activeRooms.forEach(room => {
+        const type = room.isTT === true || room.isTT === 'true' ? 'tt' : 'std';
+        const slots = window.getComputedSlots(exam,type);
+        const count = Number(room.nbSurv) || Number(DB.config.nbSurv) || 1;
+        const span = getDashboardExamSlot(exam,type === 'tt');
+        let cursor = span.start;
+        for (const slot of slots) {
+            if (slot.start !== cursor || !(timeToMin(slot.end) > timeToMin(slot.start)))
+                block('Créneaux incohérents en ' + room.nom, exam.name + ' · vérifier la relève à ' + cursor);
+            cursor = slot.end;
+            for (let n=0; n<count; n++)
+                required.set([i,room.nom,type,slot.originalIdx,n].join('_'), {exam,room,slot,n});
+        }
+        if (cursor !== span.end) block('Fin de surveillance incohérente en ' + room.nom, exam.name + ' · fin prévue ' + span.end);
+        const dict = getDictationSlot(exam, room);
+        if (dict) required.set(getDictationKey(i,room.nom), {exam,room,slot:dict,n:0,dict:true});
+    }));
+    const expectedPlanningSlots = required.size;
+    let covered = 0;
+    for (const [key,{exam,room,slot,n,dict}] of required) {
+        const name = normalizeDashboardTeacherName(DB.planning?.[key]);
+        if (!name || !roster.has(name)) {
+            block((name ? 'Identité à vérifier' : 'Poste vacant') + ' · ' + room.nom,
+                [exam.date,exam.name,dict ? 'Dictée' : 'Poste '+(n+1),slot.start+'–'+slot.end,name].filter(Boolean).join(' · '));
+            continue;
+        }
+        covered++;
+        register(name, exam.date, slot, room.nom);
+    }
+    for (const [key,value] of Object.entries(DB.planningReserve || {})) {
+        const duty = getReserveDuty(key);
+        if (value && duty) register(normalizeDashboardTeacherName(value),duty.exam.date,duty.slot,'Réserve');
+    }
+    if (DB.oralConfig?.modeJury === 'classe' || DB.oralConfig?.teachers?.some(t => t.jury)) {
+        for (const teacher of teachers) for (const duty of getTeacherOralDuties(teacher))
+            register(getTeacherDashboardName(teacher),duty.date,duty,duty.group);
     }
 
     if (!DB.config.logo) {
@@ -147,19 +198,6 @@ function getDashboardStatus() {
         pushIssue('warning', 'Direction incomplète', 'Le nom de signature manque pour les convocations et documents officiels.', 'Configuration');
     }
 
-    const duplicateAssignments = new Map();
-    planningAssignments.forEach(assignment => {
-        const slotKey = `${assignment.examIdx}_${assignment.type}_${assignment.slotIdx}_${assignment.teacher}`;
-        if (!duplicateAssignments.has(slotKey)) duplicateAssignments.set(slotKey, []);
-        duplicateAssignments.get(slotKey).push(assignment.room);
-    });
-    duplicateAssignments.forEach((roomsList, key) => {
-        if (roomsList.length > 1) {
-            const teacher = key.split('_').slice(3).join('_');
-            pushIssue('error', `Double affectation possible : ${teacher}`, `Présent sur ${roomsList.join(', ')} au même créneau.`, 'Planning');
-        }
-    });
-
     const capacity = rooms.reduce((sum, room) => sum + (parseInt(room.capacite, 10) || 0), 0);
     const ttStudents = students.filter(s => s.tt).length;
     const amenStudents = students.filter(s => (s.labels || []).some(label => label !== 'TTEMPS')).length;
@@ -168,6 +206,7 @@ function getDashboardStatus() {
     const checklist = Array.isArray(DB.examDayChecklist) ? DB.examDayChecklist : [];
     const examDayChecklistDone = checklist.filter(item => item.done).length;
     const examDayChecklistTotal = checklist.length || getDefaultExamDayChecklist().length;
+    window.Controle?.extend(issues);
     const readyErrors = issues.filter(issue => issue.severity === 'error').length;
     const readyWarnings = issues.filter(issue => issue.severity === 'warning').length;
 
@@ -184,7 +223,7 @@ function getDashboardStatus() {
             ttStudents,
             amenStudents,
             exams: exams.length,
-            planningAssignments: planningAssignments.length,
+            planningAssignments: covered, planningBlocked,
             expectedPlanningSlots,
             examDayLogCount,
             attendanceCount,
@@ -204,7 +243,7 @@ function getPreparationSteps(status) {
     const hasRooms = m.rooms > 0;
     const hasTeachers = m.teachers > 0;
     const hasDistribution = m.placed > 0 && m.unassigned === 0 && m.buffer === 0;
-    const hasPlanning = m.expectedPlanningSlots === 0 ? false : m.planningAssignments >= m.expectedPlanningSlots;
+    const hasPlanning = !m.planningBlocked && m.expectedPlanningSlots > 0 && m.planningAssignments === m.expectedPlanningSlots;
     const hasInstructions = typeof getInstructionTemplate !== 'function'
         ? true
         : ['candidates', 'teachers', 'aesh'].every(key => getInstructionTemplate(key).trim().length > 0);
@@ -266,6 +305,7 @@ function renderDashboard() {
 
     const status = getDashboardStatus();
     const m = status.metrics;
+    window.Controle?.summary(status);
     const readinessColor = status.readyErrors > 0 ? '#9a4a2e' : status.readyWarnings > 0 ? '#7d6224' : '#2f6f5e';
     const readinessText = status.readyErrors > 0
         ? 'À corriger avant impression'
@@ -434,10 +474,9 @@ function getDashboardExamSlot(exam, isTT) {
     const slots = typeof window.getComputedSlots === 'function'
         ? window.getComputedSlots(exam, type)
         : [];
-    if (slots && slots.length > 0) return slots[0];
-    const start = isTT ? (exam.timeTT || exam.time) : exam.time;
-    const duration = isTT ? exam.durTT : exam.durStd;
-    return { start, end: typeof addMinutes === 'function' ? addMinutes(start, Number(duration || 0)) : '' };
+    const start = slots[0]?.start || (isTT ? (exam.timeTT || exam.time) : exam.time);
+    const duration = Number(isTT ? exam.durTT : exam.durStd);
+    return {start, end: start && duration ? minToTime(timeToMin(start) + duration) : slots.at(-1)?.end || ''};
 }
 
 function getStudentPlacementDetails(student) {
@@ -486,15 +525,9 @@ function getTeacherDashboardDuties(teacher) {
     const duties = [];
     Object.entries(DB.planning || {}).forEach(([key, assignedName]) => {
         if (normalizeDashboardTeacherName(assignedName) !== teacherName) return;
-        const parsed = parseDashboardPlanningKey(key);
+        const parsed = getPlanningDuty(key);
         if (!parsed) return;
-        const exam = DB.exams && DB.exams[parsed.examIdx];
-        const room = DB.rooms && DB.rooms.find(r => r.nom === parsed.roomName);
-        if (!exam) return;
-        const slots = typeof window.getComputedSlots === 'function'
-            ? window.getComputedSlots(exam, parsed.type === 'tt' ? 'tt' : 'std')
-            : [];
-        const slot = slots[parsed.slotIdx] || getDashboardExamSlot(exam, parsed.type === 'tt');
+        const {exam,room,slot} = parsed;
         duties.push({
             date: exam.date || '',
             label: parsed.type === 'dict' ? `${exam.name || 'Épreuve'} - Dictée` : (exam.name || 'Épreuve'),
@@ -510,7 +543,8 @@ function getTeacherDashboardDuties(teacher) {
         const examIdx = parseInt(parts[0], 10);
         const exam = DB.exams && DB.exams[examIdx];
         if (!exam) return;
-        const slot = getDashboardExamSlot(exam, false);
+        const slot = getReserveDuty(key)?.slot;
+        if (!slot) return;
         duties.push({
             date: exam.date || '',
             label: exam.name || 'Épreuve',
@@ -519,6 +553,8 @@ function getTeacherDashboardDuties(teacher) {
             kind: 'Réserve'
         });
     });
+    for (const d of getTeacherOralDuties(teacher))
+        duties.push({date:d.date, label:d.group, time:d.start+' - '+d.end, room:d.room, kind:'Oral'});
     return duties.sort((a, b) => `${a.date}_${a.time}`.localeCompare(`${b.date}_${b.time}`));
 }
 
@@ -1288,8 +1324,9 @@ function openExamFinalPack() {
     overlay.className = 'modal-overlay-custom';
     overlay.style.cssText = 'position:fixed; inset:0; background:rgba(0,0,0,0.55); z-index:99999; display:flex; align-items:center; justify-content:center; padding:20px;';
 
+    if (m.planningBlocked && !window.Controle?.draft()) return showAlertModal('Pack final suspendu. Corrigez les postes vacants, identités et conflits signalés sur le tableau de bord. Les éditions individuelles restent disponibles pour vérification.', 'warning');
     const hasPlacedStudents = m.placed > 0;
-    const hasPlanning = m.planningAssignments > 0;
+    const hasPlanning = window.Controle?.draft() ? m.planningAssignments>0 : !m.planningBlocked && m.expectedPlanningSlots > 0 && m.planningAssignments === m.expectedPlanningSlots;
     const hasAeshSelection = !!(DB.config && DB.config.aeshConvocations && Object.values(DB.config.aeshConvocations.assignments || {}).some(item => item && item.enabled));
     const packItems = [
         ['Listes par salle', 'Affichage élèves par salle', 'exportDisplayPDF', 'fa-list', hasPlacedStudents, 'Répartition élèves requise'],

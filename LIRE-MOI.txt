@@ -1,7 +1,55 @@
-ORGA EXAM GENÇAY • PILOTAGE DES ORAUX
-Version 3.2 · édition du 2 janvier 2027
+ORGA EXAM GENÇAY • ÉCRIT ET ORAL
+Version 3.5 · édition du 2 janvier 2027
 
-Ouvrir Oral.html après extraction du dossier complet. Conserver index.html et le dossier js à côté. Le bouton Orga Exam donne accès aux écrans classiques. Pour revenir, choisir Pilotage des oraux dans la barre latérale.
+Extraire le dossier complet, puis ouvrir index.html pour l’application générale ou Oral.html pour le pilotage des oraux. Conserver index.html et le dossier js à côté. Le bouton Orga Exam donne accès aux écrans classiques. Pour revenir, choisir Pilotage des oraux dans la barre latérale.
+
+PILOTAGE V3.5
+
+Travailler sur une copie de la session .data et conserver l’original. Toutes les rubriques suivantes sont accessibles depuis le tableau de bord, bouton « Piloter la session ». Le Centre de contrôle historique et l’atelier Oral restent disponibles.
+
+• Direction récapitule chaque épreuve écrite, les passages oraux de la session active, les échéances et les contrôles à lever. L’indicateur de préparation reste indicatif. Guide ouvre les rubriques utiles au fil des six étapes.
+
+• Jour J regroupe les personnels et candidats affectés. Filtrer par journée puis cocher les lignes avant d’appliquer un statut. Un remplacement direct couvre une affectation. Pour une plage orale, utiliser « Remplacer sur une plage orale ». Confirmer les disponibilités et les contraintes de service avant tout remplacement. Le changement de salle déplace toutes les journées du module vers un nouveau local. Vérifier capacité, accessibilité et équipement. Le bilan PDF de la journée contient des données nominatives et les incidents. Le conserver en interne.
+
+• Dossiers individuels recherche une personne, une classe, un jury ou une salle. Sélectionner la bonne personne puis vérifier la convocation récapitulative avant remise. Le dossier du personnel contient son estimation de service. Le dossier du candidat peut comporter ses aménagements. Seul le destinataire doit le recevoir. Vérifier les homonymes et les données provenant des deux interfaces. Les modèles historiques restent disponibles dans Documents de l’atelier.
+
+• Documents suit la dernière édition de chaque nom. Le filtre de confidentialité se base sur le type de pièce et le public, sans analyse des textes libres. Relire le contenu et séparer les fichiers collectifs avant diffusion. Le contrôle porte sur les actions de ce panneau, pas sur les fichiers déjà téléchargés. La régénération ciblée couvre les dossiers individuels, le bilan RH Excel, les éditions PDF et Word historiques de l’atelier et une sélection de PDF écrits. Autoriser les téléchargements multiples si nécessaire. Pour les autres fichiers ou une ancienne session, ouvrir la rubrique d’origine. La déclaration de diffusion n’envoie rien.
+
+• Scénarios et années enregistre une copie complète avant de modifier le projet courant. Nommer chaque variante puis comparer les indicateurs ou les rubriques. Adopter une variante remplace le projet et crée un point de retour. La préparation annuelle conserve uniquement les paramètres réutilisables, salles et horaires sans dates. Contrôler les intitulés avant de poursuivre. Les copies internes contiennent toutes les données personnelles du projet, restent dans le profil du navigateur et ne se synchronisent pas automatiquement entre postes.
+
+• Bilan RH cumule les services écrits et oraux. Les minutes de cours remplacées sont estimées à partir de l’EDT disponible. Le taux unique saisi sert à simuler un coût. Les erreurs de planning, les doublons, les cours manquants et la situation réelle des personnels doivent être arbitrés avant toute mise en paiement.
+
+• Reprise permet de créer des points de retour, de les comparer et de télécharger une archive .oe35. L’empreinte SHA-256 détecte une altération accidentelle. Elle ne prouve pas l’origine du fichier. Ouvrir seulement des copies de confiance. Pour .data, le contrôle porte sur la structure. L’option de conservation automatique est désactivée par défaut. Elle conserve localement les douze dernières versions automatiques espacées d’au moins une minute et jusqu’à cent éditions. Les points manuels, scénarios et années persistent jusqu’à leur suppression. Suspendre cette option n’efface rien. Sur un poste partagé, ne pas l’activer et supprimer les copies locales après export. Aucun chiffrement des archives. Un autre navigateur ou un autre emplacement de l’application peut ne pas retrouver ces copies.
+
+• Inspection propose une synthèse sans noms pour l’extérieur et une version interne destinée à la direction. La rubrique nominative est exclue du dossier extérieur.
+
+Le planning de référence des nouveaux panneaux est la session active de l’atelier lorsqu’elle existe, sinon le planning classique. L’atelier et l’oral classique conservent leurs sessions séparées. Après une modification dans l’atelier ou Jour J, contrôler les écarts avant d’utiliser une édition classique. Une session orale sur plusieurs jours reste gérée dans l’atelier.
+
+REPÈRES DE LA VERSION 3.4
+
+1. Reprise et identification
+Conserver le fichier .data d’origine. Ouvrir une copie avec la V3.5. Depuis le tableau de bord, ouvrir les contrôles puis Identités et EDT. Lorsqu’une ancienne affectation est ambiguë, choisir la personne avec son identifiant ou libérer explicitement le poste. Une affectation non résolue est conservée. Le texte des noms reste lisible dans le fichier, les liens aux enseignants sont enregistrés séparément.
+
+2. Cours et dates
+Le report d’année est volontaire. Choisir la source et la cible, vérifier le nombre de cours et confirmer. Le jour de la semaine peut changer. En l’absence d’année dans le fichier, vérifier l’année déduite du premier examen. Pour un essai isolé en lecture seule, ouvrir Test-PRONOTE.html. Le relais local habituel est nécessaire. Choisir une journée de cours. Les identifiants sont à saisir uniquement dans le formulaire prévu.
+
+3. Notes
+Cliquer sur un nom dans le tableau des notes pour distinguer une note, une absence, une dispense ou une information manquante. À l’import, utiliser ABS ou DISP, une cellule vide pour une note non renseignée, 0 pour un zéro. Les notes nécessaires non numériques suspendent la décision simulée. Consulter séparément les décisions officielles importées.
+
+4. Oral
+Les aménagements signalés sont à confirmer avant répartition ou comparaison des stratégies. Le bandeau indique les différences entre le pilotage et le classique. Documents permet de contrôler le transfert. La répartition est le seul élément transféré. Les règles propres au pilotage, les journées multiples et les paramètres de préparation restent dans cette session. Les notes classiques sont conservées.
+
+5. Avant diffusion
+Le centre de contrôle est accessible depuis le tableau de bord et le bouton Contrôles dans le pilotage Oral. Activer le brouillon pour marquer les PDF et les modèles Word. Désactiver ce mode avant de générer les exemplaires définitifs. Un classeur suivi reçoit un préfixe de fichier en mode brouillon.
+Historique conserve les 200 dernières entrées locales et détaille jusqu’à dix changements par enregistrement. Documents suit les 100 éditions récentes, une par nom de fichier. Un changement du projet peut signaler une édition même si le contenu concerné est identique. Régénérer les pièces ou retirer celles qui ne seront pas diffusées. Les éditions antérieures à la version 3.4 et les copies envoyées hors de l’application ne sont pas suivies.
+
+6. Validation générale
+Après les contrôles et les éditions, choisir Valider et figer la session. Cette action suppose une organisation écrite complète. Télécharger le fichier .data puis, avant de recharger ou fermer l’onglet, créer l’archive interne contenant le projet et les éditions disponibles en mémoire. Conserver cette archive au sein de l’établissement. Elle contient les données du projet, ne pas la diffuser aux candidats. Le verrouillage est réversible. Il ne chiffre pas les fichiers. Déverrouiller pour reprendre les modifications et régénérer les documents concernés.
+
+PRÉCAUTIONS DE REPRISE
+À l’accueil, restaurer la session proposée ou choisir de continuer sans restaurer. Conserver une copie .data avant tout changement de poste. En cas de conflit entre onglets, exporter les modifications séparément.
+Pour les candidats signalés dans Candidats, vérifier la durée supplémentaire à l’oral et confirmer, même si elle est nulle. Le calendrier général suit toujours le module classique. Vérifier le transfert dans Documents.
+Dans le tableau de bord, traiter les postes vacants, les homonymes et les conflits horaires avant le pack final. Les dossiers de notes incomplets restent sans décision.
 
 ESSAI EN CINQ MINUTES
 1. Dans Pilotage, choisir Exercice · 36 ou Exercice · 190. Tous les candidats sont fictifs. Le grand exercice comporte trois jours, 30 jurys, 60 examinateurs et 16 binômes. Quitter l’exercice abandonne les essais.

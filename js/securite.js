@@ -56,11 +56,11 @@
                 <ul>
                     <li>le projet en cours (élèves, notes, aménagements, salles, professeurs, plannings, oraux) ;</li>
                     <li>les 3 sauvegardes automatiques ;</li>
-                    <li>les sauvegardes nommées.</li>
+                    <li>les sauvegardes nommées, les scénarios, les années et les éditions conservées localement.</li>
                 </ul>
                 <p>Les fichiers <code>.data</code> déjà enregistrés sur l'ordinateur ne sont pas touchés.
                    Faites <strong>Sauvegarder Projet</strong> avant si vous voulez garder une copie.</p>
-                <p class="wipe-count">${keys.length} élément(s) de stockage concerné(s).</p>
+                <p class="wipe-count">${keys.length} élément(s) de stockage, plus les copies dans la base locale.</p>
                 <label for="wipe-confirm">Pour confirmer, tapez <strong>EFFACER</strong> :</label>
                 <input id="wipe-confirm" type="text" autocomplete="off" spellcheck="false">
                 <div class="wipe-actions">
@@ -76,7 +76,8 @@
         overlay.querySelector('[data-wipe=cancel]').addEventListener('click', close);
         overlay.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
         overlay.addEventListener('click', e => { if (e.target === overlay) close(); });
-        ok.addEventListener('click', () => {
+        ok.addEventListener('click', async () => {
+            try{await window.Memoire35?.clear();}catch(e){showAlertModal('Effacement incomplet. Vérifier le stockage du navigateur.','warning');return;}
             window.__dnbWiping = true; // bloque la sauvegarde automatique
             appStorageKeys().forEach(k => localStorage.removeItem(k));
             try { sessionStorage.clear(); } catch (e) { /* ignoré */ }

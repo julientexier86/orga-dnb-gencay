@@ -125,3 +125,23 @@ test('HG/EMC incomplet signalé dans le calcul', () => {
     assert.equal(C.calculerDNB({ fr: 10, hg: 12 }, { hgemcSepare: true }).incomplet, true);
     assert.equal(C.calculerDNB({ fr: 10, hg: 12, emc: 10 }, { hgemcSepare: true }).incomplet, false);
 });
+
+test('Bilan commun : sciences, zéro, données absentes et résultat officiel nul', () => {
+    const config = { scienceSubjects:['SVT','PC'], sciencesBareme:'sur10' };
+    const bilan = grades => C.bilan({grades},config);
+    const a = { fr:9, math:9, hg:9, oral:9, svt:8, pc:8, genAvg:10 };
+    proche(bilan(a).note,10.24);
+    proche(bilan({fr:0,math:0,hg:0,oral:0,svt:0,pc:0,genAvg:15}).note,6);
+    proche(bilan({...a,genAvg:0}).note,6.24);
+    assert.equal(bilan({}).decision,'Incomplet');
+    assert.equal(bilan({...a,pc:null}).note,null);
+    assert.equal(C.bilan({grades:{...a,finalAvg:0}},config,true).note,0);
+    const d = C.bilan({grades:{fr:10,math:9,hg:8,emc:20,oral:10,svt:5,pc:5}},{...config,splitHGEMC:true});
+    assert.equal(d.hg,11);
+    assert.equal(d.note,10);
+});
+
+test('Le résultat officiel HG-EMC déjà pondéré reste inchangé', () => {
+    const row={officialMeta:{rawHg:8,rawEmc:20},grades:{hg:11,emc:20,finalAvg:10}};
+    assert.equal(C.bilan(row,{splitHGEMC:true},true).hg,11);
+});

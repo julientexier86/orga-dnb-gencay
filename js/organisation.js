@@ -149,9 +149,10 @@
             semaines.get(k).push(t);
         });
         zone.innerHTML = `
+            ${DB.oralStudio?.sessions?.[DB.oralStudio.active] ? '<p>Session de pilotage distincte · '+h(DB.oralStudio.sessions[DB.oralStudio.active].name)+' · '+h(DB.oralStudio.sessions[DB.oralStudio.active].days.map(d=>d.date).join(', '))+'. Le calendrier utilise la date du classique.</p>' : ''}
             <div class="org-jalons">
                 <div><span>1re épreuve écrite</span><strong>${h(fmtDate(jalons.E))}</strong></div>
-                <div><span>Oral</span><strong>${jalons.O ? h(fmtDate(jalons.O)) : 'date non fixée'}</strong></div>
+                <div><span>Oral classique</span><strong>${jalons.O ? h(fmtDate(jalons.O)) : 'date non fixée'}</strong></div>
                 <div class="org-compteur st-retard"><strong>${n('retard')}</strong><span>en retard</span></div>
                 <div class="org-compteur st-semaine"><strong>${n('semaine')}</strong><span>cette semaine</span></div>
                 <div class="org-compteur st-fait"><strong>${n('fait')}</strong><span>faites sur ${taches.length}</span></div>
@@ -260,7 +261,7 @@
         zone.setAttribute('aria-labelledby', 'org-tab-' + onglet);
         if (onglet === 'retro') renderRetro(zone); else renderEquite(zone);
     }
-    window.renderOrganisationEquipe = render;
+    window.renderOrganisationEquipe = render; window.echeances35=retroplanning;
 
     // --------------------------------------------------------- actions
     function aller(id) {

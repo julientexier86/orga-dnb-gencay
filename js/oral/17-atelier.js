@@ -14,7 +14,7 @@ const icon=i=>`<i class="fas fa-${i}" aria-hidden="true"></i> `;
 const field=(k,l,v='',type='text',extra='')=>`<label>${l}<input name="${k}" type="${type}" value="${E(v)}" ${extra}></label>`;
 const select=(k,l,rows,value,multi='')=>`<label>${l}<select name="${k}" ${multi}>${rows.map(([id,n])=>`<option value="${E(id)}" ${(Array.isArray(value)?value:[value]).includes(id)?'selected':''}>${E(n)}</option>`).join('')}</select></label>`;
 const tick=(k,l,on)=>`<label class="otick"><input name="${k}" type="checkbox" ${on?'checked':''}>${l}</label>`;
-const table=(heads,rows)=>`<div class="otable"><table><thead><tr>${heads.map(h=>'<th>'+h+'</th>').join('')}</tr></thead><tbody>${rows.map(r=>'<tr>'+r.map(t=>'<td>'+t+'</td>').join('')+'</tr>').join('')}</tbody></table>${rows.length?'':'<p>Aucune ligne pour cette sélection.</p>'}</div>`;
+const table=(heads,rows)=>`<div class="otable" role="region" aria-label="Tableau · ${E(heads.slice(0,2).join(' et '))}" tabindex="0"><table><thead><tr>${heads.map(h=>'<th>'+h+'</th>').join('')}</tr></thead><tbody>${rows.map(r=>'<tr>'+r.map(t=>'<td>'+t+'</td>').join('')+'</tr>').join('')}</tbody></table>${rows.length?'':'<p>Aucune ligne pour cette sélection.</p>'}</div>`;
 const tabs=['Pilotage','Sessions','Candidats','Examinateurs','Jurys','Planning','Jour J','Documents'];
 const glyphs=['chart-pie','calendar-days','user-graduate','users','scale-balanced','table-cells','clock','file-lines'];
 let book,s,exercise=false,tab=0,day=0,filter='',undo=[],redo=[],stats,notice='',view='board',doc='',drag=-1;
@@ -231,18 +231,67 @@ function explain(i){
  modal('Pourquoi ce jury ?','<p>'+E(students(p)+' · '+date(p.date)+' · '+range(p))+'</p><p>Présence du jury de '+E(bounds.arrival)+' à '+E(bounds.finish)+'. Comparaison à horaire constant. Un jury compatible peut être moins prioritaire selon la stratégie choisie.</p>'+table(['Jury','Contraintes','Préférences non satisfaites'],list),()=>{},'Fermer');
 }
 
+function flagged(p){
+ const general=(DB.students||[]).find(t=>p.id!=null&&String(t.id)===String(p.id));
+ return [p.tt,general?.tt].some(v=>[true,1,'1','true'].includes(v));
+}
+function needsReview(p){
+ if(exercise||p.ttReview===false)return false;
+ if(p.ttReview===true)return true;
+ // Anciennes copies sans métadonnées de provenance.
+ const linked=[...(DB.oralConfig?.students||[]),...(DB.students||[])].find(t=>
+  t.id!=null&&String(t.id)===String(p.id)&&oralNomCle(t)===oralNomCle(p));
+ return Boolean(linked&&flagged(linked));
+}
+function classicSnapshot(){
+ const original=DB,alias=window.oralConfig;
+ try{
+  DB={config:original.config,oralConfig:copy(original.oralConfig||{}),teachers:original.teachers,students:original.students};
+  return source();
+ }finally{DB=original;window.oralConfig=alias;}
+}
+function differences(v,base=classicSnapshot()){
+ const fields=(rows,keys)=>rows.map(r=>JSON.stringify(keys.map(k=>r[k]??null))).sort();
+ const dif=[];
+ const check=(name,a,b)=>{if(JSON.stringify(a)!==JSON.stringify(b))dif.push(name);};
+ const rows=(label,key,cols)=>check(label,fields(v[key]||[],cols),fields(base[key]||[],cols));
+ check('dates et pauses',v.days,base.days);
+ rows('passages','slots',['jury','date','start','end','ids','members']);
+ rows('candidats','students',['id','nom','prenom','classe','groupId','sujet','parcours','langue','sexe']);
+ rows('aménagements','students',['id','tt','extra']);
+ rows('examinateurs','teachers',['id','nom','prenom','civ','matiere','langue','noHSE']);
+ rows('salles','juries',['id','room']);
+ rows('jurys et rotations','juries',['id','members','rotation','classe','complement']);
+ rows('contraintes des candidats','students',['id','off','avoid']);
+ rows('contraintes des examinateurs','teachers',['id','off','avoid','pairs','classes','max','startTime','endTime']);
+ rows('cours','courses',['id','date','start','end','classe','annule']);
+ const config=['rules','classMode','indiv','group','gap','size','late','prep','absorb','profile','strategy','rate'];
+ check('règles et durées',config.map(k=>v[k]),config.map(k=>base[k]));
+ return dif;
+}
+function linkStatus(){
+ if(exercise)return '';
+ const g=DB.oralConfig?.general||{},origin=s.classicCopy;
+ const dif=differences(s);
+ const pending=s.students.filter(needsReview).length;
+ return '<p class="onote">'+(origin?'Copie de '+E(origin.name)+' du '+E(new Date(origin.at).toLocaleString('fr-FR'))+' · ':'Session autonome · ')+
+ 'Oral classique '+E(g.date||'sans date')+' · '+(dif.length?'Écarts à vérifier dans Documents · '+E(dif.join(', '))+'.':'Organisation concordante.')+
+ ' Le rétroplanning et les convocations générales utilisent le classique.</p>'+
+ (pending?'<p role="alert" class="owarn">'+pending+' aménagement(s) à vérifier dans Candidats avant répartition. '+btn('tab','Vérifier','',2)+'</p>':'');
+}
 function source(){
  setupOralDatabase();
  const o=DB.oralConfig,g=o.general||{},x=blank(g.name||'Oral du DNB',g.date||'');
  x.heading=DB.config?.schoolName||'';
+ x.classicCopy={name:x.name,at:new Date().toISOString()};
  Object.assign(x.days[0],{start:g.start||'08:30',end:g.end||'16:30',pauses:copy(o.pauses||[])});
- x.students=(o.students.length?o.students:DB.students||[]).map((p,i)=>({...person(p,i),sexe:p.sexe||'',classe:p.classe||'',groupId:p.groupId||'',sujet:p.sujet||'',parcours:p.parcours||'',extra:0}));
+ x.students=(o.students.length?o.students:DB.students||[]).map((p,i)=>({...person(p,i),sexe:p.sexe||'',classe:p.classe||'',groupId:p.groupId||'',sujet:p.sujet||'',parcours:p.parcours||'',tt:flagged(p),ttReview:flagged(p),extra:Number(p.extra)||0}));
  x.classMode=o.modeJury==='classe';
  const pool=new Map();
  for(const p of [...(DB.teachers||[]),...(x.classMode?JPP_DIRECTION:[]),...o.teachers]){
    const id=String(p.id??pool.size);pool.set(id,{...pool.get(id),...p,id});
  }
- x.teachers=[...pool.values()].map(p=>({...person(p),civ:p.civ||'',matiere:p.matiere||'',noHSE:!!(p.noHSE||p.direction),startTime:p.startTime||'',endTime:p.endTime||''}));
+ x.teachers=[...pool.values()].map(p=>({...person(p),civ:p.civ||'',matiere:p.matiere||'',direction:!!p.direction,noHSE:!!(p.noHSE||p.direction),startTime:p.startTime||'',endTime:p.endTime||''}));
  const rotation=x.classMode?oralRotation().jurys:{};
  for(const p of o.teachers.filter(t=>t.jury)){
    const id=String(p.jury);let j=x.juries.find(q=>q.id===id);
@@ -282,7 +331,7 @@ const current=()=>ordered().filter(p=>p.date===s.days[day]?.date);
 const key=p=>JSON.stringify([...p.ids].sort());
 const pending=()=>s.students.filter(t=>!s.slots.some(p=>p.ids.includes(t.id)));
 function save(){
- if(!exercise){detachProject();saveDBReference();if(s.storageId)disk.save(s);}
+ if(!exercise&&!window.Controle?.locked()){detachProject();saveDBReference();if(s.storageId)disk.save(s);}
 }
 function use(b){book=b;s=book.sessions[book.active];day=0;filter='';doc='';}
 function change(fn,msg='Modification enregistrée'){
@@ -469,12 +518,12 @@ function directory(){
  const student=tab===2,list=student?s.students:s.teachers;
  return heading(tabs[tab]+' · '+list.length,'Horaires, groupes et incompatibilités',btn('person','Ajouter','primary',-1)+(exercise?'':btn('old','Import classique','',student?1:2)))+
  (student?'':coursePanel())+'<article>'+field('search','Rechercher un nom, une classe ou une discipline',filter,'search')+
- table([student?'Candidat':'Examinateur',student?'Classe · groupe':'Discipline','Langue',student?'Temps en plus':'Service','Indisponibilités',''],list.map((p,i)=>[E(label(p)),E(student?[p.classe,p.groupId].filter(Boolean).join(' · '):p.matiere),E(p.langue),student?(+p.extra||0)+' min':(p.noHSE?'Hors HSE':(s.courses.filter(c=>c.id===p.id).length+' cours')),E(forms(p.off)),btn('person','Modifier','',i)]))+'</article>';
+ table([student?'Candidat':'Examinateur',student?'Classe · groupe':'Discipline','Langue',student?'Temps en plus':'Service','Indisponibilités',''],list.map((p,i)=>[E(label(p)),E(student?[p.classe,p.groupId].filter(Boolean).join(' · '):p.matiere),E(p.langue),student?(needsReview(p)?'À vérifier · ':'')+(+p.extra||0)+' min':(p.noHSE?'Hors HSE':(s.courses.filter(c=>c.id===p.id).length+' cours')),E(forms(p.off)),btn('person','Modifier','',i)]))+'</article>';
 }
 function editPerson(i){
  const student=tab===2,list=student?s.students:s.teachers,p=list[i]||person({id:uid()});
  modal(student?'Candidat':'Examinateur','<div class="ogrid">'+field('nom','Nom',p.nom,'text','required')+field('prenom','Prénom',p.prenom)+field('langue','Langue',p.langue)+
- (student?field('classe','Classe',p.classe)+field('sujet','Sujet',p.sujet)+field('parcours','Parcours',p.parcours)+field('groupId','Code du groupe',p.groupId||'')+field('extra','Temps supplémentaire (min)',p.extra||0,'number','min="0" max="300"')+select('avoid','Examinateurs exclus',personRows(),p.avoid,'multiple'):
+ (student?field('classe','Classe',p.classe)+field('sujet','Sujet',p.sujet)+field('parcours','Parcours',p.parcours)+field('groupId','Code du groupe',p.groupId||'')+field('extra','Temps supplémentaire (min)',p.extra||0,'number','min="0" max="300"')+(needsReview(p)?'<label class="otick"><input type="checkbox" name="verified" required>Je confirme la durée supplémentaire pour cet oral, y compris si elle est nulle.</label>':'')+select('avoid','Examinateurs exclus',personRows(),p.avoid,'multiple'):
  teacherFields(p)+field('matiere','Discipline',p.matiere)+field('startTime','Disponible dès',p.startTime,'time')+field('endTime','Jusqu’à',p.endTime,'time')+field('avoid','Classes exclues (virgules)',p.avoid.join(', '))+tick('noHSE','Hors HSE',p.noHSE))+'</div>'+field('off','Indisponibilités · AAAA-MM-JJ 09:00-10:00, …',forms(p.off))+halfDays(p)+
  (!student?field('lessons','Cours · AAAA-MM-JJ 09:00-10:00 3A, …',s.courses.filter(c=>c.id===p.id).map(c=>forms([c])+' '+c.classe).join(', ')):''),
  (f,data)=>{
@@ -490,6 +539,7 @@ function editPerson(i){
  const classe=val.trim().slice(22).trim();
  const previous=s.courses.find(c=>c.id===p.id&&c.date===r[0].date&&c.start===r[0].start&&c.end===r[0].end&&c.classe===classe);
  courses.push({...previous,...r[0],id:p.id,classe});}delete f.lessons;}
+ if(student&&needsReview(p)){if(!f.verified)return 'Confirmer la durée.';delete f.verified;f.ttReview=false;}
  const avoid=student?data.getAll('avoid'):f.avoid.split(',').map(t=>t.trim()).filter(Boolean);
  change(()=>{list[i<0?list.length:i]={...p,...f,off,avoid,noHSE:!!f.noHSE,extra:+f.extra||0};
  if(!student)s.courses=s.courses.filter(c=>c.id!==p.id).concat(courses);});
@@ -533,6 +583,7 @@ function juryPage(){
  '<article>'+heading('Équité entre examinateurs','Temps cumulé, délibérations incluses')+table(['Examinateur','Passages','Présence','Temps morts','HSE est.'],stats.loads.map(l=>[E(names([l.id])),l.count,l.minutes+' min',l.idle+' min',l.hours]))+'</article>';
 }
 function propose(v,title,restore=false){
+ if(s.students.some(needsReview)||v.students.some(needsReview))return warn('Confirmer les durées supplémentaires dans Candidats.');
  const r=OralPlan.stats(v);
  const dif=v.slots.filter(p=>!s.slots.some(q=>key(q)===key(p)&&q.date===p.date&&q.jury===p.jury&&q.start===p.start&&q.end===p.end&&String(p.members)===String(q.members)));
  const lost=s.slots.filter(p=>!v.slots.some(q=>key(q)===key(p)));
@@ -728,14 +779,7 @@ function sheets(){
 const modelOptions={parcours:true,sujet:true};
 let edition;
 function generateModel(n,word=false){
- let base=null;
- if(!exercise){
-  const original=DB,alias=window.oralConfig;
-  try{
-   DB={config:original.config,oralConfig:copy(original.oralConfig||{}),teachers:original.teachers,students:original.students};
-   base=source();
-  }finally{DB=original;window.oralConfig=alias;}
- }
+ const base=exercise?null:classicSnapshot();
  return OralModeles.produce(n,s,s.days[day],exercise,base,{...modelOptions,word});
 }
 async function editableModel(){
@@ -744,15 +788,18 @@ async function editableModel(){
  try{
   const candidate=doc==='1';
   const pages=candidate?PDF_CHARTE.produire(()=>OralCharte.pdf($('.oprint'),docNames[1],editionMeta()),true):generateModel(+doc,true);
-  await OralWordLayout.download(pages, candidate?'Convocations des candidats':edition.nom.replace(/\.pdf$/i,''));
+  await OralWordLayout.download(pages, candidate?'Convocations des candidats':edition.nom.replace(/\.pdf$/i,''),candidate?{model:52}:recipe());
  }catch(e){warn('Export Word impossible. '+e.message);}
  finally{button.disabled=false;button.textContent='Word modifiable';}
 }
+function recipe(){return {model:+doc,date:s.days[day]?.date,options:{...modelOptions},session:DB.oralStudio?.active};}
 function downloadOriginal(){
+ if(!edition)return;
+ if(window.Controle?.draft())previewModel();
  if(!edition)return;
  const a=document.createElement('a');
  a.href=URL.createObjectURL(new Blob([edition.bytes],{type:'application/pdf'}));
- a.download=edition.nom;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+ a.download=window.Controle?.file(edition.nom,new Blob([edition.bytes]),recipe())||edition.nom;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
 }
 function previewModel(){
  edition=null;
@@ -794,12 +841,15 @@ function excel(){
 function bridge(){
  if(s.prep||s.absorb)return warn('Le module classique ne gère pas ces horaires de préparation ou de délibération. Utiliser les documents de cette session.');
  const base=source(),o=DB.oralConfig;
- if(s.days.length!==1||!s.slots.length||stats.issues.length||s.days[0].date!==base.days[0].date)return warn('Transfert réservé à une journée sans anomalie, à la date de l’oral classique.');
+ if(s.days.length!==1)return warn('Le module classique accepte une seule journée. Utiliser les documents de cette session.');
+ if(!s.slots.length)return warn('Aucun passage à transférer.');
+ if(stats.issues.length)return warn('Corriger les anomalies dans Pilotage avant le transfert.');
+ if(s.days[0].date!==base.days[0].date)return warn('La date diffère de celle du classique. Vérifier les deux sessions.');
  const same=(a,b)=>JSON.stringify(a.slice().sort())===JSON.stringify(b.slice().sort());
  if(!same(s.students.map(t=>t.id),o.students.map(t=>String(t.id)))||s.slots.some(p=>{
  const j=base.juries.find(q=>q.id===p.jury);return !j||j.room!==room(p)||!same(p.members,membersAt(j,p.date,p.start));
  }))return warn('Candidats, salles ou rotations différents du classique. Utiliser les documents de cette session.');
- modal('Transférer au module classique','<p>Seule la répartition des passages sera remplacée dans cette copie. Une sauvegarde complète sera téléchargée avant transfert. Les notes et fiches des candidats restent celles du module classique. Ce transfert est indépendant de l’annulation de l’atelier.</p>',()=>{
+ modal('Transférer au module classique','<p>Écarts relevés · '+E(differences(s,base).join(', ')||'aucun')+'</p><p>Seule la répartition des passages sera remplacée dans cette copie. Une sauvegarde complète sera téléchargée avant transfert. Les notes et fiches des candidats restent celles du module classique. Ce transfert est indépendant de l’annulation de l’atelier.</p>',()=>{
  saveGlobalData();
  const out=Object.create(null);
  for(const p of ordered()){
@@ -817,9 +867,9 @@ function render(){
  const y=app.scrollTop;
  app.innerHTML=`<header class="otop"><strong>${icon('microphone-lines')}Orga / Oral</strong><span>${exercise?'EXERCICE · ':''}${E(s.name)}</span><div class="orow">
  ${undo.length?btn('undo','Annuler'):''}${redo.length?btn('redo','Rétablir'):''}
- ${exercise?btn('exit','Quitter l’exercice','primary'):btn('load','Ouvrir')+btn('save','Sauvegarder','primary')+btn('close','Orga Exam')}</div></header>
+ ${exercise?btn('exit','Quitter l’exercice','primary'):btn('load','Ouvrir')+btn('save','Sauvegarder','primary')+btn('center',window.Controle?.draft()?'Brouillon · Contrôles':'Contrôles')+btn('close','Orga Exam')}</div></header>
  <nav aria-label="Espaces de l’oral">${tabs.map((t,i)=>btn('tab',icon(glyphs[i])+t,i===tab?'on':'',i)).join('')}</nav>
- <main>${exercise?'':'<p role="status" data-disk>'+E(diskNote)+'</p>'}${notice?'<p class="onote" role="status">'+E(notice)+'</p>':''}${[dashboard,sessions,directory,directory,juryPage,board,live,documents][tab]()}</main>`;
+ <main>${linkStatus()}${exercise?'':'<p role="status" data-disk>'+E(diskNote)+'</p>'}${notice?'<p class="onote" role="status">'+E(notice)+'</p>':''}${[dashboard,sessions,directory,directory,juryPage,board,live,documents][tab]()}</main>`;
  notice='';app.scrollTop=y;const active=$('nav .on');active.setAttribute('aria-current','page');active.parentElement.scrollLeft=Math.max(0,active.offsetLeft-active.parentElement.clientWidth/2);
  if(tab===2||tab===3)search();
  if(tab===7)previewModel();else edition=null;
@@ -847,7 +897,7 @@ function load(){
   detachProject();
   undo=[];redo=[];
   notice='Projet chargé depuis le fichier.';
-  jump(0);save();
+  acceptProjectChoice();jump(0);save();
  app.dataset.restored='true';
  document.getElementById('restore-current-project')?.remove();}
  catch(e){DB=old;refreshRestoredProject();use(DB.oralStudio||{active:0,sessions:[source()]});return 'Projet incompatible. '+e.message;}
@@ -856,7 +906,7 @@ function load(){
  };input.click();
 }
 const actions={
- profile,simulate,diagnose,large:()=>switchDemo(true,true),assessment,mail:emailDraft,word,explain,
+ center:()=>window.Controle.open(),profile,simulate,diagnose,large:()=>switchDemo(true,true),assessment,mail:emailDraft,word,explain,
  folder,versions,bind:()=>bindDisk(),diskCopy:()=>bindDisk(true),
  stopDisk:()=>{disk.stop(s.storageId);diskNote='Liaison suspendue pour cette session.';render();},
  pronote:()=>startCourses(true),edt:()=>startCourses(false),rotations:suggestRotations,
@@ -885,7 +935,10 @@ const actions={
 };
 function toggle(rows){const v=!rows.every(p=>p.lock);change(()=>rows.forEach(p=>p.lock=v));}
 function history(a,b){if(!a.length)return;b.push(copy(book));use(a.pop());save();render();}
-app.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;const fn=actions[b.dataset.a];if(fn)fn(Number(b.dataset.i));});
+app.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;if(['simulate','calc','auto','bridge','place','free','seek','restore','move'].includes(b.dataset.a)&&s.students.some(needsReview)){
+ warn('Confirmer les durées supplémentaires dans Candidats avant cette opération.');return;
+ }
+ const fn=actions[b.dataset.a];if(fn)fn(Number(b.dataset.i));});
 app.addEventListener('input',e=>{if(e.target.name==='half'){
  const input=e.target.form.elements.off;
  const values=new Set(input.value.split(',').map(x=>x.trim()).filter(Boolean));
@@ -901,11 +954,32 @@ app.addEventListener('change',e=>{
  if(e.target.name==='courseDate'){day=s.days.findIndex(d=>d.date===e.target.value);render();}if(e.target.name==='juryFilter'){filter=e.target.value;render();}});
 app.addEventListener('dragstart',e=>{const el=e.target.closest('[data-p]');if(el){drag=+el.dataset.p;e.dataTransfer.setData('text/plain',String(drag));}});
 app.addEventListener('dragover',e=>{if(e.target.closest('[data-j]'))e.preventDefault();});
-app.addEventListener('drop',e=>{const j=e.target.closest('[data-j]');if(!j||drag<0)return;e.preventDefault();const p=e.target.closest('[data-p]');move(drag,j.dataset.j,p?s.slots[+p.dataset.p].start:null);drag=-1;});
+app.addEventListener('drop',e=>{const j=e.target.closest('[data-j]');if(!j||drag<0)return;if(s.students.some(needsReview))return warn('Confirmer les durées dans Candidats.');e.preventDefault();const p=e.target.closest('[data-p]');move(drag,j.dataset.j,p?s.slots[+p.dataset.p].start:null);drag=-1;});
 app.addEventListener('dragend',()=>{drag=-1;});
+app.addEventListener('keydown',e=>{
+ if(e.target.matches('.otable')&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&['ArrowLeft','ArrowRight'].includes(e.key)){
+  e.preventDefault();e.target.scrollLeft+=e.key==='ArrowRight'?48:-48;
+ }
+});
 app.addEventListener('keydown',e=>{if(app.open&&(e.ctrlKey||e.metaKey)&&['y','z'].includes(e.key.toLowerCase())&&!$('.opop')&&!e.target.matches('input,select,textarea')){e.preventDefault();actions[e.shiftKey||e.key.toLowerCase()==='y'?'redo':'undo']();}});
 app.addEventListener('cancel',e=>{if(exercise&&e.target===app){e.preventDefault();switchDemo(false);}});
 window.addEventListener('afterprint',()=>document.body.classList.remove('oral-print'));
+window.OralReview={classicSnapshot,
+ candidate35(word){
+  const before={s,doc,exercise};
+  try{
+   s=DB.oralStudio.sessions[DB.oralStudio.active];doc='1';exercise=false;
+   return PDF_CHARTE.produire(()=>OralCharte.pdf(null,docNames[1],editionMeta()),word);
+  }finally{s=before.s;doc=before.doc;exercise=before.exercise;}
+ },
+ saveLinked35(){const v=DB.oralStudio?.sessions?.[DB.oralStudio.active];if(linkedProject===DB&&v?.storageId)disk.save(v);},
+ refresh:render,saveProject:saveDBReference,
+ differences,
+ isExercise:()=>exercise&&app.open,
+ active:()=>app.open&&!exercise?s:DB.oralStudio?.sessions?.[DB.oralStudio.active],
+ pending:v=>v.students.filter(p=>p.ttReview===true||(p.ttReview==null&&[...(DB.oralConfig?.students||[]),...(DB.students||[])].some(t=>String(t.id)===String(p.id)&&oralNomCle(t)===oralNomCle(p)&&flagged(t)))).length,
+ go:i=>{if(!app.open)open();jump(i);}
+};
 document.getElementById('atelier-open').onclick=open;
 window.addEventListener('load',()=>{
  if(location.hash!=='#oral')return;
@@ -914,7 +988,7 @@ window.addEventListener('load',()=>{
  const cached=localStorage.getItem('DNB_Manager_Current');
  if(cached){
   const project=normalizeDB(JSON.parse(cached));
-  DB=project;refreshRestoredProject();app.dataset.restored='true';
+  DB=project;refreshRestoredProject();acceptProjectChoice();app.dataset.restored='true';
   notice='Projet repris depuis ce navigateur. Vérifier la session avant de modifier le planning.';
  }
  }catch{

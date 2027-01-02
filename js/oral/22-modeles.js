@@ -119,6 +119,7 @@ window.OralModeles=(()=>{
   const db=prepare(s,day||{},n,exercise,base);
   const old=DB,alias=window.oralConfig;
   try{
+   window.Controle?.beginEdition();
    DB=db;setupOralDatabase();
    const o=db.oralConfig;
    if([61,62,64].includes(n)&&!o.students.length)throw Error('Aucun candidat à exporter.');
@@ -142,7 +143,7 @@ window.OralModeles=(()=>{
    const pdf=PDF_CHARTE.produire(generate);
    if(s.days.length>1&&!global(n))pdf.nom=pdf.nom.replace(/\.pdf$/i,'_'+day.date+'.pdf');
    return pdf;
-  }finally{DB=old;window.oralConfig=alias;}
+  }finally{DB=old;window.oralConfig=alias;window.Controle?.endEdition();}
  }
  return {groups,titles,excel,global,grades,produce};
 })();

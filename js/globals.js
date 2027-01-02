@@ -151,7 +151,6 @@ function sanitizeDB(node, key) {
 function relinkDistribution(db) {
     if (!db || !db.distribution || typeof db.distribution !== 'object' || !Array.isArray(db.students)) return db;
     const parId = new Map(db.students.map(s => [String(s.id), s]));
-    let changes = 0;
     Object.keys(db.distribution).forEach(salle => {
         const liste = db.distribution[salle];
         if (!Array.isArray(liste)) { db.distribution[salle] = []; return; }
@@ -160,8 +159,7 @@ function relinkDistribution(db) {
         liste.forEach(entree => {
             const id = String(entree && typeof entree === 'object' ? entree.id : entree);
             const fiche = parId.get(id);
-            if (!fiche || vus.has(id)) { changes++; return; }
-            if (fiche !== entree) changes++;
+            if (!fiche || vus.has(id)) { return; }
             vus.add(id);
             relie.push(fiche);
         });
@@ -333,7 +331,7 @@ function restoreFromBackup(slotIdx) {
 
     showConfirm(`⚠️ Restaurer le Backup ${slotIdx} ?\n\nCela écrasera les données actuelles. La page va se recharger.`, () => {
         // On met ce backup en 'Current' pour que le reload le charge
-        if (!safeSetItem('DNB_Manager_Current', data)) return;
+        if (!replaceCurrentProject(data)) return;
         location.reload();
     });
 }

@@ -425,7 +425,7 @@
             const extra = c.teachers.get(id)?.noHSE ? 0 : minutes-covered;
             idle += holes;
             overtime += extra;
-            loads.push({id,count,minutes,idle:holes,hours:round(extra/60)});
+            loads.push({id,count,minutes,covered,idle:holes,hours:round(extra/60)});
         }
         return {placed:placed.size,people:loads.length,rooms:rooms.size,end,idle,hours:round(overtime/60),
             cost:round(overtime*(Number(s.rate)||0)/60),cancelled,loads,issues};

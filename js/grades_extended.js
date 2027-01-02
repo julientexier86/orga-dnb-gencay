@@ -1,28 +1,80 @@
 // === MODULE: grades_extended ===
 
-// --- NOTES MANUELLES : SAUVEGARDER ---
-function saveManualGrades() {
-    const id = document.getElementById('manualGradeStudentId').value;
-    const s = DB.students.find(st => st.id == id);
-    if(!s) return;
-    const getVal = (id) => {
-        const v = document.getElementById(id).value;
-        return (v === "") ? null : parseFloat(v);
-    };
-    const oldGrades = s.grades || {};
-    s.grades = {
-        ...oldGrades,
-        fr: getVal('mGradeFr'), math: getVal('mGradeMath'), hg: getVal('mGradeHg'),
-        emc: DB.config.splitHGEMC ? getVal('mGradeEmc') : oldGrades.emc,
-        svt: getVal('mGradeSvt'), pc: getVal('mGradePc'), tech: getVal('mGradeTech')
-    };
-    saveDB();
-    renderGrades();
-    document.getElementById('manualGradeModal').style.display = 'none';
-    if(typeof showToast === 'function') showToast("Modifications enregistrées");
+// La saisie conserve les domaines non affichés, y compris les notes d'option.
+function editGradeRecord(student) {
+    if (DB.uiState?.locked?.grades) return showToast('Déverrouiller les notes avant modification.', 'warning');
+    const modal = document.getElementById('manualGradeModal');
+    const fields = document.getElementById('manualGradeStudentId').nextElementSibling;
+    document.getElementById('manualGradeStudentId').value = student.id;
+    document.getElementById('manualGradeTitle').textContent = [student.nom,student.prenom,student.classe].filter(Boolean).join(' ');
+    const labels = CalculsDNB.gradeNames;
+    const subjects = ['fr','math','hg'];
+    if (DB.config.splitHGEMC) subjects.push('emc');
+    if (student.grades?.sci != null) subjects.push('sci');
+    else subjects.push(...(DB.config.scienceSubjects || ['SVT','PC','TECH']).map(k=>k.toLowerCase()));
+    if (student.individuel) subjects.push('lve');
+    else subjects.push('oral','genAvg');
+    const box = fields.parentElement;
+    box.style.maxHeight = '90vh';
+    box.style.overflowY = 'auto';
+    box.style.maxWidth = 'min(96vw, 600px)';
+    fields.style.gridTemplateColumns = 'repeat(auto-fit,minmax(min(100%,180px),1fr))';
+    fields.replaceChildren();
+    for (const key of subjects) {
+        const name = key === 'hg' && !DB.config.splitHGEMC ? 'HG / EMC' : labels[key];
+        const max = ['svt','pc','tech'].includes(key) && DB.config.sciencesBareme === 'sur10' ? 10 : 20;
+        const wrap = document.createElement('div');
+        const label = document.createElement('label');
+        const select = document.createElement('select');
+        const input = document.createElement('input');
+        const value = CalculsDNB.gradeValue(student.grades?.[key]);
+        label.textContent = name + ' / ' + max;
+        label.htmlFor = 'status-' + key;
+        select.id = label.htmlFor;
+        select.dataset.subject = key;
+        for (const [k,v] of [['','Non renseigné'],['number','Note'],['ABS','Absence'],['DISP','Dispense']])
+            select.add(new Option(v,k));
+        select.value = typeof value === 'number' ? 'number' : value || '';
+        input.id = 'mGrade' + key[0].toUpperCase() + key.slice(1);
+        input.type = 'number';
+        input.min = 0;
+        input.max = max;
+        input.step = 'any';
+        input.required = true;
+        input.value = typeof value === 'number' ? value : '';
+        input.setAttribute('aria-label', 'Note de ' + name + ' sur ' + max);
+        select.style.width = input.style.width = '100%';
+        select.onchange = () => { input.disabled = select.value !== 'number'; };
+        select.onchange();
+        wrap.append(label,select,input);
+        fields.append(wrap);
+    }
+    modal.style.display = 'flex';
+    fields.querySelector('select')?.focus();
 }
 
-
+function saveManualGrades() {
+    const modal = document.getElementById('manualGradeModal');
+    const id = document.getElementById('manualGradeStudentId').value;
+    const s = DB.students.find(st => String(st.id) === id);
+    if (!s || DB.uiState?.locked?.grades) return;
+    const next = {...s.grades};
+    for (const select of modal.querySelectorAll('select[data-subject]')) {
+        const key = select.dataset.subject;
+        const input = select.nextElementSibling;
+        if (select.value === 'number' && !input.reportValidity()) return;
+        const value = select.value === 'number' ? input.valueAsNumber : select.value || null;
+        if (CalculsDNB.gradeValue(next[key]) !== value && DB.uiState?.locked?.simul && ['oral','genAvg'].includes(key))
+            return showToast('Déverrouiller la simulation pour modifier l’oral ou le contrôle continu.', 'warning');
+        next[key] = value;
+    }
+    s.grades = next;
+    saveDB();
+    renderGrades();
+    renderSimulation();
+    modal.style.display = 'none';
+    showToast('Modifications enregistrées');
+}
 
 function getDetailHGEMC(student) {
     if (!student || !student.grades) return { average: null, detail: "" };

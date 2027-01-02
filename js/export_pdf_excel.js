@@ -59,6 +59,9 @@ window.exportConvocationStudents = function (targetId = null) {
 
         if (studentsToPrint.length === 0) return showToast("Aucun élève à imprimer.", 'error');
 
+        const assignments = new Map(studentsToPrint.map(p => [p, getStudentOralAssignment(p)]));
+        const unresolved = studentsToPrint.find(p => assignments.get(p)?.ambiguous);
+        if (unresolved) return showToast('Convocation suspendue. Vérifier les identifiants et passages de ' + unresolved.nom + ' ' + unresolved.prenom, 'error');
         let studentPlacement = {};
         DB.rooms.forEach(r => { (DB.distribution[r.nom] || []).forEach(s => { studentPlacement[s.id] = { room: r.nom, isTT: r.isTT }; }); });
 
@@ -67,7 +70,7 @@ window.exportConvocationStudents = function (targetId = null) {
 
             // Check for oral assignment
             // Oral DNB V2 en priorité (js/oraux_liens.js), ancien module en secours
-            const stageAssignment = getStudentOralAssignment(student);
+            const stageAssignment = assignments.get(student);
 
             // Skip if no written place AND no oral assignment
             if (!place && !stageAssignment) return;
@@ -110,12 +113,8 @@ window.exportConvocationStudents = function (targetId = null) {
 
                 // --- FIN CORRECTIF ---
 
-                let finalStart = place.isTT ? (exam.timeTT || exam.time) : exam.time;
-                const slotType = place.isTT ? 'tt' : 'std';
-                if (exam.slots && exam.slots[slotType] && exam.slots[slotType].length > 0) {
-                    finalStart = exam.slots[slotType][0].start;
-                }
-                let finalDurVal = place.isTT ? exam.durTT : exam.durStd;
+                const finalStart = getDashboardExamSlot(exam, place.isTT === true || place.isTT === 'true').start;
+                let finalDurVal = (place.isTT === true || place.isTT === 'true') ? exam.durTT : exam.durStd;
 
                 body.push([
                     dateStr.charAt(0).toUpperCase() + dateStr.slice(1),
@@ -477,6 +476,7 @@ function exportAnonymityList() {
 
 
 function saveGlobalData() {
+    window.Controle?.track();
     const d = new Date();
     const fn = `${d.getFullYear()} ${(d.getMonth() + 1).toString().padStart(2, '0')} ${d.getDate().toString().padStart(2, '0')} - Sauvegarde DNB.data`;
     const a = document.createElement('a');
@@ -669,6 +669,7 @@ function loadGlobalData() {
 
             if (typeof syncDnbRulesUI === 'function') syncDnbRulesUI();
             if (typeof optimiserImagesExistantes === 'function') optimiserImagesExistantes();
+            acceptProjectChoice(); autoSave();
             showToast("Données chargées et sécurisées !", 'success');
         } catch (err) {
             console.error(err);

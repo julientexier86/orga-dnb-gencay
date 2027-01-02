@@ -153,7 +153,7 @@ window.OralWordLayout=(()=>{
   }).join('');
   return '<w:tbl><w:tblPr><w:tblW w:w="'+tw(total)+'" w:type="dxa"/><w:tblInd w:w="'+tw(t.x)+'" w:type="dxa"/><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid>'+grid+'</w:tblGrid>'+body+'</w:tbl>';
  }
- async function download(pages,title){
+ async function download(pages,title,recipe){
   if(!pages?.length)throw Error('Aucune page à éditer.');
   const {Document,Packer}=window.docx,R=window.CHARTE_ETAT_RESSOURCES;
   const doc=new Document({title,creator:'Orga Exam',fonts:[{name:'Marianne',data:bytes(R.marianneRegular)},{name:'MarianneBold',data:bytes(R.marianneBold)}],sections:[{children:[]}]});
@@ -186,8 +186,8 @@ window.OralWordLayout=(()=>{
   const keys=doc.FontTable.fontOptionsWithKey.map(f=>f.fontKey.toUpperCase());
   const fonts='<w:fonts xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="'+rel+'"><w:font w:name="Marianne"><w:family w:val="swiss"/><w:pitch w:val="variable"/><w:embedRegular r:id="rId1" w:fontKey="{'+keys[0]+'}"/><w:embedBold r:id="rId2" w:fontKey="{'+keys[1]+'}"/></w:font></w:fonts>';
   const a=document.createElement('a');
-  a.href=URL.createObjectURL(await Packer.toBlob(doc,false,[{path:'word/document.xml',data},{path:'word/fontTable.xml',data:fonts}]));
-  a.download=title+'.docx';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+  const blob=await Packer.toBlob(doc,false,[{path:'word/document.xml',data},{path:'word/fontTable.xml',data:fonts}]);a.href=URL.createObjectURL(blob);
+  a.download=window.Controle?.file(title+'.docx',blob,recipe)||title+'.docx';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
  }
  return {capture,download};
 })();

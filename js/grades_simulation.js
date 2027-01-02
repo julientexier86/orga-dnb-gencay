@@ -20,16 +20,34 @@ function renderGrades() {
     const searchTerm = searchInput ? searchInput.value.toLowerCase().trim() : '';
 
     let displayList = DB.students.map(s => {
-        if (!s.grades) return null;
+        if (!s) return null;
         if (searchTerm && !(s.nom || '').toLowerCase().includes(searchTerm) && !(s.prenom || '').toLowerCase().includes(searchTerm)) return null;
         const calc = CalculsDNB.pourEleve(s, DB.config, { sciences: activeSciences });
-        return { ...s, moySciVal: calc.moySci, moyDNBVal: calc.moyEcrits };
+        return { ...s, grades:s.grades || {}, moySciVal: calc.moySci, moyDNBVal: calc.moyEcrits };
     }).filter(s => s !== null);
     const k = gradeSortState.key; const o = gradeSortState.order === 'asc' ? 1 : -1;
-    displayList.sort((a, b) => { let valA, valB; if (k === 'nom') { valA = a.nom; valB = b.nom; } else if (k === 'moyDNB') { valA = a.moyDNBVal || -1; valB = b.moyDNBVal || -1; } else { valA = a.grades[k] || -1; valB = b.grades[k] || -1; } if (valA < valB) return -1 * o; if (valA > valB) return 1 * o; return 0; });
+    displayList.sort((a, b) => { let valA, valB; if (k === 'nom') { valA = a.nom; valB = b.nom; } else if (k === 'moyDNB') { valA = a.moyDNBVal ?? -1; valB = b.moyDNBVal ?? -1; } else { valA = a.grades[k] ?? -1; valB = b.grades[k] ?? -1; } if (valA < valB) return -1 * o; if (valA > valB) return 1 * o; return 0; });
     const totalCount = displayList.length;
     if (!searchTerm && displayList.length > 30) { displayList = displayList.slice(0, 30); document.getElementById('gradeCountLabel').innerText = `Affichage: 30 / ${totalCount} élèves (Utilisez la recherche pour tout voir)`; } else { document.getElementById('gradeCountLabel').innerText = `${totalCount} élèves affichés`; }
-    displayList.forEach(s => { const ms = s.moySciVal !== null ? s.moySciVal.toFixed(2) : "-"; const md = s.moyDNBVal !== null ? s.moyDNBVal.toFixed(2) : "-"; tbody.innerHTML += `<tr><td>${escapeHTML(s.nom)} ${escapeHTML(s.prenom)}</td><td>${escapeHTML(s.classe || "")}</td><td style="background:#eef3f0; font-weight:bold; color:#145a32;">${md}</td><td>${s.grades.fr || "-"}</td><td>${s.grades.math || "-"}</td><td>${s.grades.hg || "-"}</td><td>${s.grades.svt || "-"}</td><td>${s.grades.pc || "-"}</td><td>${s.grades.tech || "-"}</td><td style="background:#eef0ff; font-weight:bold;">${ms}</td></tr>`; });
+    displayList.forEach(s => {
+        const row = tbody.insertRow();
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'btn btn-secondary';
+        button.style.cssText = 'background:#fff;color:#161541;border:1px solid #9aabba;padding:5px 8px;white-space:normal;';
+        button.textContent = [s.nom,s.prenom].filter(Boolean).join(' ');
+        button.setAttribute('aria-label', 'Modifier les notes de ' + button.textContent + ' ' + (s.classe || ''));
+        button.onclick = () => editGradeRecord(s);
+        row.insertCell().append(button);
+        row.insertCell().textContent = s.classe || '';
+        row.insertCell().textContent = s.moyDNBVal?.toFixed(2) ?? '—';
+        for (const k of ['fr','math','hg','svt','pc','tech']) {
+            const cell = row.insertCell();
+            cell.textContent = CalculsDNB.gradeLabel(s.grades[k], '—');
+            if (k === 'hg' && DB.config.splitHGEMC) cell.textContent += ' / EMC ' + CalculsDNB.gradeLabel(s.grades.emc,'—');
+        }
+        row.insertCell().textContent = s.moySciVal?.toFixed(2) ?? '—';
+    });
 }
 function sortGrades(key) { if (gradeSortState.key === key) { gradeSortState.order = gradeSortState.order === 'asc' ? 'desc' : 'asc'; } else { gradeSortState.key = key; gradeSortState.order = 'desc'; } renderGrades(); }
 
@@ -37,15 +55,18 @@ function filterSimulation(val) { simulSearchTerm = val.toLowerCase(); renderSimu
 
 function renderSimulation() {
     const tbody = document.querySelector('#tableSimulation tbody'); tbody.innerHTML = '';
-    const activeSciences = DB.config.scienceSubjects || ['SVT', 'PC', 'TECH'];
+    const display = value => value == null ? '—' : value.toFixed(2);
 
     let list = DB.students.map(s => {
-        if (!s.grades) return null;
+
         if (simulSearchTerm && !s.nom.toLowerCase().includes(simulSearchTerm) && !s.prenom.toLowerCase().includes(simulSearchTerm)) return null;
 
         // Calculs centralisés : js/calculs_dnb.js (testés par npm test)
-        const calc = CalculsDNB.pourEleve(s, DB.config, { sciences: activeSciences });
-        return { ...s, moyEcritsVal: calc.moyEcrits ?? 0, moyEpreuves: calc.moyEpreuves, moyGen: calc.moyGen, finalAvg: calc.finale, mention: calc.mention.court };
+        const calc = CalculsDNB.bilan(s, DB.config);
+        return { ...s, grades:s.grades || {}, moyEcritsVal: calc.moyEcrits, moyEpreuves: calc.epreuves,
+            oral: calc.individuel ? 'LVE · ' + CalculsDNB.gradeLabel(s.grades?.lve) : CalculsDNB.gradeLabel(s.grades?.oral),
+            moyGen: calc.individuel ? 'Sans objet' : calc.cc ?? CalculsDNB.gradeLabel(s.grades?.genAvg,'—'),
+            finalAvg: calc.note, mention: calc.decision + (calc.pending.length ? ' · ' + calc.pending.map(p=>p.text).join(' / ') : '') };
     }).filter(s => s !== null);
 
     // Tri et Affichage
@@ -55,7 +76,7 @@ function renderSimulation() {
         if (k === 'nom') { valA = a.nom; valB = b.nom; }
         else if (k === 'classe') { valA = a.classe; valB = b.classe; }
         else if (k === 'moyEcrit') { valA = a.moyEcritsVal; valB = b.moyEcritsVal; }
-        else if (k === 'oral') { valA = a.grades.oral || -1; valB = b.grades.oral || -1; }
+        else if (k === 'oral') { valA = a.oral ?? -1; valB = b.oral ?? -1; }
         else if (k === 'moyEpreuve') { valA = a.moyEpreuves; valB = b.moyEpreuves; }
         else if (k === 'moyGen') { valA = a.moyGen; valB = b.moyGen; }
         else if (k === 'final') { valA = a.finalAvg; valB = b.finalAvg; }
@@ -73,12 +94,12 @@ function renderSimulation() {
         tbody.innerHTML += `<tr>
                 <td>${escapeHTML(s.nom)} ${escapeHTML(s.prenom)}</td>
                 <td>${escapeHTML(s.classe || "")}</td>
-                <td style="text-align:center">${s.moyEcritsVal.toFixed(2)}</td>
-                <td style="text-align:center">${s.grades.oral !== undefined && s.grades.oral !== null ? s.grades.oral : "-"}</td>
-                <td style="text-align:center; font-weight:bold; color:#4b5254;">${s.moyEpreuves.toFixed(2)}</td>
-                <td style="text-align:center">${s.grades.genAvg !== undefined && s.grades.genAvg !== null ? s.grades.genAvg : "-"}</td>
-                <td style="background:#eef0ff; text-align:center; font-weight:bold; font-size:1.1em;">${s.finalAvg.toFixed(2)} / 20</td>
-                <td style="text-align:center; font-weight:bold; color:${color}">${s.mention}</td>
+                <td style="text-align:center">${display(s.moyEcritsVal)}</td>
+                <td style="text-align:center">${s.oral ?? "-"}</td>
+                <td style="text-align:center; font-weight:bold; color:#4b5254;">${display(s.moyEpreuves)}</td>
+                <td style="text-align:center">${s.moyGen ?? "-"}</td>
+                <td style="background:#eef0ff; text-align:center; font-weight:bold; font-size:1.1em;">${s.finalAvg == null ? '—' : display(s.finalAvg) + ' / 20'}</td>
+                <td style="text-align:center; font-weight:bold; color:${color}">${escapeHTML(s.mention)}</td>
             </tr>`;
     });
 }
@@ -252,34 +273,22 @@ window.exportRelevesNotes = function (sortMode, targetId) {
         const nFR = parse(student.grades.fr);
         const nMA = parse(student.grades.math);
 
-        // HG-EMC avec détail
-        let nHG = null, detailHG = "HG: - | EMC: -";
-        if (typeof getDetailHGEMC === "function") {
-            const resHG = getDetailHGEMC(student);
-            nHG = parse(resHG.average);
-            detailHG = (resHG.detail || "").replace(/NaN/g, "-");
-        } else {
-            nHG = parse(student.grades.hg);
-        }
-
-        // Sciences
-        let sSum = 0, sCount = 0, detSci = [];
-        if (activeSciences.includes('SVT')) { let v = parse(student.grades.svt); if (v !== null) { sSum += v; sCount++; detSci.push("SVT: " + v.toFixed(1)); } else { detSci.push("SVT: -"); } }
-        if (activeSciences.includes('PC')) { let v = parse(student.grades.pc); if (v !== null) { sSum += v; sCount++; detSci.push("PC: " + v.toFixed(1)); } else { detSci.push("PC: -"); } }
-        if (activeSciences.includes('TECH')) { let v = parse(student.grades.tech); if (v !== null) { sSum += v; sCount++; detSci.push("Tech: " + v.toFixed(1)); } else { detSci.push("Tech: -"); } }
-        const nSCI = CalculsDNB.moyenneSciences(student.grades, activeSciences, DB.config.sciencesBareme); // même règle que la simulation et les stats
-
-        // Oral
-        const nOral = parse(student.grades.oral);
-
-        const getNote = (v) => v !== null ? v.toFixed(1) + " / 20" : "Abs";
+        const calcReleve = CalculsDNB.bilan(student, DB.config);
+        const nHG = calcReleve.hg;
+        const detailHG = DB.config.splitHGEMC && !student.officialMeta
+            ? 'HG ' + (CalculsDNB.gradeLabel(student.grades.hg,'-')) + ' | EMC ' + (CalculsDNB.gradeLabel(student.grades.emc,'-'))
+            : 'Note globale';
+        const detSci = activeSciences.map(k => k + ' ' + (CalculsDNB.gradeLabel(student.grades[k.toLowerCase()],'-')));
+        const nSCI = calcReleve.moySci;
+        const nOral = calcReleve.oral;
+        const getNote = (v,raw) => v !== null ? v.toFixed(1) + ' / 20' : String(CalculsDNB.gradeLabel(raw));
 
         // --- TABLEAU ÉPREUVES ÉCRITES ---
         const bodyEcrits = [
-            ["Français", getNote(nFR), "Épreuve unique"],
-            ["Mathématiques", getNote(nMA), "Épreuve unique"],
-            ["Hist-Géo / EMC", getNote(nHG), detailHG],
-            ["Sciences", getNote(nSCI), detSci.join(' | ')]
+            ["Français", getNote(nFR,student.grades.fr), "Épreuve unique"],
+            ["Mathématiques", getNote(nMA,student.grades.math), "Épreuve unique"],
+            ["Hist-Géo / EMC", getNote(nHG,student.grades.hg), detailHG],
+            ["Sciences", getNote(nSCI,student.grades.sci), detSci.join(' | ')]
         ];
 
         doc.autoTable({
@@ -297,8 +306,8 @@ window.exportRelevesNotes = function (sortMode, targetId) {
         // --- ÉPREUVE ORALE ---
         doc.autoTable({
             startY: yPos,
-            head: [['Épreuve Orale', 'Note / 20', '']],
-            body: [["Oral de soutenance", getNote(nOral), ""]],
+            head: [[student.individuel ? 'Langue vivante' : 'Épreuve Orale', 'Note / 20', '']],
+            body: [student.individuel ? ['LVE',getNote(parse(student.grades.lve),student.grades.lve),''] : ['Oral de soutenance',getNote(nOral,student.grades.oral),'']],
             theme: 'grid',
             headStyles: { fillColor: [41, 128, 185], halign: 'center' },
             styles: { fontSize: 10, cellPadding: 4 },
@@ -308,8 +317,7 @@ window.exportRelevesNotes = function (sortMode, targetId) {
         yPos = doc.lastAutoTable.finalY + 8;
 
         // --- MOYENNE DES ÉPREUVES ---
-        const notesEpreuves = [nFR, nMA, nHG, nSCI, nOral].filter(v => v !== null);
-        const moyEpreuves = notesEpreuves.length > 0 ? (notesEpreuves.reduce((a, b) => a + b, 0) / notesEpreuves.length) : null;
+        const moyEpreuves = calcReleve.epreuves;
 
         doc.setFontSize(12); doc.setFont("helvetica", "bold"); doc.setTextColor(44, 62, 80);
         doc.text(`Moyenne des épreuves : ${moyEpreuves !== null ? moyEpreuves.toFixed(2) + " / 20" : "-"}`, 105, yPos, { align: 'center' });
@@ -318,9 +326,7 @@ window.exportRelevesNotes = function (sortMode, targetId) {
 
         // --- CONTRÔLE CONTINU (SIMULATION) ---
         // Contrôle continu avec points des enseignements facultatifs (js/calculs_dnb.js)
-        const calcReleve = CalculsDNB.pourEleve(student, DB.config, { sciences: activeSciences });
-        const moyGenAvg = parse(student.grades.genAvg) !== null ? calcReleve.moyGen : null;
-
+        const moyGenAvg = calcReleve.cc;
         if (moyGenAvg !== null) {
             doc.autoTable({
                 startY: yPos,
@@ -336,15 +342,15 @@ window.exportRelevesNotes = function (sortMode, targetId) {
 
             // --- NOTE FINALE SIMULÉE ---
             // Même calcul que la simulation et les statistiques
-            const finalAvg = calcReleve.finale;
-            const mention = calcReleve.finale >= 10 ? calcReleve.mention.label.replace('Félicitations du jury', 'Très Bien (Félicitations du jury)') : 'Non admis';
+            const finalAvg = calcReleve.note;
+            const mention = calcReleve.decision;
 
             doc.setFillColor(240, 248, 255); doc.setDrawColor(41, 128, 185); doc.setLineWidth(0.5);
             doc.rect(30, yPos, 150, 18, 'FD');
             doc.setFontSize(13); doc.setFont("helvetica", "bold"); doc.setTextColor(0);
-            doc.text(`NOTE FINALE SIMULÉE : ${finalAvg.toFixed(2)} / 20`, 105, yPos + 8, { align: 'center' });
+            doc.text(!calcReleve.complet ? 'Dossier incomplet' : `NOTE FINALE SIMULÉE : ${finalAvg.toFixed(2)} / 20`, 105, yPos + 8, { align: 'center' });
             doc.setFontSize(10); doc.setTextColor(100);
-            doc.text(`Mention estimée : ${mention}  (60% épreuves + 40% contrôle continu)`, 105, yPos + 15, { align: 'center' });
+            doc.text(!calcReleve.complet ? 'Vérifier les notes manquantes avant toute décision.' : `Mention estimée : ${mention}  (60% épreuves + 40% contrôle continu)`, 105, yPos + 15, { align: 'center' });
 
             yPos += 25;
         } else {
@@ -352,10 +358,17 @@ window.exportRelevesNotes = function (sortMode, targetId) {
             doc.setFillColor(240, 248, 255); doc.setDrawColor(41, 128, 185); doc.setLineWidth(0.5);
             doc.rect(30, yPos, 150, 12, 'FD');
             doc.setFontSize(13); doc.setFont("helvetica", "bold"); doc.setTextColor(0);
-            doc.text(`MOYENNE GÉNÉRALE : ${moyEpreuves !== null ? moyEpreuves.toFixed(2) + " / 20" : "-"}`, 105, yPos + 8, { align: 'center' });
+            doc.text(!calcReleve.complet ? 'Dossier incomplet' : `MOYENNE GÉNÉRALE : ${moyEpreuves !== null ? moyEpreuves.toFixed(2) + " / 20" : "-"}`, 105, yPos + 8, { align: 'center' });
             yPos += 20;
         }
 
+        if (calcReleve.pending.length) {
+            doc.setFontSize(9);
+            const lines = doc.splitTextToSize(calcReleve.pending.map(p=>p.text).join(' / '),175);
+            if (yPos + lines.length * 5 > 270) { doc.addPage(); yPos=30; }
+            doc.text(lines, 18, yPos);
+            yPos += lines.length * 5 + 6;
+        }
         // --- SIGNATURE ---
         if (yPos > 245) { doc.addPage(); yPos = 40; }
         doc.setFontSize(10); doc.setFont("helvetica", "normal"); doc.setTextColor(0);

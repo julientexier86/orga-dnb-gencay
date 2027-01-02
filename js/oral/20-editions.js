@@ -40,7 +40,7 @@ window.OralWord=async function(zone,title,meta){
  const widths=[1500,width-1500-(logo?1500:0)];
  const cells=[cell(widths[0],[image(R.blocMarque,84*R.blocMarqueRatio,84)]),cell(widths[1],identity)];
  if(logo){widths.push(1500);cells.push(cell(1500,[logo],{margins:{left:160}}));}
- const header=new Header({children:[table(widths,[new TableRow({children:cells})])]});
+ const header=new Header({children:[...(window.Controle?.draft()?[para('BROUILLON',18,true,'8D3220',center)]:[]),table(widths,[new TableRow({children:cells})])]});
  const date=['4','5'].includes(index)?'':'Document généré le '+window.PDF_CHARTE.dateFR();
  const page=new Paragraph({...right,spacing:{after:0},children:[new TextRun({
   font,size:14,color:gris,children:['Page ',PageNumber.CURRENT,' / ',PageNumber.TOTAL_PAGES]
@@ -138,6 +138,6 @@ window.OralWord=async function(zone,title,meta){
  const doc=new Document({title,creator:'Orga Exam',fonts:[{name:font,data:bytes(R.marianneRegular)}],
   sections:[{properties:{page:{size:{width:11906,height:16838},margin:{top:convocations?1680:2140,bottom:1050,left:795,right:795,header:convocations?220:480,footer:350}}},
    headers:{default:header},footers:date?{default:footer}:{},children:content}]});
- const url=URL.createObjectURL(await Packer.toBlob(doc));
- const a=document.createElement('a');a.href=url;a.download=title+'.docx';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
+ const blob=await Packer.toBlob(doc),url=URL.createObjectURL(blob);
+ const a=document.createElement('a');a.href=url;a.download=window.Controle?.file(title+'.docx',blob)||title+'.docx';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
 };

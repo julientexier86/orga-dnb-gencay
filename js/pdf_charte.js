@@ -210,8 +210,9 @@
         doc.save = function (nom, options) {
             const propre = nomFichier(nom);
             try { finaliser(this, propre); } catch (e) { console.warn('Pied de page PDF :', e); }
+            window.Controle?.watermark(this);
             if (capture) return capture(this, propre);
-            return saveOrig.call(this, propre, options);
+            return saveOrig.call(this, window.Controle?.file(propre,this.output("blob"),this.__recipe35)||propre, options);
         };
 
         doc.setFont(POLICE, 'normal');

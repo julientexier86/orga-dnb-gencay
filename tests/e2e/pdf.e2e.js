@@ -91,6 +91,19 @@ test('PDF : les 59 documents sont complets, homogènes et conformes à la charte
 
     const muets = [];
     for (const g of GENERATEURS) {
+        const schedule = await page.evaluate(()=>{
+            const times = [];
+            for(const e of DB.exams)for (const type of ['std','tt']){
+                for(const slot of window.getComputedSlots(e,type))times.push(slot.start,slot.end);
+                const dict=getDictationSlot(e,type);
+                if(dict)times.push(dict.start,dict.end);
+            }
+            const o=DB.oralConfig;
+            times.push(o.general.start,o.general.end);
+            for(const segment of Object.values(o.distribution||{}).flat())times.push(segment.startTime,segment.endTime);
+            for(const pause of o.pauses||[])times.push(pause.start,pause.end);
+            return [...new Set(times)];
+        });
         const avant = await page.evaluate(() => window.__docs.length);
         await page.evaluate(`(() => { ${g.js} })()`);
         for (let i = 0; i < 6; i++) {
@@ -102,6 +115,27 @@ test('PDF : les 59 documents sont complets, homogènes et conformes à la charte
             document.querySelectorAll('[id^=modal]').forEach(m => { m.style.display = 'none'; });
             document.querySelectorAll('.fen-overlay, .modal-overlay').forEach(m => { if (m.id) m.style.display = 'none'; else m.remove(); });
         });
+        if(process.env.NAMES35)fs.writeFileSync(path.join(process.env.NAMES35,g.id+'.json'),JSON.stringify(await page.evaluate(i=>({docs:window.__docs.slice(i),people:Services35.roster(),oral:DB.oralConfig,exams:DB.exams}),avant)));
+        const extracted=await page.evaluate(i=>window.__docs.slice(i).flatMap(d=>d.textes.map(x=>x.t)),avant);
+        const extra=await page.evaluate(id=>{
+            const times=[],o=DB.oralConfig;
+            if(id.startsWith('52_'))for(const slot of Object.values(o.distribution).flat())
+                times.push(getArrivalTime(slot.startTime,Number(o.convocParams?.offset??15)));
+            if(id.startsWith('58_')||id.startsWith('59_')){
+                for(const row of Object.values(oralRotation().jurys).flat())times.push(minToTime(row.debut),minToTime(row.fin));
+                for(const j of jppComplementaires()){
+                    const h=jppHoraires(j);times.push(h.debut,h.fin);
+                }
+            }
+            return times;
+        },g.id);
+        // Les deux bilans de charge expriment des durées cumulées avec la lettre h.
+        const duration=/^(13|38)_/.test(g.id);
+        const marks=extracted.flatMap(t=>[...t.matchAll(/\b([01]?\d|2[0-3])\s*([:h])\s*([0-5]\d)\b/g)]
+            .filter(m=>!duration||m[2]===':').map(m=>m[1].padStart(2,'0')+':'+m[3]));
+        const unknown=[...new Set(marks.filter(t=>!schedule.includes(t)&&!extra.includes(t)))];
+        if(process.env.CHECK_TIMES) console.log('HORAIRES',g.id,marks.length,JSON.stringify(unknown));
+        assert.deepEqual(unknown,[],g.id+' · horaires hors planning');
         if (await page.evaluate(() => window.__docs.length) === avant) muets.push(g.id);
     }
     const docs = await page.evaluate(() => window.__docs);

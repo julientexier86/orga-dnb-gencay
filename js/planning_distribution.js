@@ -223,7 +223,17 @@ function loadTeacherConvocInstructions() {
 
 window.addEventListener('load', loadTeacherConvocInstructions);
 
+function unresolvedTeacherDuties(includeOrals) {
+    if(window.Identites?.sync().length)return true;
+    return DB.teachers.some(t => {
+        const name = normalizePlanningTeacherName([t.nom,t.prenom].join(' '));
+        const duplicate = DB.teachers.filter(p => normalizePlanningTeacherName([p.nom,p.prenom].join(' ')) === name).length > 1;
+        return (duplicate && [...Object.values(DB.planning||{}), ...Object.values(DB.planningReserve||{})].some(v => normalizePlanningTeacherName(v) === name)) ||
+            (includeOrals && !oralMatch(t, DB.oralConfig?.teachers || [], DB.teachers));
+    });
+}
 window.exportConvocationTeachers = function (includeOrals = false) {
+    if (unresolvedTeacherDuties(includeOrals)) return showToast('Réaffecter les services des homonymes avant édition.', 'error');
     DB.config.schoolName = document.getElementById('schoolName').value;
     DB.config.year = document.getElementById('sessionYear').value;
     const instructionsBox = document.getElementById('txtConvocProfInstructions');
@@ -387,6 +397,7 @@ window.exportConvocationTeachersWithOrals = function () {
 };
 
 window.exportTeachersReceiptSheet = function () {
+    if (unresolvedTeacherDuties(true)) return showToast('Vérifier les homonymes avant édition.', 'error');
     if (typeof window.jspdf === 'undefined') return alert("⚠️ Librairie PDF non chargée.");
     const { jsPDF } = window.jspdf;
     const doc = new jsPDF('p', 'mm', 'a4');
@@ -481,22 +492,23 @@ function processEdtData(data, type) {
         // Cas 2 : C'est un nombre Excel (Serial Number ex: 45366.5)
         if (typeof val === 'number') {
             // Conversion Excel -> JS (Base date: 30/12/1899)
-            return new Date(Math.round((val - 25569) * 864e5));
+            const utc = new Date(Math.round((val - 25569) * 864e5));
+            return new Date(utc.getUTCFullYear(),utc.getUTCMonth(),utc.getUTCDate(),utc.getUTCHours(),utc.getUTCMinutes());
         }
 
         const str = val.toString().trim().toLowerCase();
 
-        // Cas 3 : Format Texte Français "lundi 16/03 à 09h30" (Votre cas CSV)
-        // Regex souple : cherche jour/mois et heure:minute
-        const match = str.match(/(\d{1,2})[\/|-](\d{1,2}).*?(\d{1,2})[h|:](\d{1,2})/);
-        if (match) {
-            const d = parseInt(match[1]);
-            const m = parseInt(match[2]) - 1; // Mois 0-11
-            const hr = parseInt(match[3]);
-            const mn = parseInt(match[4]);
-            return new Date(refYear, m, d, hr, mn);
+        if (/^\d{4}-\d\d-\d\d[t ]/.test(str)) {
+            const iso = new Date(val);
+            return Number.isFinite(+iso) ? iso : null;
         }
-
+        const match = str.match(/(\d{1,2})[\/-](\d{1,2})(?:[\/-](\d{4}|\d{2}))?.*?(\d{1,2})[h:](\d{1,2})/);
+        if (match) {
+            const d = +match[1], m = +match[2]-1;
+            const year = match[3] ? Number(match[3])+(match[3].length===2?2000:0) : refYear;
+            const parsed = new Date(year,m,d,+match[4],+match[5]);
+            return parsed.getMonth()===m && parsed.getDate()===d && parsed.getHours()===+match[4] && parsed.getMinutes()===+match[5] ? parsed : null;
+        }
         return null;
     };
 
@@ -565,53 +577,39 @@ function processEdtData(data, type) {
     renderPlanning();
     autoSave();
 }
-// --- CORRECTION ULTIME : COMPARAISON EN MINUTES (IGNORE ANNÉE/SECONDES) ---
+// null indique une correspondance ambiguë. Une initiale ne suffit pas entre homonymes.
+function matchesEdtTeacher(profObj,c) {
+    if (c.profId != null && profObj.id != null) return String(c.profId) === String(profObj.id);
+    const clean = name => String(name || '').toUpperCase().normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '').replace(/[^A-Z0-9]+/g, ' ').trim()
+        .replace(/^(MME|M|MR|MELLE|DR|PR) /, '');
+    const matches = (p, key) => {
+        const last = clean(p.nom), first = clean(p.prenom);
+        return last && (key === last || key === last+' '+first || key === first+' '+last || (first && key === last+' '+first[0]));
+    };
+    const key = clean(c.profName);
+    if (!matches(profObj, key)) return false;
+    return (DB.teachers || []).filter(p => matches(p, key)).length > 1 ? null : true;
+}
+
 function getProfStatusForSlot(profObj, slotStartISO, slotEndISO) {
     if (!DB.edt || (!DB.edt.cancelled && !DB.edt.maintained)) return { code: 'UNKNOWN', label: '' };
 
     const sStart = new Date(slotStartISO);
     const sEnd = new Date(slotEndISO);
 
-    // Convertisseur Date -> Minutes depuis minuit (ex: 10h30 -> 630)
-    const getMins = (d) => d.getHours() * 60 + d.getMinutes();
-
-    // Plage du créneau de surveillance (en minutes)
-    const slotMinStart = getMins(sStart);
-    const slotMinEnd = getMins(sEnd);
-
-    // Nettoyage Nom (Tokenisation)
-    const blackList = ['M', 'MME', 'MR', 'MELLE', 'DR', 'PR', 'LE', 'LA', 'DE', 'DU', 'VON', 'VAN'];
-    const getTokens = (str) => str.toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Z]/g, " ").split(" ").filter(w => w.length > 1 && !blackList.includes(w));
-    const dbTokens = getTokens(profObj.nom + " " + (profObj.prenom || ""));
-
-    const isInList = (list) => {
-        return list.some(c => {
-            // 1. Vérification JOUR / MOIS (On ignore l'année pour éviter les bugs 2025/2026)
-            if (c.start.getDate() !== sStart.getDate() || c.start.getMonth() !== sStart.getMonth()) {
-                return false;
-            }
-
-            // 2. Vérification HORAIRE par Minutes
-            const courseMinStart = getMins(c.start);
-            const courseMinEnd = getMins(c.end);
-
-            // Formule de chevauchement mathématique stricte :
-            // (DebutA < FinB) ET (FinA > DebutB)
-            // Ex: Cours 10h30(630)-11h30(690) vs Surv 11h00(660)-11h30(690)
-            // 630 < 690 (Vrai) ET 690 > 660 (Vrai) -> MATCH !
-            const overlap = (courseMinStart < slotMinEnd) && (courseMinEnd > slotMinStart);
-
-            if (!overlap) return false;
-
-            // 3. Vérification NOM (Tokens)
-            const csvTokens = getTokens(c.profName);
-            return csvTokens.some(token => dbTokens.includes(token)) ||
-                dbTokens.some(token => csvTokens.includes(token));
-        });
-    };
+    let ambiguous = false;
+    const isInList = list => (list || []).some(c => {
+        if (!(new Date(c.start) < sEnd && new Date(c.end) > sStart)) return false;
+        const result = matchesEdtTeacher(profObj,c);
+        if (result === null) ambiguous = true;
+        return result;
+    });
 
     if (isInList(DB.edt.maintained)) return { code: 'BUSY_CLASS', label: '🔴 (Maintenu)' };
-    if (isInList(DB.edt.cancelled)) return { code: 'DUE', label: '🟢 DÛ' };
+    const due = isInList(DB.edt.cancelled);
+    if (ambiguous) return {code:'BUSY_CLASS', label:'Identité EDT à vérifier'};
+    if (due) return { code: 'DUE', label: '🟢 DÛ' };
 
     return { code: 'FREE', label: '⚪ HSE' };
 }
@@ -719,7 +717,10 @@ window.getFullDate = function (dateStr, timeStr) {
 
 window.getTeacherPlanningName = function (teacher) {
     if (!teacher) return "";
-    return normalizePlanningTeacherName(`${teacher.nom || ""} ${teacher.prenom || ""}`);
+    const base = p => normalizePlanningTeacherName([p.nom,p.prenom].join(' '));
+    const name = base(teacher);
+    return teacher.id != null && (DB.teachers || []).filter(p => base(p) === name).length > 1
+        ? name + ' [' + teacher.id + ']' : name;
 };
 
 function normalizePlanningTeacherName(name) {
@@ -763,6 +764,7 @@ function getPlanningSlotForKey(parts) {
     if (!exam || !type || Number.isNaN(slotIdx)) return null;
 
     if (type === 'dict') {
+        if (slotIdx !== 0) return null;
         const room = DB.rooms && DB.rooms.find(r => r.nom === parts[1]);
         return getDictationSlot(exam, room || 'std');
     }
@@ -798,6 +800,7 @@ function getPlanningDuty(key) {
 
     const expectedType = (room.isTT === true || room.isTT === 'true') ? 'tt' : 'std';
     if (parsed.type !== expectedType && parsed.type !== 'dict') return null;
+    if (parsed.type === 'dict' && key !== getDictationKey(parsed.examIdx, parsed.roomName)) return null;
 
     const limit = parsed.type === 'dict' ? 1 : (room.nbSurv || DB.config.nbSurv || 1);
     if (parsed.survIdx < 0 || parsed.survIdx >= limit) return null;
@@ -823,11 +826,13 @@ function getReserveDuty(key) {
 
 function cleanupPlanningAssignments() {
     if (!DB.planning) DB.planning = {};
+    window.Identites?.sync();
     const knownTeachers = getTeacherNameSet();
     let changed = false;
 
     Object.keys(DB.planning).forEach(key => {
         const cleanName = normalizePlanningTeacherName(DB.planning[key]);
+        if (cleanName.startsWith("À identifier · ")) return;
         if (!cleanName || !knownTeachers.has(cleanName) || !getPlanningDuty(key)) {
             delete DB.planning[key];
             changed = true;
@@ -842,6 +847,7 @@ function cleanupPlanningAssignments() {
     const reserves = ensurePlanningReserve();
     Object.keys(reserves).forEach(key => {
         const cleanName = normalizePlanningTeacherName(reserves[key]);
+        if (cleanName.startsWith("À identifier · ")) return;
         if (!cleanName || !knownTeachers.has(cleanName) || !getReserveDuty(key)) {
             delete reserves[key];
             changed = true;
@@ -1219,48 +1225,20 @@ function renderPlanningProfs() {
 }
 
 // Shared logic for teacher hours data
-function getTeacherHoursData(cleanFn) {
-    let rawData = [];
+function getTeacherHoursData() {
+    const rawData = [];
+    const examDays = new Set((DB.exams || []).map(e => e.date));
+    const due = new Map(DB.teachers.map(t=>[t,0]));
+    for (const course of DB.edt?.cancelled || []) {
+        const start = new Date(course.start), end = new Date(course.end);
+        if (!(end > start)) continue;
+        const day = [start.getFullYear(),String(start.getMonth()+1).padStart(2,'0'),String(start.getDate()).padStart(2,'0')].join('-');
+        if (!examDays.has(day)) continue;
+        const people = DB.teachers.filter(t => matchesEdtTeacher(t,course) === true);
+        if (people.length === 1) due.set(people[0],due.get(people[0])+(end-start)/60000);
+    }
     DB.teachers.forEach(t => {
-        const dbNom = cleanFn(t.nom);
-        const dbInitial = t.prenom ? cleanFn(t.prenom).charAt(0) : "";
-
-        // Calcul Heures Libérées (Source : Excel "Annulés" / Dû)
-        let minutesDue = 0;
-        const sourceList = (DB.edt && DB.edt.cancelled) ? DB.edt.cancelled : [];
-
-        sourceList.forEach(cours => {
-            const xlsName = cleanFn(cours.profName);
-            if (xlsName.includes(dbNom)) {
-                const normalize = (s) => s ? s.toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[-.]/g, " ").trim() : "";
-                const dbNomClean = normalize(dbNom);
-                const xlsNameClean = normalize(xlsName);
-                const dbTokens = dbNomClean.split(/\s+/).filter(t => t.length > 0);
-                const xlsTokens = xlsNameClean.split(/\s+/).filter(t => t.length > 0);
-
-                let match = true;
-                let remainingXlsTokens = [...xlsTokens];
-
-                for (const token of dbTokens) {
-                    const idx = remainingXlsTokens.indexOf(token);
-                    if (idx === -1) { match = false; break; }
-                    remainingXlsTokens.splice(idx, 1);
-                }
-
-                if (match && remainingXlsTokens.length > 0) {
-                    const dbInitClean = dbInitial ? normalize(dbInitial) : "";
-                    const remainderStr = remainingXlsTokens.join(" ");
-                    if (dbInitClean && remainderStr !== dbInitClean && !remainderStr.startsWith(dbInitClean)) match = false;
-                }
-
-                if (match) {
-                    let start = new Date(cours.start);
-                    let end = new Date(cours.end);
-                    if (!isNaN(start) && !isNaN(end)) minutesDue += (end - start) / 60000;
-                }
-            }
-        });
-
+        const minutesDue = due.get(t);
         // Calcul Heures Faites (Source : Planning actuel)
         let minutesDone = 0;
         const fullName = window.getTeacherPlanningName(t);
@@ -1427,16 +1405,6 @@ function renderProfPlanningMatrix(container) {
         return h * 60 + m;
     };
 
-    // Normalisation "Mots Clés" (La même que l'import)
-    const normalize = (s) => s.toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Z]/g, " ").split(" ").filter(w => w.length > 1);
-
-    const namesMatch = (n1, n2) => {
-        const t1 = normalize(n1);
-        const t2 = normalize(n2);
-        // Si au moins un mot de plus de 2 lettres correspond, c'est bon
-        return t1.some(w => t2.includes(w)) || t2.some(w => t1.includes(w));
-    };
-
     // 2. Préparation des colonnes (Créneaux)
     let columns = [];
 
@@ -1534,36 +1502,13 @@ function renderProfPlanningMatrix(container) {
             } else if (reserveLabel) {
                 html += `<td style="background-color:#6b4a72; color:white; border:1px solid white;">${reserveLabel}</td>`;
             } else {
-                // B. COURS MAINTENU (Priorité 2 : Gris Foncé)
-                // On vérifie dans la liste ROUGE importée
-                let isBusy = false;
-                const listMaintained = (DB.edt && DB.edt.maintained) ? DB.edt.maintained : [];
-
-                isBusy = listMaintained.some(c => {
-                    // 1. Vérif Nom
-                    if (!namesMatch(c.profName, t.nom)) return false;
-                    // 2. Vérif Jour
-                    if (c.dayKey !== col.dayKey) return false;
-                    // 3. Vérif Chevauchement (Minutes)
-                    // (StartA < EndB) ET (EndA > StartB)
-                    return (c.startMin < col.minEnd && c.endMin > col.minStart);
-                });
-
+                const edt = getProfStatusForSlot(t, window.getFullDate(col.date,col.start), window.getFullDate(col.date,col.end));
+                const isBusy = edt.code === 'BUSY_CLASS';
                 if (isBusy) {
                     html += `<td style="background-color:#23282a; color:white; opacity:0.9;">Cours</td>`;
                 }
                 else {
-                    // C. COURS ANNULÉ (Priorité 3 : Vert)
-                    // On vérifie dans la liste VERTE importée
-                    let isFree = false;
-                    const listCancelled = (DB.edt && DB.edt.cancelled) ? DB.edt.cancelled : [];
-
-                    isFree = listCancelled.some(c => {
-                        if (!namesMatch(c.profName, t.nom)) return false;
-                        if (c.dayKey !== col.dayKey) return false;
-                        return (c.startMin < col.minEnd && c.endMin > col.minStart);
-                    });
-
+                    const isFree = edt.code === 'DUE';
                     if (isFree) {
                         html += `<td style="background-color:#2f6f5e; color:white; cursor:pointer;" title="Cours annulé">Dispo</td>`;
                     } else {
@@ -2164,24 +2109,10 @@ window.autoFillPlanning = function () {
 	        const nbSurv = DB.config.nbSurv || 1;
     let countDue = 0, countHSE = 0, countDict = 0;
 
-    // --- COMPARATEUR DE NOMS (Mots clés) ---
-    // Gère "CONAN-JANIN" vs "CONAN"
-    const normalize = (s) => s.toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Z]/g, " ").split(" ").filter(w => w.length > 2);
-    const namesMatch = (n1, n2) => {
-        const t1 = normalize(n1);
-        const t2 = normalize(n2);
-        // Si un mot de 3 lettres+ est commun, c'est la même personne
-        return t1.some(w => t2.includes(w)) || t2.some(w => t1.includes(w));
-    };
-
     // --- BOUCLE PAR PHASES ---
     ['PHASE_DUE', 'PHASE_HSE'].forEach(phase => {
 
         DB.exams.forEach((exam, examIdx) => {
-            // Récupération de la date de l'examen (Jour/Mois)
-            const [y, mStr, dStr] = exam.date.split('-');
-            const examDayKey = `${parseInt(dStr)}/${parseInt(mStr) - 1}`; // ex: "16/2" pour 16 mars
-
             const activeRooms = DB.rooms.filter(r => (DB.distribution[r.nom] || []).length > 0);
 
             activeRooms.forEach(room => {
@@ -2190,91 +2121,27 @@ window.autoFillPlanning = function () {
                 const slotType = isRTt ? 'tt' : 'std';
 
                 slots.forEach((slot, sIdx) => {
-                    // Conversion créneau exam en minutes
-                    const [h1, m1] = slot.start.split(':').map(Number);
-                    const [h2, m2] = slot.end.split(':').map(Number);
-                    const sStartMin = h1 * 60 + m1;
-                    const sEndMin = h2 * 60 + m2;
-
-                    // On remplit les N places
-                    const limit = room.nbSurv || 1; // <--- MODIFICATION ICI
+                    const start = window.getFullDate(exam.date,slot.start);
+                    const end = window.getFullDate(exam.date,slot.end);
+                    const limit = room.nbSurv || nbSurv;
 
                     // On remplit les N places de CETTE salle
                     for (let i = 0; i < limit; i++) {
                         const planKey = `${examIdx}_${room.nom}_${slotType}_${sIdx}_${i}`;
 
-                        let bestCandidate = null;
-
-                        if (phase === 'PHASE_DUE') {
-                            // On cherche un prof LIBÉRÉ
-                            // 1. On filtre l'Excel pour ne garder que ceux du BON JOUR et BON HORAIRE
-                            const availableProfs = DB.edt.cancelled.filter(c => {
-                                // Même jour ?
-                                if (c.dayKey !== examDayKey) return false;
-                                // Chevauchement ? (CoursDebut < SurvFin ET CoursFin > SurvDebut)
-                                if (!(c.startMin < sEndMin && c.endMin > sStartMin)) return false;
-                                return true;
-                            });
-
-                            // 2. On essaie de trouver ces profs dans notre base
-                            for (let c of availableProfs) {
-                                const dbProf = DB.teachers.find(t => namesMatch(t.nom, c.profName));
-                                if (!dbProf) continue; // Prof excel non trouvé en base
-
-                                const fullName = window.getTeacherPlanningName(dbProf);
-                                // 3. Est-il déjà occupé ailleurs ?
-                                if (window.checkTeacherCollision(fullName, exam.date, slot.start, slot.end, planKey)) continue;
-
-                                // 4. Est-il dans la liste ROUGE (Maintenu) ?
-                                const isRed = DB.edt.maintained && DB.edt.maintained.some(m =>
-                                    m.dayKey === examDayKey &&
-                                    (m.startMin < sEndMin && m.endMin > sStartMin) &&
-                                    namesMatch(m.profName, fullName)
-                                );
-                                if (isRed) continue;
-
-                                bestCandidate = fullName;
-                                break; // On a trouvé un DÛ ! On le prend.
-                            }
-                            if (bestCandidate) countDue++;
+                        // La deuxième passe complète uniquement les postes encore vacants.
+                        if (DB.planning[planKey]) continue;
+                        const due = phase === 'PHASE_DUE';
+                        const candidates = due ? DB.teachers : [...DB.teachers].sort(() => 0.5 - Math.random());
+                        const winner = candidates.find(t => {
+                            const status = getProfStatusForSlot(t,start,end).code;
+                            if (due ? status !== 'DUE' : (status !== 'FREE' || t.noHSE === true)) return false;
+                            return !window.checkTeacherCollision(window.getTeacherPlanningName(t),exam.date,slot.start,slot.end,planKey);
+                        });
+                        if (winner) {
+                            DB.planning[planKey] = window.getTeacherPlanningName(winner);
+                            if (due) countDue++; else countHSE++;
                         }
-                        else {
-                            // ===========================================
-                            // PHASE HSE (Bouchage de trous)
-                            // ===========================================
-
-                            // On mélange les profs pour l'équité
-                            const shuffled = [...DB.teachers].sort(() => 0.5 - Math.random());
-
-                            const winner = shuffled.find(t => {
-                                // 1. Vérification REFUS HSE (Nouveau !)
-                                // Si le prof a coché "Non", on le saute direct
-                                if (t.noHSE === true) return false;
-
-                                // 2. Vérifications Classiques
-                                const name = window.getTeacherPlanningName(t);
-
-                                // Collision Planning ?
-                                if (window.checkTeacherCollision(name, exam.date, slot.start, slot.end, planKey)) return false;
-
-                                // Liste Rouge (Maintenus) ?
-                                const isRed = DB.edt.maintained && DB.edt.maintained.some(m =>
-                                    m.dayKey === examDayKey &&
-                                    (m.startMin < sEndMin && m.endMin > sStartMin) &&
-                                    namesMatch(m.profName, name)
-                                );
-                                if (isRed) return false;
-
-                                return true;
-                            });
-
-                            if (winner) {
-                                bestCandidate = window.getTeacherPlanningName(winner);
-                                countHSE++;
-                            }
-                        }
-
-                        if (bestCandidate) DB.planning[planKey] = bestCandidate;
                     }
                 });
             });
@@ -2745,8 +2612,6 @@ window.applyPlanningSimulation = function () {
 // --- FONCTION D'OPTIMISATION AVANCÉE (Bouche-trous + Échanges) ---
 window.optimizePlanningMoves = function (silentMode = false) {
 
-    if (!silentMode) {
-    }
 
     let fillsCount = 0;
     let swapsCount = 0;

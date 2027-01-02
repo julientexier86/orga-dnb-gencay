@@ -31,24 +31,31 @@ function oralSalleDuJury(juryId) {
  * Passage à l'oral d'un élève de la base générale.
  * @returns {null | {source, date, time, end, juryName, room}}
  */
+// Les anciennes bases Oral ont parfois leurs propres identifiants.
+function oralMatch(person, rows, directory) {
+    const id = String(person.id ?? '');
+    const exact = id ? rows.filter(p => String(p.id ?? '') === id) : [];
+    if (exact.length) return exact;
+    const key = oralNomCle(person);
+    const matches = rows.filter(p => key !== '|' && oralNomCle(p) === key);
+    if (!matches.length) return [];
+    if (matches.length > 1 || directory.filter(p => oralNomCle(p) === key).length > 1 ||
+        directory.some(p => p !== person && p.id != null && String(p.id) !== id && String(p.id) === String(matches[0].id))) return null;
+    return matches;
+}
+
 function getStudentOralAssignment(student) {
     if (!student) return null;
     const oc = DB.oralConfig;
     if (oc && oc.distribution && Object.keys(oc.distribution).length) {
-        const cle = oralNomCle(student);
-        for (const juryId of Object.keys(oc.distribution)) {
-            for (const slot of oc.distribution[juryId] || []) {
-                const ok = (slot.students || []).some(s => String(s.id) === String(student.id) || oralNomCle(s) === cle);
-                if (ok) {
-                    return {
-                        source: 'v2', date: (oc.general && oc.general.date) || '',
-                        time: slot.startTime || '', end: slot.endTime || '',
-                        juryName: juryId, room: oralSalleDuJury(juryId)
-                    };
-                }
-            }
-        }
-        return null;
+        const rows = Object.entries(oc.distribution).flatMap(([juryId, slots]) =>
+            (slots || []).flatMap(slot => (slot.students || []).map(p => ({ ...p, slot, juryId }))));
+        const found = oralMatch(student, rows, DB.students || []);
+        if (!found || found.length > 1) return { ambiguous:true };
+        if (!found.length) return null;
+        const { slot, juryId } = found[0];
+        return { source:'v2', date:oc.general?.date || '', time:slot.startTime || '',
+            end:slot.endTime || '', juryName:juryId, room:oralSalleDuJury(juryId) };
     }
     // Secours : ancien module (projets antérieurs)
     if (DB.stage && Array.isArray(DB.stage.planning)) {
@@ -68,17 +75,32 @@ function getStudentOralAssignment(student) {
 function getTeacherOralDuties(teacher) {
     if (!teacher) return [];
     const oc = DB.oralConfig;
-    const cle = oralNomCle(teacher);
-    if (oc && Array.isArray(oc.teachers) && oc.teachers.some(t => t.jury)) {
-        const moi = oc.teachers.filter(t => t.jury && (String(t.id) === String(teacher.id) || oralNomCle(t) === cle));
+    if (oc && (oc.modeJury === 'classe' || oc.teachers?.some(t => t.jury))) {
+        const matched = oralMatch(teacher, oc.teachers || [], DB.teachers || []);
+        const moi = (matched || []).filter(t => t.jury);
         const date = (oc.general && oc.general.date) || '';
-        return [...new Set(moi.map(t => t.jury))].map(juryId => {
+        const duties = [...new Set(moi.map(t => t.jury))].map(juryId => {
             const slots = ((oc.distribution || {})[juryId] || []).filter(s => s.startTime);
             const fiche = moi.find(t => t.jury === juryId) || {};
-            const start = slots.length ? slots[0].startTime : (fiche.startTime || (oc.general && oc.general.start) || '');
-            const end = slots.length ? slots[slots.length - 1].endTime : (fiche.endTime || (oc.general && oc.general.end) || '');
+            const comp = oc.modeJury==='classe' && jppComplementaires().find(j=>j.nom===juryId);
+            const hours = comp && jppHoraires(comp);
+            const start = hours ? hours.debut : slots.length ? slots[0].startTime : (fiche.startTime || (oc.general && oc.general.start) || '');
+            const end = hours ? hours.fin : slots.length ? slots[slots.length - 1].endTime : (fiche.endTime || (oc.general && oc.general.end) || '');
             return { date, start, end, room: oralSalleDuJury(juryId) || 'Salle ?', group: `Jury ${juryId}` };
         });
+        if (oc.modeJury === 'classe') {
+            for (const [jury, segments] of Object.entries(oralRotation().jurys)) {
+                for (const r of segments) {
+                    if (!r.membre || r.sansPassage || !r.passages || teacher.id == null ||
+                        String(r.membre.id) !== String(teacher.id)) continue;
+                    const group = 'Jury ' + jury;
+                    const start = minToTime(r.debut), end = minToTime(r.fin);
+                    if (!duties.some(d => d.group === group && d.start <= start && d.end >= end))
+                        duties.push({date, start, end, room:oralSalleDuJury(jury) || 'Salle ?', group});
+                }
+            }
+        }
+        return duties.sort((a,b) => a.start.localeCompare(b.start));
     }
     if (!DB.stage || !DB.stage.juries || !DB.stage.config) return [];
     return DB.stage.juries

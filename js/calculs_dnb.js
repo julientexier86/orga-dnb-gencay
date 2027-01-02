@@ -85,7 +85,7 @@
     /** Contrôle continu sur 20, avec les points des enseignements facultatifs. */
     function controleContinu(grades, nbDisciplines) {
         const base = validNum(grades && grades.genAvg);
-        if (base === null || base <= 0) return 0;
+        if (base === null || base < 0) return 0;
         const bonus = ['facultatif', 'facultatif2'].reduce((t, k) => {
             const n = validNum(grades[k]);
             return t + (n !== null && n > 10 ? n - 10 : 0);
@@ -119,10 +119,12 @@
             const notes = [[validNum(g.fr), 2], [validNum(g.math), 2], [hgemc.note, 2], [moySci, 2], [validNum(g.lve), 2]]
                 .filter(([v]) => v !== null);
             const poids = notes.reduce((t, [, c]) => t + c, 0);
-            const finale = poids ? notes.reduce((t, [v, c]) => t + v * c, 0) / poids : 0;
+            const score = poids ? notes.reduce((t, [v, c]) => t + v * c, 0) / poids : 0;
+            const officielle = opts.finaleOfficielle ? validNum(g.finalAvg) : null;
+            const finale = officielle ?? score;
             return {
-                moySci, moyEcrits, nbEcrits: ecrits.length, moyEpreuves: finale, moyGen: 0, finale,
-                aDesNotes: finale > 0, incomplet, individuel: true, mention: mentionDNB(finale)
+                moySci, moyEcrits, nbEcrits: ecrits.length, moyEpreuves: score, moyGen: 0, finale,
+                aDesNotes: poids > 0 || officielle !== null, incomplet, individuel: true, mention: mentionDNB(finale)
             };
         }
 
@@ -132,13 +134,12 @@
 
         const moyGen = controleContinu(g, opts.nbDisciplinesCC);
         let finale = 0;
-        const officielle = validNum(g.finalAvg) || 0;
-        if (opts.finaleOfficielle && officielle > 0) finale = officielle;
-        else if (moyGen > 0 && moyEpreuves > 0) finale = moyGen * 0.4 + moyEpreuves * 0.6;
-        else if (moyEpreuves > 0) finale = moyEpreuves;
-        else if (moyGen > 0) finale = moyGen;
-
-        const aDesNotes = finale > 0;
+        const officielle = opts.finaleOfficielle ? validNum(g.finalAvg) : null;
+        const avecCC = validNum(g.genAvg) !== null;
+        if (officielle !== null) finale = officielle;
+        else if (avecCC && epreuves.length) finale = moyGen * 0.4 + moyEpreuves * 0.6;
+        else finale = epreuves.length ? moyEpreuves : moyGen;
+        const aDesNotes = officielle !== null || avecCC || epreuves.length > 0;
         return {
             moySci, moyEcrits, nbEcrits: ecrits.length, moyEpreuves, moyGen, finale, aDesNotes, incomplet,
             individuel: false, mention: mentionDNB(finale)
@@ -161,7 +162,52 @@
         return calculerDNB(student && student.grades, optionsDepuisConfig(config, Object.assign({ individuel: !!(student && student.individuel) }, extra || {})));
     }
 
-    const api = { pourEleve, validNum, moyenne, moyenneSciences, noteHGEMC, detailHGEMC, controleContinu, mentionDNB, calculerDNB, optionsDepuisConfig, MENTIONS };
+    // Les statuts ne sont jamais transformés en notes, même pour une dispense.
+    function gradeValue(value) {
+        const code = String(value ?? '').trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/\.$/, '');
+        if (/^(ABS|ABSENT|ABSENTE|ABSENCE|ABJ|ABI)$/.test(code)) return 'ABS';
+        if (/^(DIS|DISP|DISPENSE|DISPENSEE)$/.test(code)) return 'DISP';
+        return validNum(value);
+    }
+
+    function gradeLabel(value, missing = 'Non renseigné') {
+        const n = gradeValue(value);
+        return n === 'ABS' ? 'Absence' : n === 'DISP' ? 'Dispense' : n ?? missing;
+    }
+
+    const gradeNames = {
+        fr:'Français', math:'Mathématiques', hg:'HG', emc:'EMC', svt:'SVT', pc:'Physique-chimie',
+        tech:'Technologie', sci:'Sciences', oral:'Oral', lve:'LVE', genAvg:'Contrôle continu'
+    };
+
+    // Les moyennes partielles restent consultables, sans décision simulée.
+    function bilan(student, config = {}, officielle = false) {
+        const g = student.grades || {};
+        // Les imports officiels contiennent déjà la moyenne pondérée HG-EMC.
+        const split = !!config.splitHGEMC && !student.officialMeta;
+        const c = pourEleve(student, config, { finaleOfficielle: officielle, hgemcSepare: split });
+        const importe = officielle && validNum(g.finalAvg) !== null;
+        const active = ['fr','math','hg'];
+        if (split) active.push('emc');
+        if (gradeValue(g.sci) !== null) active.push('sci');
+        else active.push(...(config.scienceSubjects || SCIENCES_PAR_DEFAUT).map(k=>k.toLowerCase()));
+        active.push(c.individuel ? 'lve' : 'oral');
+        // Une simulation sans contrôle continu reste possible. Si un statut est
+        // signalé explicitement, il ne doit pas disparaître dans la simulation.
+        if (!c.individuel && gradeValue(g.genAvg) !== null) active.push('genAvg');
+        const pending = active.filter(k => validNum(g[k]) === null).map(k => ({
+            subject:k, code:gradeValue(g[k]), text:(gradeNames[k] || k) + ' · ' + gradeLabel(g[k])
+        }));
+        const complet = importe || (!student.officialMeta && c.nbEcrits === 4 && !pending.length);
+        const decision = complet ? c.mention.court : 'Incomplet';
+        return { ...c, complet, pending, hg: noteHGEMC(g, split),
+            note: complet ? c.finale : null, decision,
+            epreuves: c.nbEcrits || validNum(c.individuel ? g.lve : g.oral) !== null ? c.moyEpreuves : null,
+            cc: c.individuel || validNum(g.genAvg) === null ? null : c.moyGen,
+            oral: c.individuel ? null : validNum(g.oral) };
+    }
+
+    const api = { gradeValue, gradeLabel, gradeNames, bilan, pourEleve, validNum, moyenne, moyenneSciences, noteHGEMC, detailHGEMC, controleContinu, mentionDNB, calculerDNB, optionsDepuisConfig, MENTIONS };
     root.CalculsDNB = api;
     root.validNum = validNum;
     if (typeof module !== 'undefined' && module.exports) module.exports = api;

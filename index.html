@@ -159,6 +159,8 @@
                     </div>
                 </div>
 
+                <div class="card" id="direction35"></div>
+                <div id="controlSummary" class="card"></div>
                 <div id="dashboardKpis" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap:15px; margin-bottom:20px;"></div>
 
                 <div class="card">
@@ -901,6 +903,7 @@ Aucune sortie anticipée n'est autorisée. Vous devez rester assis et silencieux
                         <i class="fas fa-info-circle"></i> Aide Import EDT
                     </button>
 
+                    <button type="button" class="btn btn-secondary" onclick="Controle.open('edt')">Correspondances et année EDT</button>
                     <button type="button" class="btn btn-pont-pronote" data-pont-pronote="planning"
                         title="Lire les emplois du temps directement dans PRONOTE (Espace Direction, lecture seule)">
                         ⚡ Récupérer depuis PRONOTE
@@ -2791,6 +2794,13 @@ En cas de difficulté, prévenir immédiatement le secrétariat d'examen.</texta
 <script src="js/oral/23-rendu.js"></script>
 <script src="js/oral/24-word.js"></script>
 <script src="js/oral/17-atelier.js"></script>
+<dialog id="controle34" aria-label="Centre de contrôle"></dialog>
+<script src="js/identites.js"></script>
+<dialog id="desk35" aria-labelledby="titre35"></dialog>
+<script src="js/controle.js"></script>
+<script src="js/memoire35.js"></script>
+<script src="js/services35.js"></script>
+<script src="js/direction35.js"></script>
 </body>
 
 </html>

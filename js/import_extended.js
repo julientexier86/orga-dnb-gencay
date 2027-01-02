@@ -99,7 +99,7 @@ function openMappingModal(headers, mapping, fields, data) {
         descMergeEl.textContent = "Met à jour la matière/civilité si le prof existe déjà.";
     } else {
         titleEl.textContent = "📊 Importation des Notes";
-        descMergeEl.textContent = "Ajoute/Modifie les notes des élèves existants sans toucher aux autres.";
+        descMergeEl.textContent = "Les cellules vides conservent les notes existantes. ABS signale une absence, DISP une dispense. Le zéro est une note.";
     }
 
     let html = `<table style="width:100%; border-collapse: collapse;">
@@ -180,7 +180,7 @@ function executeImport(data, mapping, isStrictReplace) {
             const resolve = (key) => {
                 if (!mapping[key]) return student.grades?.[key] ?? null;
                 const valExcel = row[mapping[key]];
-                const valClean = cleanNumber(valExcel);
+                const valClean = CalculsDNB.gradeValue(valExcel);
                 return valClean !== null ? valClean : (isStrictReplace ? null : (student.grades?.[key] ?? null));
             };
             student.grades = {
@@ -198,6 +198,7 @@ function executeImport(data, mapping, isStrictReplace) {
 
     if(typeof saveDB === 'function') saveDB();
     renderGrades();
+    renderSimulation();
     showImportReport(countSuccess, notFound);
 }
 
@@ -295,7 +296,7 @@ function finalizeGeneralImport(data, type) {
             const student = findStudentSecure(row[kNom], kPrenom ? row[kPrenom] : null, kClasse ? row[kClasse] : null, null);
             if(student) {
                 if(!student.grades) student.grades = {};
-                let val = cleanNumber(row[kVal]);
+                const val = CalculsDNB.gradeValue(row[kVal]);
                 if (val !== null) {
                     if(type === 'oral') student.grades.oral = val;
                     else student.grades.genAvg = val;
@@ -326,12 +327,10 @@ function findStudentSecure(rawNom, rawPrenom, rawClasse, rawAno) {
 
     if (matchingStudents.length === 1) return matchingStudents[0];
     if (matchingStudents.length > 1) {
-        const disambiguated = matchingStudents.find(s => {
-            const matchAno = anoClean && s.anonymat ? s.anonymat.toUpperCase().trim() === anoClean : false;
-            const matchClasse = classeClean && s.classe ? s.classe.toUpperCase().trim() === classeClean : false;
-            return matchAno || matchClasse;
-        });
-        return disambiguated || null;
+        const identified = matchingStudents.filter(s =>
+            (!anoClean || String(s.anonymat ?? '').toUpperCase().trim() === anoClean) &&
+            (!classeClean || String(s.classe ?? '').toUpperCase().trim() === classeClean));
+        return identified.length === 1 ? identified[0] : null;
     }
     return null;
 }

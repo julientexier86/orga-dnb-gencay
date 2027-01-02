@@ -42,6 +42,8 @@ function frRate(count, total) {
 function getSubjectValueForReport(student, subject) {
     if (!student || !student.grades) return null;
     if (subject === 'sci') return getScienceScore(student);
+    if (subject === 'hg') return CalculsDNB.bilan(student, DB.config, true).hg;
+    if (subject === 'oral' && student.individuel) return null;
     const num = parseFloat(String(student.grades[subject] ?? '').toString().replace(',', '.'));
     return Number.isFinite(num) ? num : null;
 }

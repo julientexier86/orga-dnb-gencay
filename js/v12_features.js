@@ -1092,7 +1092,6 @@ window.exportPochettesCorrecteursPDF = function(subj) {
     const { jsPDF } = window.jspdf;
     const doc = new jsPDF('l', 'mm', 'a3');
 
-    const PG_H = 297;
     const HALF_W = 210;
     const M = 15;
 
@@ -1633,8 +1632,8 @@ function getGlobalComparisonHtml() {
     classes.forEach(cls => {
         html += `<tr><td style="border-right: 2px solid #d5d9f3; vertical-align: middle;"><b>${cls}</b></td>`;
 
-        for(const [subId, label] of Object.entries(subjs)) {
-            const students = DB.students.filter(s => s.classe === cls && s.grades && s.grades[subId] != null);
+        for(const subId of Object.keys(subjs)) {
+            const students = DB.students.filter(s => s.classe === cls && s.grades && typeof s.grades[subId] === "number");
             let avgDNB = "-";
             if (students.length > 0) {
                 const sum = students.reduce((a,b) => a + b.grades[subId], 0);
@@ -2894,7 +2893,8 @@ window.processImportBordereaux = async function(event) {
     const queueNote = (student, subjectKey, newNote) => {
         const oldNote = student.grades ? student.grades[subjectKey] : undefined;
 
-        if (oldNote !== undefined && Math.abs(oldNote - newNote) > 0.001) {
+        if (oldNote != null && (typeof newNote === 'number' && typeof oldNote === 'number'
+            ? Math.abs(oldNote - newNote) > 0.001 : oldNote !== newNote)) {
             window.pendingConflicts.push({
                 student: student,
                 subjectKey: subjectKey,
@@ -2936,13 +2936,13 @@ window.processImportBordereaux = async function(event) {
                     const student = DB.students.find(s => s.anonymat === String(row[idxAnon]).trim());
                     if (student) {
                         if (subj === 'hg') {
-                            let noteHG = parseFloat(String(row[idxNoteHG] || "").replace(',', '.'));
-                            let noteEMC = parseFloat(String(row[idxNoteEMC] || "").replace(',', '.'));
-                            if (!isNaN(noteHG)) queueNote(student, 'hg', noteHG);
-                            if (!isNaN(noteEMC)) queueNote(student, 'emc', noteEMC);
+                            const noteHG = CalculsDNB.gradeValue(row[idxNoteHG]);
+                            const noteEMC = CalculsDNB.gradeValue(row[idxNoteEMC]);
+                            if (noteHG !== null) queueNote(student, 'hg', noteHG);
+                            if (noteEMC !== null) queueNote(student, 'emc', noteEMC);
                         } else {
-                            let note = parseFloat(String(row[idxNoteGlobale] || "").replace(',', '.'));
-                            if (!isNaN(note)) queueNote(student, subj, note);
+                            const note = CalculsDNB.gradeValue(row[idxNoteGlobale]);
+                            if (note !== null) queueNote(student, subj, note);
                         }
                     }
                 }
@@ -3035,29 +3035,14 @@ window.exportAllGradesExcel = function() {
         showToast("Aucun élève à exporter.", "warning");
         return;
     }
-    const activeSciences = DB.config.scienceSubjects || ['SVT', 'PC', 'TECH'];
-    const data = [["Nom", "Prénom", "Classe", "Français", "Mathématiques", "Hist-Géo", "SVT", "Phys-Chi", "Techno", "Moy. Sciences", "Moy. Examen"]];
-
+    const data = [["Nom", "Prénom", "Classe", "Français", "Mathématiques", "Hist-Géo", "SVT", "Phys-Chi", "Techno", "Moy. Sciences", "Moy. Examen", "EMC", "Oral", "LVE", "Contrôle continu", "Points à vérifier"]];
     DB.students.forEach(s => {
-        if (!s.grades) return;
-        let sumSci = 0, countSci = 0;
-        if (activeSciences.includes('SVT') && s.grades.svt != null) { sumSci += s.grades.svt; countSci++; }
-        if (activeSciences.includes('PC') && s.grades.pc != null) { sumSci += s.grades.pc; countSci++; }
-        if (activeSciences.includes('TECH') && s.grades.tech != null) { sumSci += s.grades.tech; countSci++; }
-        const moySci = countSci > 0 ? (sumSci / countSci) : null;
-        let sumGen = 0, countGen = 0;
-        if (s.grades.fr != null) { sumGen += s.grades.fr; countGen++; }
-        if (s.grades.math != null) { sumGen += s.grades.math; countGen++; }
-        if (s.grades.hg != null) { sumGen += s.grades.hg; countGen++; }
-        if (moySci !== null) { sumGen += moySci; countGen++; }
-        const moyDNB = countGen > 0 ? (sumGen / countGen) : null;
-        data.push([
-            s.nom || "", s.prenom || "", s.classe || "",
-            s.grades.fr ?? "", s.grades.math ?? "", s.grades.hg ?? "",
-            s.grades.svt ?? "", s.grades.pc ?? "", s.grades.tech ?? "",
-            moySci !== null ? moySci.toFixed(2) : "",
-            moyDNB !== null ? moyDNB.toFixed(2) : ""
-        ]);
+        const c = CalculsDNB.bilan(s, DB.config);
+        const mark = k => CalculsDNB.gradeLabel(s.grades?.[k], '');
+        data.push([s.nom || '', s.prenom || '', s.classe || '',
+            ...['fr','math','hg','svt','pc','tech'].map(mark),
+            c.moySci?.toFixed(2) ?? '', c.moyEcrits?.toFixed(2) ?? '',
+            ...['emc','oral','lve','genAvg'].map(mark), c.pending.map(p=>p.text).join(' / ')]);
     });
 
     const ws = XLSX.utils.aoa_to_sheet(data);
@@ -3144,7 +3129,7 @@ function cleanLotsEpreuveLabel(epreuveBrut) {
 }
 
 function registerLotsRecord(record, matieresData, commissionsData) {
-    const { comCor, lotNum, rang, cleanEpreuve } = record;
+    const { comCor, lotNum, cleanEpreuve } = record;
 
     if (cleanEpreuve === "Dictée" || cleanEpreuve === "Grammaire et compréhension" || cleanEpreuve === "Rédaction") {
         const sousMat = cleanEpreuve === "Grammaire et compréhension" ? "Grammaire" : cleanEpreuve;
@@ -3583,7 +3568,6 @@ function generateLocal86PDF(commissions, rne) {
 
     const school = getLocal86SchoolParts(rne);
     const examLine = getLocal86ExamLine();
-    const pageW = 420;
     const pageH = 297;
     const halfW = 210;
     const margin = 20;
@@ -3720,15 +3704,7 @@ function getAeshTtRooms() {
 }
 
 function getAeshTtSlot(exam) {
-    const slots = typeof window.getComputedSlots === "function"
-        ? window.getComputedSlots(exam, "tt")
-        : [];
-    if (slots.length > 0) return slots[0];
-    const start = exam.timeTT || exam.time || "";
-    return {
-        start,
-        end: typeof addMinutes === "function" ? addMinutes(start, Number(exam.durTT || 0)) : ""
-    };
+    return getDashboardExamSlot(exam, true);
 }
 
 function updateAeshExamAssignment(examKey, field, value) {

@@ -12,7 +12,7 @@ window.OralCharte=(()=>{
   if(index==='1'){
    if(!meta.letters.length)throw Error('Aucun candidat planifié.');
    meta.letters.forEach((c,i)=>{if(i)d.addPage();drawOralConvocation(d,c);});
-   d.save('Convocations_Oral.pdf');return;
+   d.__recipe35={model:52};d.save('Convocations_Oral.pdf');return;
   }
   const W=d.internal.pageSize.getWidth(),bottom=d.internal.pageSize.getHeight()-19;
   zone.querySelectorAll('.osheet').forEach((sheet,i)=>{
@@ -82,11 +82,12 @@ window.OralCharte=(()=>{
     });
    });
    ws.autoFilter={from:{row:4,column:1},to:{row:3+rows.length,column:n}};
+   if(window.Controle?.draft())ws.headerFooter.oddHeader='&CBROUILLON';
    ws.headerFooter.oddFooter='&LOrga Exam&RPage &P / &N';
   }
   const link=document.createElement('a');
-  link.href=URL.createObjectURL(new Blob([await wb.xlsx.writeBuffer()],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
-  link.download='Organisation-orale.xlsx';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+  const blob=new Blob([await wb.xlsx.writeBuffer()],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});link.href=URL.createObjectURL(blob);
+  link.download=window.Controle?.file('Organisation-orale.xlsx',blob)||'Organisation-orale.xlsx';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000);
  }
  return {pdf,excel};
 })();

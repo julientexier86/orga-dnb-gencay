@@ -169,7 +169,7 @@ function restoreNamedBackup(id) {
     const backup = getNamedBackups().find(item => item.id === id);
     if (!backup) return showToast('Sauvegarde introuvable.', 'error');
     showConfirm(`Restaurer "${backup.label}" ?\n\nLes données actuelles seront remplacées au rechargement.`, () => {
-        if (!safeSetItem('DNB_Manager_Current', backup.data)) return;
+        if (!replaceCurrentProject(backup.data)) return;
         location.reload();
     });
 }

@@ -90,7 +90,7 @@ function parseOfficialNumber(value) {
     if (value === undefined || value === null || value === '') return null;
     const clean = String(value).replace(/\u00a0/g, ' ').trim().split('/')[0].replace(',', '.');
     const num = parseFloat(clean);
-    return Number.isFinite(num) ? num : null;
+    return Number.isFinite(num) ? num : CalculsDNB.gradeValue(value);
 }
 
 
@@ -127,13 +127,15 @@ function getOfficialColumn(headers, patterns) {
 }
 
 function officialMentionFromResult(result) {
-    const label = String(result || '').toLowerCase();
+    const label = String(result || '').toLowerCase().trim();
+    if (/non.admis|refus|ajourn/.test(label)) return 'Refusé';
+    if (/absen|dispens|attente|incomplet|^abs$|^disp$/.test(label)) return null;
     if (label.includes('félicit') || label.includes('felicit')) return 'Félicitations du jury';
     if (label.includes('très') || label.includes('tres')) return 'Très Bien';
     if (label.includes('assez')) return 'Assez Bien';
     if (label.includes('bien')) return 'Bien';
     if (label.includes('admis')) return 'Admis';
-    return 'Refusé';
+    return null;
 }
 
 function getEmptyMentionCounts() {
@@ -182,7 +184,7 @@ function parseOfficialResultsCsv(text) {
         throw new Error("Colonnes obligatoires manquantes : nom, prénom ou moyenne.");
     }
 
-    const studentByKey = new Map((DB.students || []).map(student => [getStudentResultKey(student), student]));
+    const studentByKey = buildUniqueStudentMap(DB.students, getStudentResultKey);
     const rows = [];
     const unmatched = [];
     for (let i = headerIndex + 1; i < lines.length; i++) {
@@ -195,12 +197,12 @@ function parseOfficialResultsCsv(text) {
         if (!linkedStudent) unmatched.push(`${nom} ${prenom}`.trim());
         const hg = parseOfficialNumber(cells[idx.hg]);
         const emc = parseOfficialNumber(cells[idx.emc]);
-        const hgCombined = hg !== null && emc !== null ? ((hg * 1.5) + (emc * 0.5)) / 2 : (hg ?? emc);
+        const hgCombined = typeof hg === 'string' || typeof emc === 'string' ? null : CalculsDNB.noteHGEMC({hg,emc},true);
         const svt = parseOfficialNumber(cells[idx.svt]);
         const pc = parseOfficialNumber(cells[idx.pc]);
         const tech = parseOfficialNumber(cells[idx.tech]);
         const directSci = parseOfficialNumber(cells[idx.sci]);
-        const scienceParts = [svt, pc, tech].filter(value => value !== null);
+        const scienceParts = [svt, pc, tech].filter(value => typeof value === 'number');
         rows.push({
             id: linkedStudent ? normalizeStudentId(linkedStudent.id) : `official_${key}`,
             nom,
@@ -303,7 +305,7 @@ function getDatavisSourceLabel() {
 
 function getGradeAverage(student) {
     if (!student || !student.grades) return null;
-    if (student.grades.finalAvg !== null && student.grades.finalAvg !== undefined) return parseFloat(student.grades.finalAvg);
+    if (student.grades.finalAvg != null) return CalculsDNB.validNum(student.grades.finalAvg);
     const stats = calculateStats([student]);
     const value = parseFloat(stats.moy20.moy);
     return Number.isFinite(value) ? value : null;
@@ -342,6 +344,23 @@ function sortComparisonRows(rows) {
 }
 
 // Fonction de calcul statistique
+function gradeCoverage(students) {
+    const counts = {ABS:0, DISP:0, missing:0};
+    for (const student of students) {
+        const c = CalculsDNB.bilan(student,DB.config,true);
+        const codes = new Set(c.pending.map(p=>p.code ?? 'missing'));
+        if (student.officialMeta) {
+            for (const value of [student.officialMeta.rawHg,student.officialMeta.rawEmc,...Object.values(student.grades||{}),student.officialResult]) {
+                const code = CalculsDNB.gradeValue(value);
+                if (typeof code === 'string') codes.add(code);
+            }
+        }
+        for (const code of codes) counts[code]++;
+    }
+    const decisions = calculateMentions(students).total;
+    return 'Dossiers avec absence · '+counts.ABS+' — avec dispense · '+counts.DISP+' — sans décision · '+(students.length-decisions)+'. Les moyennes par matière utilisent uniquement les notes numériques, zéro compris.';
+}
+
 function calculateStats(students) {
     const subjects = ['total', 'fr', 'math', 'hg', 'sci', 'oral', 'moy20'];
     let result = {};
@@ -350,35 +369,12 @@ function calculateStats(students) {
         let values = students.map(s => {
             if (!s.grades) return null;
 
-            const sciScore = getScienceScore(s);
-
-            if (sub === 'fr') return s.grades.fr;
-            if (sub === 'math') return s.grades.math;
-            if (sub === 'hg') return s.grades.hg;
-            if (sub === 'sci') return sciScore;
-            if (sub === 'oral') return s.grades.oral;
-
-            if (sub === 'total') {
-                if (s.grades.finalAvg != null) return s.grades.finalAvg;
-                let t = 0;
-                if (s.grades.fr != null) t += s.grades.fr;
-                if (s.grades.math != null) t += s.grades.math;
-                if (s.grades.hg != null) t += s.grades.hg;
-                if (sciScore != null) t += sciScore;
-                if (s.grades.oral != null) t += s.grades.oral;
-                return t;
-            }
-
-            if (sub === 'moy20') {
-                if (s.grades.finalAvg != null) return s.grades.finalAvg;
-                let sum = 0, count = 0;
-                if (s.grades.fr != null) { sum += s.grades.fr; count++; }
-                if (s.grades.math != null) { sum += s.grades.math; count++; }
-                if (s.grades.hg != null) { sum += s.grades.hg; count++; }
-                if (sciScore != null) { sum += sciScore; count++; }
-                if (s.grades.oral != null) { sum += s.grades.oral; count++; }
-                return count > 0 ? (sum / count) : null;
-            }
+            const calc = CalculsDNB.bilan(s, DB.config, true);
+            if (sub === 'total' || sub === 'moy20') return calc.note;
+            if (sub === 'hg') return calc.hg;
+            if (sub === 'sci') return calc.moySci;
+            if (sub === 'oral') return calc.oral;
+            return CalculsDNB.validNum(s.grades[sub]);
         }).filter(v => v !== null && v !== undefined);
 
         if (values.length === 0) {
@@ -418,13 +414,15 @@ function calculateMentions(students) {
     students.forEach(s => {
         if (!s.grades) return;
         if (s.officialResult) {
-            mentions[officialMentionFromResult(s.officialResult)]++;
+            const verdict = officialMentionFromResult(s.officialResult);
+            if (!verdict) return;
+            mentions[verdict]++;
             total++;
             return;
         }
         // Calculs centralisés : js/calculs_dnb.js (testés par npm test)
-        const calc = CalculsDNB.pourEleve(s, DB.config, { finaleOfficielle: true });
-        if (!calc.aDesNotes) return; // pas de notes du tout
+        const calc = CalculsDNB.bilan(s, DB.config, true);
+        if (!calc.complet) return;
         total++;
         mentions[calc.mention.label]++;
     });
@@ -544,8 +542,10 @@ function renderDatavisStats() {
     const hasOfficial = (DB.officialResults || []).length > 0;
 
     // 1. MENU D'ONGLETS + BOUTONS EXPORT
+    const dataCoverage = gradeCoverage(dataStudents);
     const headerHtml = `
             ${buildResultsWorkspaceNav(workspace)}
+            ${workspace === 'annual' ? '' : '<p>' + dataCoverage + '</p>'}
             <div class="results-workspace-banner"><div><span class="results-kicker">RÉSULTATS</span><strong>${workspace === 'blank' ? 'Analyse du DNB blanc' : 'DNB officiel et comparaison'}</strong><small>${workspace === 'blank' ? 'Suivi des évaluations préparatoires et des classes.' : 'Résultats Cyclades, rapprochement élève par élève et écarts avec le DNB blanc.'}</small></div><i class="fas ${workspace === 'blank' ? 'fa-file-alt' : 'fa-landmark'}" aria-hidden="true"></i></div>
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; flex-wrap:wrap;">
                 <div class="nav-tabs-container" style="margin-bottom:0; ${workspace === 'annual' ? 'display:none;' : ''}">
@@ -651,7 +651,7 @@ function renderDatavisStats() {
                     <thead>
                         <tr>
                             <th rowspan="2">Groupe</th>
-                            <th colspan="5" style="text-align:center; background:#eef3f0;">Total Points / Moyenne</th>
+                            <th colspan="5" style="text-align:center; background:#eef3f0;">Moyenne sur 20</th>
                             <th colspan="5" style="text-align:center; background:#fbf6ef;">Français</th>
                             <th colspan="5" style="text-align:center; background:#fbf6ef;">Maths</th>
                             <th colspan="5" style="text-align:center; background:#fbf6ef;">Hist-Géo</th>
@@ -864,9 +864,10 @@ function renderHistogram(canvasId, subject, maxScore, step, students = getActive
         let val = null;
         if (subject === 'fr') val = s.grades.fr;
         if (subject === 'math') val = s.grades.math;
-        if (subject === 'hg') val = s.grades.hg;
-        if (subject === 'oral') val = s.grades.oral;
+        if (subject === 'hg') val = CalculsDNB.bilan(s, DB.config, true).hg;
+        if (subject === 'oral' && !s.individuel) val = s.grades.oral;
         if (subject === 'sci') val = getScienceScore(s);
+        val = CalculsDNB.validNum(val);
         if (val !== null) {
             let bucketIndex = Math.round(val);
             if (bucketIndex < 0) bucketIndex = 0;
@@ -937,7 +938,6 @@ function getReportDataset(students) {
     const total = mentionSummary.total;
     const successCount = total - (mentions['Refusé'] || 0);
     const excellenceCount = (mentions['Très Bien'] || 0) + (mentions['Félicitations du jury'] || 0);
-    const classes = [...new Set(students.map(s => s.classe).filter(Boolean))].sort();
     const groups = getDatavisGroups(students);
     const groupRows = groups.map(g => {
         const groupStudents = students.filter(g.filter);
@@ -1295,73 +1295,16 @@ function exportSimulationXLSX() {
 
     // 2. On prépare les en-têtes du fichier Excel
     const data = [
-        ["Nom", "Prénom", "Classe", "Moy. Écrits", "Note Oral", "Moy. Épreuves (60%)", "Moy. Générale (40%)", "NOTE FINALE DNB", "Mention"]
+        ["Nom", "Prénom", "Classe", "Moy. Écrits", "Note Oral", "Moy. Épreuves", "Contrôle continu", "Note simulée /20", "Mention estimée", "LVE individuelle", "Points à vérifier"]
     ];
 
-    // 3. On récupère la configuration des sciences
-    const activeSciences = DB.config.scienceSubjects || ['SVT', 'PC', 'TECH'];
-
-    // 4. On boucle sur chaque élève (calculs identiques à renderSimulation)
+    const number = value => value == null ? '' : Number(value.toFixed(2));
     DB.students.forEach(s => {
-        if (!s.grades) return;
-        const vn = (v) => { if (v == null || v === "") return null; const n = parseFloat(v); return isNaN(n) ? null : n; };
-
-        // Calcul Sciences
-        let sumSci = 0, countSci = 0, vv;
-        if (activeSciences.includes('SVT') && (vv = vn(s.grades.svt)) !== null) { sumSci += vv; countSci++; }
-        if (activeSciences.includes('PC') && (vv = vn(s.grades.pc)) !== null) { sumSci += vv; countSci++; }
-        if (activeSciences.includes('TECH') && (vv = vn(s.grades.tech)) !== null) { sumSci += vv; countSci++; }
-        const moySci = countSci > 0 ? (sumSci / countSci) : null;
-
-        // Calcul Écrits (avec HG/EMC pondéré si séparé)
-        let sumEcrit = 0, countEcrit = 0;
-        if ((vv = vn(s.grades.fr)) !== null) { sumEcrit += vv; countEcrit++; }
-        if ((vv = vn(s.grades.math)) !== null) { sumEcrit += vv; countEcrit++; }
-        if (typeof getDetailHGEMC === 'function') {
-            const resHG = getDetailHGEMC(s);
-            if (resHG.average !== null && !isNaN(resHG.average)) { sumEcrit += resHG.average; countEcrit++; }
-        } else {
-            if ((vv = vn(s.grades.hg)) !== null) { sumEcrit += vv; countEcrit++; }
-        }
-        if (moySci !== null) { sumEcrit += moySci; countEcrit++; }
-        const moyEcritsVal = countEcrit > 0 ? (sumEcrit / countEcrit) : 0;
-
-        // Calcul Épreuves (Écrits + Oral)
-        let sumEpreuves = sumEcrit;
-        let countEpreuves = countEcrit;
-        if ((vv = vn(s.grades.oral)) !== null) {
-            sumEpreuves += vv;
-            countEpreuves++;
-        }
-        const moyEpreuves = countEpreuves > 0 ? (sumEpreuves / countEpreuves) : 0;
-
-        // Calcul Final
-        const moyGen = vn(s.grades.genAvg) || 0;
-        let finalAvg = 0;
-        if (moyGen > 0 && moyEpreuves > 0) finalAvg = (moyGen * 0.4) + (moyEpreuves * 0.6);
-        else if (moyEpreuves > 0) finalAvg = moyEpreuves;
-        else if (moyGen > 0) finalAvg = moyGen;
-
-        // Calcul Mention
-        let mention = "Refusé";
-        if (finalAvg >= 10) mention = "Admis";
-        if (finalAvg >= 12) mention = "Assez Bien";
-        if (finalAvg >= 14) mention = "Bien";
-        if (finalAvg >= 16) mention = "Très Bien";
-        if (finalAvg >= 18) mention = "TB (Félicitations)";
-
-        // 5. On ajoute la ligne au tableau Excel
-        data.push([
-            s.nom,
-            s.prenom,
-            s.classe,
-            parseFloat(moyEcritsVal.toFixed(2)),       // Moyenne Écrits
-            vn(s.grades.oral) !== null ? vn(s.grades.oral) : "", // Note Oral
-            parseFloat(moyEpreuves.toFixed(2)),      // Moyenne Épreuves
-            vn(s.grades.genAvg) !== null ? vn(s.grades.genAvg) : "", // Moyenne Générale
-            parseFloat(finalAvg.toFixed(2)),         // NOTE FINALE
-            mention                                  // Mention
-        ]);
+        const c = CalculsDNB.bilan(s, DB.config);
+        data.push([s.nom, s.prenom, s.classe, number(c.moyEcrits), c.individuel ? '' : CalculsDNB.gradeLabel(s.grades?.oral),
+            number(c.epreuves), c.individuel ? '' : (c.cc === null ? CalculsDNB.gradeLabel(s.grades?.genAvg,'') : number(c.cc)),
+            number(c.note), c.decision, c.individuel ? CalculsDNB.gradeLabel(s.grades?.lve) : '',
+            c.pending.map(p=>p.text).join(' / ')]);
     });
 
     // 6. Création du fichier Excel avec SheetJS
@@ -1408,11 +1351,11 @@ function exportDatavisXLSX() {
             data.push([
                 g.name,                 // Nom du groupe
                 count,                  // Effectif
-                parseFloat(stats.moy20.moy), // Moyenne Générale
-                parseFloat(stats.fr.moy),    // Français
-                parseFloat(stats.math.moy),  // Maths
-                parseFloat(stats.hg.moy),    // Hist-Géo
-                parseFloat(stats.sci.moy),   // Sciences
+                stats.moy20.moy === '-' ? '' : Number(stats.moy20.moy), // Moyenne Générale
+                stats.fr.moy === '-' ? '' : Number(stats.fr.moy),    // Français
+                stats.math.moy === '-' ? '' : Number(stats.math.moy),  // Maths
+                stats.hg.moy === '-' ? '' : Number(stats.hg.moy),    // Hist-Géo
+                stats.sci.moy === '-' ? '' : Number(stats.sci.moy),   // Sciences
                 stats.oral.moy !== '-' ? parseFloat(stats.oral.moy) : "-" // Oral
             ]);
         } else {
@@ -1438,6 +1381,7 @@ function exportDatavisXLSX() {
 
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "Statistiques");
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([[gradeCoverage(dataStudents)]]), "Couverture");
 
     // Téléchargement
     const safeExamLabel = getDatavisSource() === 'official'
@@ -1579,29 +1523,57 @@ let lastRotationTime = Date.now();
 
 // Un projet de secours vide ne doit jamais écraser une sauvegarde illisible.
 const projectsWithoutAutosave = new WeakSet();
-function autoSave() {
-    if (typeof DB !== 'undefined' && projectsWithoutAutosave.has(DB)) return;
-    if (window.__dnbWiping) return; // effacement en cours : ne rien réécrire
-    if (typeof DB === 'undefined' || !DB) return;
+let expectedProject;
+try { expectedProject = localStorage.getItem(SAVE_SLOTS[0]); } catch { expectedProject = undefined; }
+let awaitingChoice = expectedProject !== null;
+let preservePrevious = true;
+let conflictShown = false;
 
-    // 1. Sauvegarde slot CURRENT (safeSetItem gère un éventuel quota dépassé)
-    const savedOK = safeSetItem(SAVE_SLOTS[0], JSON.stringify(DB));
+function acceptProjectChoice() {
+    awaitingChoice = false;
+    document.body.classList.toggle('draft34',Boolean(DB.pilotage34?.draft));
+    setTimeout(()=>{window.Controle?.resume();window.Memoire35?.hydrate().then(()=>window.Controle?.refresh35()).catch(e=>showToast(e.message,'warning'));},0);
+    document.getElementById('project-choice')?.remove();
+    preservePrevious = true;
+    document.getElementById('restore-current-project')?.remove();
+}
 
-    // 2. Rotation des backups (toutes les 5 min) — uniquement si la sauvegarde principale a réussi
-    if (savedOK && Date.now() - lastRotationTime > 5 * 60 * 1000) {
-        lastRotationTime = Date.now();
-        // Rotation : 2->3, 1->2, 0->1
-        if (localStorage.getItem(SAVE_SLOTS[2])) safeSetItem(SAVE_SLOTS[3], localStorage.getItem(SAVE_SLOTS[2]));
-        if (localStorage.getItem(SAVE_SLOTS[1])) safeSetItem(SAVE_SLOTS[2], localStorage.getItem(SAVE_SLOTS[1]));
-        safeSetItem(SAVE_SLOTS[1], localStorage.getItem(SAVE_SLOTS[0]));
-        console.log("🔄 Rotation des backups effectuée.");
+function replaceCurrentProject(data) {
+    const current = localStorage.getItem(SAVE_SLOTS[0]);
+    if (current !== expectedProject) {
+        if (!conflictShown) showAlertModal("Un autre onglet a modifié la session. Enregistrement automatique suspendu. Exportez votre travail en .data avant de recharger.", "warning");
+        conflictShown = true;
+        return false;
     }
+    if (data === current) return true;
+    if (current && (preservePrevious || Date.now() - lastRotationTime > 300000)) {
+        for (let i = 3; i >= 1; i--) {
+            const previous = localStorage.getItem(SAVE_SLOTS[i - 1]);
+            if (previous && !safeSetItem(SAVE_SLOTS[i], previous)) return false;
+        }
+        lastRotationTime = Date.now();
+    }
+    if (!safeSetItem(SAVE_SLOTS[0], data)) return false;
+    expectedProject = data;
+    preservePrevious = false;
+    return true;
+}
+
+function autoSave() {
+    if (awaitingChoice || window.__dnbWiping || typeof DB === 'undefined' || !DB || projectsWithoutAutosave.has(DB)) return;
+    if(window.Controle?.temporary())return;
+    if(window.Controle?.locked()){window.Controle.resume();return;}
+    window.Controle?.track();
+    const data35=JSON.stringify(DB);
+    if (!replaceCurrentProject(data35)) return;
+    window.Memoire35?.auto(data35);
 
     // Logic Alerte Bouton
     if (firstUnsavedTime === null) {
         firstUnsavedTime = Date.now();
         checkSaveStatus();
     }
+    return true;
 }
 
 // 3. Déclencheurs (Debounce)
@@ -1653,16 +1625,16 @@ window.addEventListener('load', function () {
     setTimeout(() => {
         if (document.getElementById('atelier')?.dataset.restored) return;
         const backup = localStorage.getItem('DNB_Manager_Current');
-        if (backup) {
+        if (backup && awaitingChoice) {
             let btn = document.createElement('button');
             btn.id = 'restore-current-project';
             btn.innerHTML = "⚠️ <strong>Une sauvegarde existe</strong> : Restaurer la session ?";
-            btn.style.cssText = "position:fixed; top:10px; left:50%; transform:translateX(-50%); background:#9a4a2e; color:white; padding:12px 25px; border:none; border-radius:50px; z-index:10000; cursor:pointer; box-shadow: 0 4px 15px rgba(0,0,0,0.3); font-size:1rem; animation: slideDown 0.5s;";
 
             btn.onclick = function () {
                 showConfirm("Attention : Cela va écraser les données actuelles par la sauvegarde automatique. Continuer ?", () => {
                     try {
                         DB = normalizeDB(JSON.parse(backup));
+                        acceptProjectChoice();
 
                         refreshRestoredProject();
                         showToast("✅ Session restaurée avec succès !", 'success');
@@ -1674,12 +1646,19 @@ window.addEventListener('load', function () {
                 });
             };
 
-            let btnClose = document.createElement('span');
-            btnClose.innerHTML = " ✖";
-            btnClose.style.marginLeft = "10px";
-            btnClose.onclick = (e) => { e.stopPropagation(); btn.remove(); };
-            btn.appendChild(btnClose);
-            document.body.appendChild(btn);
+            const start = document.createElement('button');
+            start.textContent = 'Continuer sans restaurer';
+            start.onclick = () => showConfirm("Conserver le projet ouvert et remplacer la session précédente après copie de secours ?", () => {
+                if (replaceCurrentProject(JSON.stringify(DB))) acceptProjectChoice();
+            });
+            start.id = 'skip-current-project';
+            const choice = document.createElement('div');
+            choice.id = 'project-choice';
+            choice.style.cssText = 'position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:10000;display:flex;flex-wrap:wrap;justify-content:center;gap:6px;width:max-content;max-width:95vw';
+            btn.style.cssText = 'background:#9a4a2e;color:white;padding:12px;border-radius:12px';
+            start.style.cssText = 'background:white;color:#23282a;padding:12px;border-radius:12px;border:1px solid #9a4a2e';
+            choice.append(btn,start);
+            document.body.appendChild(choice);
         }
     }, 800);
 });
